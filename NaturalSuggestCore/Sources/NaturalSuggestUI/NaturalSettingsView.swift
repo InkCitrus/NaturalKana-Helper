@@ -26,7 +26,7 @@ public struct NaturalSettingsView: View {
         }
         TextField(UIText.t("API 模型 ID"), text: config.fastModel)
         SecureField(UIText.t("%@ 密钥（留空保留）", "\(kind.title)"), text: key(kind))
-        if kind == .qwen { Toggle(UIText.t("非思考模式"), isOn: config.disableThinking) }
+        if kind == .qwen || kind == .deepSeek { Toggle(UIText.t("非思考模式"), isOn: config.disableThinking) }
         if model.settings.qualityMode { TextField(UIText.t("评选模型 ID（留空使用上面的模型）"), text: config.qualityModel) }
         DisclosureGroup(UIText.t("接口兼容")) {
             Picker(UIText.t("协议"), selection: config.apiProtocol) {

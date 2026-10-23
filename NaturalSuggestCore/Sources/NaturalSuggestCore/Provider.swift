@@ -77,6 +77,7 @@ public struct CompatibleProvider: SuggestionProvider {
             }
             if kind == .openAI { body["store"] = false }
             if kind == .qwen && configuration.disableThinking { body["enable_thinking"] = false }
+            if kind == .deepSeek && configuration.disableThinking { body["thinking"] = ["type": "disabled"] }
         }
         if let temperature = configuration.temperature { body["temperature"] = min(1, max(0, temperature)) }
         request.httpBody = try JSONSerialization.data(withJSONObject: body, options: .sortedKeys)

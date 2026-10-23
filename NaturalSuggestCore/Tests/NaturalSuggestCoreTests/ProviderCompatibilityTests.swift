@@ -72,6 +72,26 @@ struct ProviderCompatibilityTests {
         let body = try #require(try JSONSerialization.jsonObject(with: request.httpBody!) as? [String: Any])
         #expect(body["response_format"] == nil); #expect(body["max_tokens"] != nil)
     }
+    @Test func nonThinkingOverridesUseProviderSpecificParameters() async throws {
+        for kind in [ProviderKind.deepSeek, .qwen, .custom] {
+            for disabled in [false, true] {
+                var config = ProviderConfiguration(baseURL: "https://example.com/v1", fastModel: "model-id")
+                config.disableThinking = disabled
+                let transport = CapturingTransport()
+                _ = try await CompatibleProvider(kind: kind, configuration: config, key: "fixture", transport: transport)
+                    .suggest(Prompt(system: "s", user: "u"))
+                let request = try #require(await transport.last())
+                let data = try #require(request.httpBody)
+                let body = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+                if disabled && kind == .deepSeek {
+                    #expect(body["thinking"] as? [String: String] == ["type": "disabled"])
+                } else { #expect(body["thinking"] == nil) }
+                if disabled && kind == .qwen {
+                    #expect(body["enable_thinking"] as? Bool == false)
+                } else { #expect(body["enable_thinking"] == nil) }
+            }
+        }
+    }
     @Test func legacySettingsPreserveModelsAndConsent() throws {
         let legacy = Data(#"{"enabled":true,"consent":true,"provider":"qwen","openAI":{"baseURL":"https://api.openai.com/v1","fastModel":"old-id","qualityModel":"","temperature":0.3,"disableThinking":false},"maximumSuggestions":8}"#.utf8)
         let settings = try JSONDecoder().decode(SuggestionSettings.self, from: legacy)
