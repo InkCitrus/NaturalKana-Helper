@@ -1,4 +1,20 @@
 {
+ "光标附近没有可检查的句子。": {
+  "en": "There is no sentence to check near the cursor.",
+  "ja": "カーソル付近にチェックできる文がありません。"
+ },
+ "一次只能检查一行，请缩小选区。": {
+  "en": "Check one line at a time. Select a smaller range.",
+  "ja": "一度にチェックできるのは1行までです。選択範囲を狭めてください。"
+ },
+ "选中的内容或当前句子超过 200 字。请缩小选区后再按 %@。": {
+  "en": "The selection or current sentence exceeds 200 characters. Select a smaller range, then press %@.",
+  "ja": "選択範囲または現在の文が200文字を超えています。選択範囲を狭めてから %@ を押してください。"
+ },
+ "未选中文字时检查光标所在句；光标在末尾时检查最后一句。全选检查仍会选中全部文字。": {
+  "en": "With no selection, check the sentence at the cursor; at the end, check the last sentence. Select All and Check still selects the entire field.",
+  "ja": "選択がなければカーソル位置の文を、末尾では最後の文をチェックします。全選択チェックは引き続き入力欄の全文を選択します。"
+ },
  "%@ / 2000 条": {
   "en": "%@ / 2000 entries",
   "ja": "%@ / 2000 件"

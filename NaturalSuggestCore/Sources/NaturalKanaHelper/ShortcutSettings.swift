@@ -27,7 +27,7 @@ private struct ShortcutSettingsView: View {
         VStack(alignment: .leading, spacing: 18) {
             row(UIText.t("检查当前句子"), shortcut: $check)
             row(UIText.t("全选输入框并检查"), shortcut: $select)
-            Text(UIText.t("请先把光标放进输入框。全选检查会选中全部文字；一次限一行、200 字以内。"))
+            Text(UIText.t("未选中文字时检查光标所在句；光标在末尾时检查最后一句。全选检查仍会选中全部文字。"))
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             HStack {
                 Button(UIText.t("恢复默认快捷键")) { check = .check; select = .selectAndCheck; message = "" }
