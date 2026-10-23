@@ -1,0 +1,40 @@
+#!/bin/bash
+# Local companion-only build; no input method, App Group or developer account required.
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+export DEVELOPER_DIR="${DEVELOPER_DIR:-$(xcode-select -p)}"
+sdk="${NATURALKANA_SDK:-$DEVELOPER_DIR/SDKs/MacOSX26.5.sdk}"
+if [[ ! -d "$sdk" ]]; then sdk="$(xcrun --show-sdk-path)"; fi
+scratch="$root/.build-local/standalone-build"
+cache="$root/.build-local"
+export CLANG_MODULE_CACHE_PATH="$cache/modules26"
+export SWIFTPM_MODULECACHE_OVERRIDE="$cache/modules26"
+args=(--disable-sandbox --build-system swiftbuild --sdk "$sdk" --package-path "$root/NaturalSuggestCore"
+      --scratch-path "$scratch" --cache-path "$cache/cache" --config-path "$cache/config"
+      --security-path "$cache/security" -c release --arch arm64)
+swift build "${args[@]}" --product NaturalKanaHelper
+bin="$(swift build "${args[@]}" --show-bin-path)"
+app="${NATURALKANA_HELPER_OUT:-$root/.build-local/standalone}/NaturalKana Helper.app"
+if [[ -e "$app" ]]; then
+  echo "Output already exists: $app. Move it aside before rebuilding." >&2
+  exit 1
+fi
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+cp "$bin/NaturalKanaHelper" "$app/Contents/MacOS/"
+cp -R "$bin/NaturalSuggestCore_NaturalSuggestCore.bundle" "$app/Contents/Resources/"
+cp "$root/NaturalSuggestCore/Sources/NaturalKanaHelper/Info.plist" "$app/Contents/Info.plist"
+cp "$root/LICENSE" "$root/THIRD_PARTY_NOTICES.md" "$app/Contents/Resources/"
+cp -R "$root/licenses" "$app/Contents/Resources/"
+/usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier com.inkorange.naturalkana.helper.standalone' "$app/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c 'Set :CFBundleShortVersionString 1.4' "$app/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c 'Set :CFBundleVersion 5' "$app/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c 'Delete :NaturalKanaAppGroup' "$app/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c 'Delete :NaturalKanaInputMethodBundleID' "$app/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c 'Add :NaturalKanaStandalone bool true' "$app/Contents/Info.plist"
+swift -sdk "$sdk" -module-cache-path "$cache/modules26" "$root/tools/make_macos_helper_icon.swift" "$cache/helper-icon"
+iconutil -c icns "$cache/helper-icon/NaturalKana.iconset" -o "$app/Contents/Resources/NaturalKana.icns"
+/usr/libexec/PlistBuddy -c 'Add :CFBundleIconFile string NaturalKana' "$app/Contents/Info.plist"
+plutil -lint "$app/Contents/Info.plist"
+codesign --force --timestamp=none --sign - "$app"
+codesign --verify --strict "$app"
+echo "Standalone helper: $app"

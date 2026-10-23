@@ -17,6 +17,9 @@ import NaturalSuggestUI
     private var selectHotkey: GlobalHotkey?
     private var operation: Task<Void, Never>?
     private let model = SuggestionModel()
+    private lazy var settingsModel = SuggestionModel()
+    private var settingsWindow: NSWindow?
+    private var standalone: Bool { Bundle.main.object(forInfoDictionaryKey: "NaturalKanaStandalone") as? Bool == true }
     private var statusItem: NSStatusItem?
     private var hotkey: GlobalHotkey?
     private let panel = HelperPanel()
@@ -50,13 +53,13 @@ import NaturalSuggestUI
         }
         if !AXIsProcessTrusted() { requestAccessibility() }
         if !UserDefaults.standard.bool(forKey: "helper.shownShortcutSettings") {
-            openShortcutSettings()
+            if standalone { openSettings() } else { openShortcutSettings() }
             UserDefaults.standard.set(true, forKey: "helper.shownShortcutSettings")
         }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        openShortcutSettings()
+        if standalone { openSettings() } else { openShortcutSettings() }
         return true
     }
 
@@ -129,6 +132,22 @@ import NaturalSuggestUI
     }
     /// The settings live in the input method; reopening it shows its settings window.
     @objc private func openSettings() {
+        if standalone {
+            if settingsWindow == nil {
+                settingsModel.languages = SuggestionLanguage.allCases
+                let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 660, height: 760),
+                                      styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
+                window.title = UIText.t("NaturalKana 设置")
+                window.minSize = NSSize(width: 560, height: 480)
+                window.isReleasedWhenClosed = false
+                window.contentView = NSHostingView(rootView: NaturalSettingsView(model: settingsModel))
+                window.center()
+                settingsWindow = window
+            }
+            settingsWindow?.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            return
+        }
         guard let id = Bundle.main.object(forInfoDictionaryKey: "NaturalKanaInputMethodBundleID") as? String,
               let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else {
             panel.show(notice: UIText.t("没有找到 NaturalKana 输入法，请先安装输入法。"), near: nil); return
@@ -209,9 +228,9 @@ import NaturalSuggestUI
 
     private func message(_ problem: FieldDraft.Problem) -> String {
         switch problem {
-        case .empty: UIText.t("光标所在的这一行是空的。")
-        case .multiline: UIText.t("一次只能检查一句话，请只选中一行。")
-        case .tooLong: UIText.t("这一行超过 200 字。请选中要检查的那一句，再按 %@。", shortcut)
+        case .empty: UIText.t("光标附近没有可检查的句子。")
+        case .multiline: UIText.t("一次只能检查一行，请缩小选区。")
+        case .tooLong: UIText.t("选中的内容或当前句子超过 200 字。请缩小选区后再按 %@。", shortcut)
         }
     }
 
