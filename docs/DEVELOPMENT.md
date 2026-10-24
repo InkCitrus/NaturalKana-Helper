@@ -2,6 +2,8 @@
 
 [返回首页](../README.md)
 
+> 本文件保留上游 NaturalKana 的多平台开发说明。独立衍生项目 NaturalKana Helper 的当前入口为[构建和测试](STANDALONE_HELPER.md)与[维护方式](MAINTENANCE.md)。下述完整 Xcode、模型下载以及 iOS／Windows 发布流程属于上游参考资料。
+
 ## 准备源码
 
 需要完整 Xcode、Python 3、Git 和 Git LFS；Windows 小助手使用 .NET 8 SDK。

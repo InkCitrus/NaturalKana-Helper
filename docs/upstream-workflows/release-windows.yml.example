@@ -1,3 +1,4 @@
+# Upstream reference only; this file is outside .github/workflows and is not an active workflow.
 name: Windows release
 # Run from the Actions tab. Builds the version in NaturalKana.Windows.csproj and
 # creates a draft release windows-v<version>; review the notes, then publish it.

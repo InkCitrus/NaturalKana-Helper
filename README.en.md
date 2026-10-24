@@ -1,37 +1,52 @@
-# NaturalKana
+# NaturalKana Helper
 
-[中文](README.md) · [Latest release](https://github.com/cyber917/NaturalKana/releases/latest) · [User guide](docs/USAGE.md)
+[中文](README.md) · [Build and usage](docs/STANDALONE_HELPER.md) · [Maintenance](docs/MAINTENANCE.md) · [Changelog](CHANGELOG.md)
 
-Write a sentence, get more natural alternatives, and choose one to replace your draft. Supports Japanese, Chinese, English, Korean, French and Russian. Bring your own provider API key.
+An independently maintained macOS AI polishing helper derived from [NaturalKana](https://github.com/cyber917/NaturalKana). Use your existing input method, write a sentence, and press a shortcut to view and apply suggestions.
 
-## Download and install
-
-| Platform | What you get | Installation |
-| --- | --- | --- |
-| **iPhone** | Multilingual keyboard, iOS 17.6+ | [Download the IPA](https://github.com/cyber917/NaturalKana/releases/latest), then re-sign with SideStore / AltStore → [Guide](docs/INSTALLATION.md#iphone不需要-mac) |
-| **Windows** | Suggestion helper, Windows 10/11 x64 | [Download the exe](https://github.com/cyber917/NaturalKana/releases/tag/windows-v0.1.5), use with your existing input method → [Guide](docs/WINDOWS.md) |
-| **Mac** | Input method and menu-bar helper, Apple silicon, macOS 13+ | [Download the source installer](https://github.com/cyber917/NaturalKana/releases/latest); full Xcode and your own development signing setup required → [Guide](docs/MAC_INSTALL.md) |
-
-The Mac installer builds from source; it is not a DMG. Free-account iPhone installations require regular renewal; see [signing and renewal](docs/INSTALLATION.md#签名与续期). Detailed guides are currently in Chinese.
+Current version: **1.4 (build 5)**. This is currently a local source project verified on Apple Silicon. Its own remote repository and public release location have not yet been selected.
 
 ## Features
 
-- **Phrasing suggestions:** casual and polite alternatives with changes highlighted; optional Kansai-ben suggestions for Japanese.
-- **Multilingual iPhone input:** Chinese pinyin, Japanese, English, Korean, French and Russian; configurable language switching and remembered keyboard language.
-- **Offline candidates and learning:** mixed full/initial Chinese pinyin and limited typo correction; French, Russian and Korean word completion and local word memory.
-- **Desktop shortcuts:** configurable check and select-all-and-check shortcuts on Mac and Windows; verify the original text before replacement, click outside to dismiss.
-- **Providers and interface:** Qwen, OpenAI, DeepSeek, Kimi, Gemini, Claude and compatible endpoints; interface in Chinese, English or Japanese.
+- Check the selection, or the sentence around the caret when nothing is selected. At the field's end, check its last sentence.
+- Apply a suggestion only to its recorded range after checking that the original text still matches.
+- Japanese, English, Chinese, Korean, French, and Russian, with separate online language switches.
+- Whole-word change highlighting for English, French, Russian, and Korean; grapheme-level highlighting for Japanese and Chinese.
+- A standalone settings window, configurable shortcuts, and macOS Keychain storage.
 
-## Guides
+The six built-in sample sentences were checked with DeepSeek. Other provider integrations are inherited from upstream. This derivative maintains the standalone macOS helper; upstream keyboard, input-method, and Windows sources remain available as reference.
 
-| Topic | Documentation |
+## Build and use
+
+Verified environment: Command Line Tools **Swift 6.4**, **macOS 26.5 SDK**, **arm64**. From the repository root:
+
+```sh
+bash tools/build_standalone_helper.sh
+```
+
+Output: `.build-local/standalone/NaturalKana Helper.app`. Install it at a fixed Applications location, then remove the staging copy. See [standalone documentation](docs/STANDALONE_HELPER.md) for build parameters, system permissions, and test commands.
+
+The app lives in the menu bar and does not normally appear in the Dock. Open its settings, configure your own provider and API key, and enable suggestions. On the verified macOS 27 English interface, permission is under **System Settings → Privacy & Security → Device Control and Data Access**.
+
+| Action | Default shortcut |
 | --- | --- |
-| Provider setup, keyboard settings, everyday use and troubleshooting | [User guide](docs/USAGE.md) |
-| Personal slang vocabulary on Mac | [SNS vocabulary](docs/USAGE.md#sns-词库mac) |
-| Building, repository structure, language packs, patches and releases | [Development](docs/DEVELOPMENT.md) |
+| Check selection or caret sentence | Control + Option + J |
+| Select all and check | Control + Option + Shift + J |
+| Apply a suggestion | Click it or press its number |
+| Dismiss suggestions | Esc |
 
-## Privacy and license
+Each checked sentence or selection must be one line and at most 200 characters. Some apps require an explicit selection. Ambiguous Russian abbreviations such as `г.` can require manual selection, and conservative French language gates may reject some short phrases.
 
-Input conversion runs locally. Online suggestions send only the current sentence (up to 200 characters), style preferences and matching vocabulary entries directly to your configured provider. There is no NaturalKana server. Keys are stored in the device Keychain or Windows Credential Manager.
+## Maintenance and verification
 
-NaturalKana derives from [azooKey](https://github.com/azooKey/azooKey) and [azooKey-Desktop](https://github.com/azooKey/azooKey-Desktop); it is not an official upstream release. Original additions use the [MIT license](LICENSE). Upstream code, dictionaries, models and data retain their own licenses; see [third-party sources and notices](THIRD_PARTY_NOTICES.md) and [licenses/](licenses/).
+`standalone-helper` is this derivative's maintenance branch; `upstream` tracks NaturalKana. Generic fixes and standalone adaptation are kept in separate commits. Add the independently owned repository as `origin` when it is selected. See [maintenance notes](docs/MAINTENANCE.md).
+
+Version 1.4 passed **220 tests in 43 suites**, plus **29,216 cases** in independent local property harnesses. These checks do not guarantee correct rewriting of arbitrary input.
+
+## Provenance, privacy, and licenses
+
+The adaptation baseline is NaturalKana commit `9edd364d502d8344d581d7602efc8ec98a199491`; original Git history is retained. See [upstream provenance](docs/UPSTREAM.md) for source links and reference documentation.
+
+Online checks send the current sentence, expression preferences, and matching vocabulary directly to the configured provider. User API keys stay in macOS Keychain and are not included in source or tests.
+
+[LICENSE](LICENSE), [third-party notices](THIRD_PARTY_NOTICES.md), and [licenses/](licenses/) are retained. NaturalKana derives from azooKey and azooKey-Desktop; their code, dictionaries, models, and data retain their respective licenses.

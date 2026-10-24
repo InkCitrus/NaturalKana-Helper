@@ -1,4 +1,4 @@
-name: Shared core
+name: Standalone helper core
 on: [push, pull_request]
 permissions:
   contents: read
@@ -19,11 +19,3 @@ jobs:
         run: |
           perl -ne 'if (/\$[A-Za-z_][A-Za-z0-9_]*[\x80-\xff]/) { print "$ARGV:$.: $_"; $bad = 1 } close ARGV if eof; END { exit $bad }' tools/*.sh
           for f in tools/*.sh; do LC_ALL=en_US.UTF-8 bash -n "$f"; done
-  windows:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '8.0.x'
-      - run: dotnet test windows/NaturalKana.Windows.Tests

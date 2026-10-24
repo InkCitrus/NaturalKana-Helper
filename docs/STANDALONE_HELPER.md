@@ -1,6 +1,6 @@
 # Standalone macOS polishing helper
 
-This branch packages NaturalKana's menu-bar helper independently of the input method. It retains the upstream Git history, original license, third-party notices, and bundled language resources.
+NaturalKana Helper is an independently maintained macOS polishing helper derived from NaturalKana. It retains upstream Git history, the original license, third-party notices, and bundled language resources. See [maintenance](MAINTENANCE.md), [changelog](../CHANGELOG.md), and [provenance](UPSTREAM.md).
 
 Upstream: https://github.com/cyber917/NaturalKana
 
@@ -8,17 +8,17 @@ Adaptation baseline: `9edd364d502d8344d581d7602efc8ec98a199491`.
 
 ## Branch and remotes
 
-- `standalone-helper` contains the local standalone product.
-- `upstream` points to NaturalKana. A separately owned repository can later be added as `origin`.
+- `standalone-helper` is this derivative's maintenance branch.
+- `upstream` points to NaturalKana. The project is currently local-only; its own remote has not yet been configured. Use `origin` for that repository when selected.
 - Keep generic provider, sentence-selection, and highlighting fixes separate from standalone packaging commits so they can be proposed upstream independently.
 
 ## Build
 
-Run `bash tools/build_standalone_helper.sh` from this repository. It requires Command Line Tools with Swift 6 and uses the macOS 26.5 SDK when available. This local build targets arm64; it does not require the full Xcode application or an Apple developer account.
+Run `bash tools/build_standalone_helper.sh` from this repository. The verified environment is Command Line Tools Swift 6.4 with the macOS 26.5 SDK. This local build targets arm64; it does not require the full Xcode application or an Apple developer account.
 
 Output defaults to `.build-local/standalone/NaturalKana Helper.app`. `NATURALKANA_HELPER_OUT` selects another staging directory. Keep one installed application and remove the staging application after installation.
 
-The app uses bundle ID `com.inkorange.naturalkana.helper.standalone`, independent settings, an ordinary macOS Keychain item, and its own settings window. It runs in the menu bar. The build includes its icon and license resources.
+The app uses bundle ID `com.inkorange.naturalkana.helper.standalone` and a standalone settings window that does not require the input method. It retains the existing `NaturalKana` defaults suite and ordinary macOS Keychain service for saved preferences and keys. It runs in the menu bar. The build includes its icon and license resources.
 
 The current build uses ad hoc signing. Code changes change its signing identity, so macOS may require the installed app to be removed and re-added under Privacy & Security → Device Control and Data Access. This system action may require the user's own authentication.
 

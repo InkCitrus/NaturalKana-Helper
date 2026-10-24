@@ -1,37 +1,54 @@
-# NaturalKana
+# NaturalKana Helper
 
-[English](README.en.md) · [下载最新版](https://github.com/cyber917/NaturalKana/releases/latest) · [使用说明](docs/USAGE.md)
+[English](README.en.md) · [构建与使用](docs/STANDALONE_HELPER.md) · [维护方式](docs/MAINTENANCE.md) · [版本记录](CHANGELOG.md)
 
-打完一句话，给你更自然的表达建议，点一下替换原句。支持日语、中文、英语、韩语、法语和俄语，自备服务商 API 密钥。
+独立维护的 macOS AI 润色小助手，基于 [NaturalKana](https://github.com/cyber917/NaturalKana) 的菜单栏小助手衍生。配合现有输入法使用：写完一句话，按快捷键查看建议，点击采用。
 
-## 下载与安装
+当前版本：**1.4（构建 5）**。目前按本地源码项目维护，已验证 Apple Silicon Mac；自己的远端仓库和公开发布地址尚待确定。
 
-| 平台 | 提供什么 | 安装方式 |
-| --- | --- | --- |
-| **iPhone** | 多语言键盘，iOS 17.6+ | [下载 IPA](https://github.com/cyber917/NaturalKana/releases/latest)，用 SideStore／AltStore 安装 → [教程](docs/INSTALLATION.md#iphone不需要-mac) |
-| **Windows** | 建议小助手，Windows 10/11 64 位 | [下载 exe](https://github.com/cyber917/NaturalKana/releases/tag/windows-v0.1.5)，配合现有输入法使用 → [教程](docs/WINDOWS.md) |
-| **Mac** | 输入法与菜单栏小助手，Apple 芯片、macOS 13+ | [下载源码安装器](https://github.com/cyber917/NaturalKana/releases/latest)，需要完整 Xcode 和自己的开发签名配置 → [教程](docs/MAC_INSTALL.md) |
+## 功能
 
-Mac 提供的是源码编译安装器，不是 DMG。iPhone 免费账户安装后需定期续签，详见[签名与续期](docs/INSTALLATION.md#签名与续期)。
+- **按句润色**：没有选中文字时检查光标所在句；光标在末尾时检查最后一句。有选区时检查选区。
+- **精确替换**：采用建议前核对原文，只替换检查时记录的范围。
+- **六种语言**：日语、英语、中文、韩语、法语和俄语，可按语言开启联网建议。
+- **清晰标记改动**：英、法、俄、韩语按完整单词高亮，中日语保留细粒度标记。
+- **独立设置窗口**：菜单栏打开设置、配置模型服务、修改快捷键，无需运行上游输入法。密钥保存在 macOS 钥匙串。
 
-## 可以做什么
+已验证 DeepSeek 的六语内置例句，其他服务接口保留自上游；当前维护重点是独立 macOS 小助手。仓库中的上游移动键盘、输入法、Windows 实现与历史说明保留供参考。
 
-- **表达建议**：按口语、敬语分组，标出修改；日语可额外给出关西弁说法。
-- **iPhone 多语言输入**：中文拼音、日语、英文、韩语、法语和俄语；可自定义语言切换顺序，记住上次使用的语言。
-- **离线候选与记忆**：中文支持全拼／简拼混输和有限拼写纠错；法语、俄语、韩语支持词语补全和常用词记忆。
-- **桌面快捷键**：Mac、Windows 都可一键全选输入框并检查，快捷键可改；采用建议前核对原文，点击窗口外部收起。
-- **服务与界面**：支持 Qwen／百炼、OpenAI、DeepSeek、Kimi、Gemini、Claude 和兼容接口；界面可选中文、English、日本語。
+## 构建与启动
 
-## 使用与开发
+本机验证环境为 Command Line Tools 的 **Swift 6.4、macOS 26.5 SDK、arm64**。在仓库根目录运行：
 
-| 内容 | 文档 |
+```sh
+bash tools/build_standalone_helper.sh
+```
+
+产物位于 `.build-local/standalone/NaturalKana Helper.app`。将其安装到固定的 Applications 目录，安装后移除暂存副本。详细构建参数、系统权限和测试命令见[独立小助手说明](docs/STANDALONE_HELPER.md)。
+
+应用运行在菜单栏，默认不显示在 Dock。打开菜单栏气泡 → 设置，填写自己的模型接口和 API 密钥，并开启表达建议。macOS 需要允许应用控制文本输入框；本机 macOS 27 英文界面的入口是 **System Settings → Privacy & Security → Device Control and Data Access**。
+
+## 快捷键
+
+| 操作 | 默认快捷键 |
 | --- | --- |
-| 配置接口、键盘设置、日常使用、排错 | [配置与使用](docs/USAGE.md) |
-| 导入个人网络用语词库（Mac） | [SNS 词库](docs/USAGE.md#sns-词库mac) |
-| 编译、项目结构、语言包和补丁、发布流程 | [开发说明](docs/DEVELOPMENT.md) |
+| 检查选区或光标所在句 | Control + Option + J |
+| 全选输入框并检查 | Control + Option + Shift + J |
+| 采用建议 | 点击候选或按对应数字 |
+| 关闭建议 | Esc |
 
-## 隐私与许可
+每次检查限一行、最多 200 字。部分应用需要先手动选句。系统分句器对俄语 `г.` 等歧义缩写可能拆句；法语的保守语言门控可能过滤部分短句，详见[已知边界](docs/STANDALONE_HELPER.md#behavior)。
 
-输入转换在本地完成。联网建议只发送当前句子（最多 200 字）、表达偏好和命中的词库条目，直接发给你配置的服务商；本项目没有服务器。密钥保存在设备钥匙串或 Windows 凭据管理器中。
+## 维护与验证
 
-NaturalKana 基于 [azooKey](https://github.com/azooKey/azooKey) 与 [azooKey-Desktop](https://github.com/azooKey/azooKey-Desktop)，不是上游官方版本。新增代码使用 [MIT 许可](LICENSE)；上游代码、字典、模型和数据各自保留原许可，见[第三方来源与说明](THIRD_PARTY_NOTICES.md)及 [licenses/](licenses/)。
+`standalone-helper` 是本衍生项目的维护分支，`upstream` 跟踪原项目。通用修复和独立产品适配分别提交，自己的仓库确定后使用 `origin`。详见[维护方式](docs/MAINTENANCE.md)。
+
+1.4 已通过 **220 项测试、43 个测试组**；本地独立属性测试覆盖 **29,216 个案例**。测试接口和语言门控的样本通过，不代表任意文本都能正确改写。
+
+## 来源与隐私
+
+衍生基准为 NaturalKana 提交 `9edd364d502d8344d581d7602efc8ec98a199491`，保留原 Git 历史。此项目独立维护，来源关系和上游文档见[上游来源](docs/UPSTREAM.md)。
+
+联网检查会将当前句子、表达偏好和命中的词库内容直接发送给配置的模型服务商。API 密钥保存在 macOS 钥匙串，源码和测试中不包含用户密钥。
+
+保留 [LICENSE](LICENSE)、[第三方来源与说明](THIRD_PARTY_NOTICES.md) 和 [licenses/](licenses/)。上游 NaturalKana 基于 azooKey 与 azooKey-Desktop；相关代码、字典、模型及数据保留各自许可。
