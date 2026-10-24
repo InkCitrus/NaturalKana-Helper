@@ -12,10 +12,10 @@ NaturalKana Helper 独立维护 macOS 菜单栏润色小助手，配合用户已
 
 - `standalone-helper`：本衍生项目的维护分支。
 - `upstream`：原 NaturalKana 仓库，用于获取原项目的变化。
-- `origin`：留给自己的独立仓库；当前尚未配置。
+- `origin`：自己的私有仓库 [InkCitrus/NaturalKana-Helper](https://github.com/InkCitrus/NaturalKana-Helper)。
 - 原 `main` 与完整上游历史保留，适配基准为 `9edd364d502d8344d581d7602efc8ec98a199491`。
 
-当前在本地维护。以后创建远端时，将 `standalone-helper` 设为自有仓库的默认分支；沿用当前历史，添加自有仓库为 `origin`。仓库名称和公开范围确定后再发布。
+私有远端仓库沿用完整历史，默认维护分支为 `standalone-helper`。日常从该分支向 `origin` 推送；`upstream` 保留为原项目的获取来源。
 
 ## 提交与上游更新
 

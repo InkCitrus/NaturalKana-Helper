@@ -9,7 +9,7 @@ Adaptation baseline: `9edd364d502d8344d581d7602efc8ec98a199491`.
 ## Branch and remotes
 
 - `standalone-helper` is this derivative's maintenance branch.
-- `upstream` points to NaturalKana. The project is currently local-only; its own remote has not yet been configured. Use `origin` for that repository when selected.
+- `origin` points to the private [InkCitrus/NaturalKana-Helper](https://github.com/InkCitrus/NaturalKana-Helper) repository; `upstream` points to NaturalKana.
 - Keep generic provider, sentence-selection, and highlighting fixes separate from standalone packaging commits so they can be proposed upstream independently.
 
 ## Build

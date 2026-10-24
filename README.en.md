@@ -4,7 +4,7 @@
 
 An independently maintained macOS AI polishing helper derived from [NaturalKana](https://github.com/cyber917/NaturalKana). Use your existing input method, write a sentence, and press a shortcut to view and apply suggestions.
 
-Current version: **1.4 (build 5)**. This is currently a local source project verified on Apple Silicon. Its own remote repository and public release location have not yet been selected.
+Current version: **1.4 (build 5)**, verified on Apple Silicon. Independently maintained in the private [InkCitrus/NaturalKana-Helper](https://github.com/InkCitrus/NaturalKana-Helper) repository.
 
 ## Features
 
@@ -39,7 +39,7 @@ Each checked sentence or selection must be one line and at most 200 characters. 
 
 ## Maintenance and verification
 
-`standalone-helper` is this derivative's maintenance branch; `upstream` tracks NaturalKana. Generic fixes and standalone adaptation are kept in separate commits. Add the independently owned repository as `origin` when it is selected. See [maintenance notes](docs/MAINTENANCE.md).
+`standalone-helper` is this derivative's maintenance branch; `origin` points to the private derivative repository and `upstream` tracks NaturalKana. Generic fixes and standalone adaptation are kept in separate commits. See [maintenance notes](docs/MAINTENANCE.md).
 
 Version 1.4 passed **220 tests in 43 suites**, plus **29,216 cases** in independent local property harnesses. These checks do not guarantee correct rewriting of arbitrary input.
 

@@ -6,6 +6,8 @@ NaturalKana Helper 是基于 [cyber917/NaturalKana](https://github.com/cyber917/
 
 适配基准为 `9edd364d502d8344d581d7602efc8ec98a199491`，完整 Git 历史保留。项目维护分支是 `standalone-helper`；原项目通过 `upstream` 远端跟踪。
 
+本衍生项目在私有仓库 [InkCitrus/NaturalKana-Helper](https://github.com/InkCitrus/NaturalKana-Helper) 中维护，对应本地 `origin`。
+
 ## 原项目资料
 
 - [基准版本中文 README](https://github.com/cyber917/NaturalKana/blob/9edd364d502d8344d581d7602efc8ec98a199491/README.md)
