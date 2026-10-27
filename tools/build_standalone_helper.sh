@@ -2,6 +2,8 @@
 # Local companion-only build; no input method, App Group or developer account required.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
+# Resolve before compiling. Missing or invalid local identity must not silently change signers.
+sign_identity="$(python3 "$root/tools/standalone_signing.py")"
 export DEVELOPER_DIR="${DEVELOPER_DIR:-$(xcode-select -p)}"
 sdk="${NATURALKANA_SDK:-$DEVELOPER_DIR/SDKs/MacOSX26.5.sdk}"
 if [[ ! -d "$sdk" ]]; then sdk="$(xcrun --show-sdk-path)"; fi
@@ -35,6 +37,6 @@ swift -sdk "$sdk" -module-cache-path "$cache/modules26" "$root/tools/make_macos_
 iconutil -c icns "$cache/helper-icon/NaturalKana.iconset" -o "$app/Contents/Resources/NaturalKana.icns"
 /usr/libexec/PlistBuddy -c 'Add :CFBundleIconFile string NaturalKana' "$app/Contents/Info.plist"
 plutil -lint "$app/Contents/Info.plist"
-codesign --force --timestamp=none --sign - "$app"
-codesign --verify --strict "$app"
+/usr/bin/codesign --force --timestamp=none --sign "$sign_identity" "$app"
+/usr/bin/codesign --verify --strict "$app"
 echo "Standalone helper: $app"

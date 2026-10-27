@@ -21,7 +21,13 @@ The six built-in sample sentences were checked with DeepSeek. Other provider int
 
 ## Build and use
 
-Verified environment: Command Line Tools **Swift 6.4**, **macOS 26.5 SDK**, **arm64**. From the repository root:
+Verified environment: Command Line Tools **Swift 6.4**, **macOS 26.5 SDK**, **arm64**. Before the first build, create a Code Signing certificate as described in [fixed local signing](docs/STANDALONE_HELPER.md#fixed-local-signing), then pin its SHA-1 fingerprint:
+
+```sh
+python3 tools/standalone_signing.py --configure <40-character-SHA1-fingerprint>
+```
+
+For subsequent builds, run from the repository root:
 
 ```sh
 bash tools/build_standalone_helper.sh
@@ -29,11 +35,13 @@ bash tools/build_standalone_helper.sh
 
 Output: `.build-local/standalone/NaturalKana Helper.app`. Install it at a fixed Applications location, then remove the staging copy. See [standalone documentation](docs/STANDALONE_HELPER.md) for build parameters, system permissions, and test commands.
 
+The Git-ignored `Config/LocalSigning.json` stores only the certificate fingerprint; the private key stays in Keychain. Builds reuse that exact identity and stop if it is unavailable, with no automatic ad hoc fallback. On first use, verify that `codesign` is requesting your signing key before choosing **Always Allow** to avoid repeated approval for that key.
+
 The app lives in the menu bar and does not normally appear in the Dock. Open its settings, configure your own provider and API key, and enable suggestions. On the verified macOS 27 English interface, permission is under **System Settings → Privacy & Security → Device Control and Data Access**.
 
 ## Permission denied after an update
 
-An enabled switch can still refer to the previous build. Local builds use ad hoc signing, so an update changes the code identity. macOS also validates that identity, rather than relying only on the app name or path.
+An enabled switch can still refer to the previous build. Earlier builds used ad hoc signing, so an update changed the code identity. macOS also validates that identity, rather than relying only on the app name or path. Builds now default to a fixed local certificate to preserve identity across updates. The first transition from ad hoc signing still requires reauthorization; changing certificates, installation locations, or system policy may also require confirmation.
 
 1. Quit the helper and open **Device Control and Data Access** above; older macOS versions may call it **Accessibility**.
 2. Remove only the old **NaturalKana Helper.app** entry.

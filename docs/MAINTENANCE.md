@@ -35,7 +35,9 @@ NaturalKana Helper 独立维护 macOS 菜单栏润色小助手，配合用户已
 
 发行使用 `tools/build_standalone_helper.sh`，携带原 LICENSE、THIRD_PARTY_NOTICES 与 licenses 目录。产物先放在暂存目录，校验通过后更新固定安装位置，再移除暂存副本。
 
-当前使用 ad hoc 签名；修改应用后签名身份会变化，macOS 可能要求重新关联 Device Control and Data Access 中的这一条授权。长期稳定签名应作为单独的后续工作验证。
+默认使用[固定本地代码签名](STANDALONE_HELPER.md#fixed-local-signing)。首次创建并信任代码签名证书后，通过 `tools/standalone_signing.py --configure <SHA1>` 绑定；`Config/LocalSigning.json` 被 Git 忽略，私钥保留在钥匙串中。后续更新源码时保留这份配置及同一证书／私钥。证书缺失、无效或配置错误时构建停止，不会自动切回临时签名或换用其他证书。
+
+从旧 ad hoc 签名首次切换到固定证书时，需要重新关联 Device Control and Data Access 中的这一条授权。两个不同代码构建和完整小助手已通过相同证书要求的验证；实际系统授权仍需在安装后检查。首次签名可核对 `codesign` 对这一把密钥的请求并选择「始终允许」，不在脚本中保存密码或放宽其他密钥的访问。
 
 升级后开关已开启但仍报无权限时，按[权限修复指引](STANDALONE_HELPER.md#permissions-after-updates)重新添加同一安装位置的当前版本。仓库提供 `tools/open_standalone_permissions.command` 来定位应用并打开设置；它不修改授权记录。仅更新这些文档或引导脚本，无需重建应用。
 

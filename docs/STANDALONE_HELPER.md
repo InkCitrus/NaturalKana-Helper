@@ -14,19 +14,40 @@ Adaptation baseline: `9edd364d502d8344d581d7602efc8ec98a199491`.
 
 ## Build
 
-Run `bash tools/build_standalone_helper.sh` from this repository. The verified environment is Command Line Tools Swift 6.4 with the macOS 26.5 SDK. This local build targets arm64; it does not require the full Xcode application or an Apple developer account.
+Configure [fixed local signing](#fixed-local-signing) once, then run `bash tools/build_standalone_helper.sh` from this repository. The verified environment is Command Line Tools Swift 6.4 with the macOS 26.5 SDK. This local build targets arm64; it does not require the full Xcode application or an Apple developer account.
 
 Output defaults to `.build-local/standalone/NaturalKana Helper.app`. `NATURALKANA_HELPER_OUT` selects another staging directory. Keep one installed application and remove the staging application after installation.
 
 The app uses bundle ID `com.inkorange.naturalkana.helper.standalone` and a standalone settings window that does not require the input method. It retains the existing `NaturalKana` defaults suite and ordinary macOS Keychain service for saved preferences and keys. It runs in the menu bar. The build includes its icon and license resources.
 
-The current build uses ad hoc signing. Code changes change its signing identity, so macOS may require the installed app to be removed and re-added under Privacy & Security → Device Control and Data Access. This system action may require the user's own authentication.
+## Fixed local signing
+
+The build pins an existing Code Signing identity and reuses it across builds. Create it once in **Keychain Access → Certificate Assistant → Create a Certificate**:
+
+1. Use a recognizable name such as **NaturalKana Helper Local Signing**, **Self Signed Root**, and **Code Signing**. Choose **Let me override defaults** if setting a longer validity, for example 3650 days.
+2. Keep the code-signing defaults and store the certificate in the **login** keychain.
+3. Open that certificate's **Trust** settings and set only **Code Signing** to **Always Trust**. Leave the overall trust selector and other uses at their defaults. Close the window and complete system authentication yourself.
+4. List valid identities and pin the exact 40-character SHA-1 fingerprint shown for your certificate:
+
+```sh
+security find-identity -v -p codesigning
+python3 tools/standalone_signing.py --configure <40-character-SHA1-fingerprint>
+bash tools/build_standalone_helper.sh
+```
+
+`Config/LocalSigning.json` is ignored by Git and contains only `identity_sha1`. The certificate and private key remain in Keychain; the tool never exports them or stores a password. On the first signature, macOS may request key access: check that the requester is **codesign** and the key is your signing certificate before choosing **Always Allow**. This is specific key access, separate from the app's text-control permission.
+
+Ordinary builds require the pinned identity to be valid and available. Missing configuration, malformed fingerprints, untrusted or missing identities stop the build before compilation. Other available certificates are never silently selected. Preserve this local configuration and the same key when updating the source. If the key is lost, restore the original identity or deliberately rotate with `--configure <new-fingerprint> --replace`; a new signer may require reauthorization.
+
+`NATURALKANA_SIGN_IDENTITY=<40-character-SHA1-fingerprint>` explicitly overrides the pin for one build. Ad hoc signing is available only when explicitly requested with `NATURALKANA_SIGN_IDENTITY=- bash tools/build_standalone_helper.sh`, for disposable builds. Using that mode for the installed app can invalidate its existing permission record.
+
+Local validation signed two different code builds and the complete helper with the same certificate. The code hashes differed while the designated requirement remained the same certificate fingerprint and Bundle ID; strict verification passed. This checks signing identity continuity, not every future macOS permission decision. Self-signing does not provide Apple notarization or a public distribution identity.
 
 ## Permissions after updates
 
-The permission switch and the app's current identity are separate checks. macOS can retain an enabled record for the old build while the new build fails its code requirement. This helper uses ad hoc signing: its designated requirement is tied to the build's code hash, so keeping the same filename and Bundle ID does not preserve that identity across code changes.
+The permission switch and the app's current identity are separate checks. macOS can retain an enabled record for the old build while the new build fails its code requirement. With the earlier ad hoc signing, the designated requirement was tied to the build's code hash, so keeping the same filename and Bundle ID did not preserve identity across code changes. Fixed local signing now keeps the certificate-based identity stable.
 
-Quit the helper, remove only its old entry in **Privacy & Security → Device Control and Data Access**, then add the app from its actual installed path and enable it. Older macOS versions may label this category **Accessibility**. Complete any system authentication yourself, reopen the helper, and test the shortcut. Keep using that installed build after granting access; another rebuild or re-sign can require the same repair.
+On the first transition to a fixed signer, or if permission fails later, quit the helper, remove only its old entry in **Privacy & Security → Device Control and Data Access**, then add the app from its actual installed path and enable it. Older macOS versions may label this category **Accessibility**. Complete any system authentication yourself, reopen the helper, and test the shortcut. Keep the same certificate, Bundle ID, and installed path for future updates.
 
 The guided entry point locates a single installed standalone helper, reveals it in Finder, and tries the system's Accessibility privacy deep link. If the exact pane does not open on your macOS version, select it manually in Privacy & Security:
 
@@ -37,7 +58,7 @@ zsh tools/open_standalone_permissions.command --app "$HOME/Applications/NaturalK
 
 `--dry-run` prints the chosen app, version, and instructions without opening UI. Ambiguous installations require an explicit `--app` path. The guide validates the standalone Bundle ID and never modifies TCC, reads keys, launches or re-signs the app. An external process's own accessibility permission is not evidence of the helper's permission, so the script does not claim to test it.
 
-The helper already checks its own accessibility trust when starting and checking a sentence, and can ask macOS to show its permission prompt. It cannot silently grant itself access or replace user authentication. Reusing a stable code-signing identity is the longer-term way to preserve identity across updates; changing signing schemes first requires reauthorization and subsequent upgrade testing. Apple's [code-signing identity explanation](https://developer.apple.com/library/archive/technotes/tn2206/_index.html) describes designated requirements and how updates are recognized.
+The helper already checks its own accessibility trust when starting and checking a sentence, and can ask macOS to show its permission prompt. It cannot silently grant itself access or replace user authentication. Fixed signing addresses identity changes; system policy can still require authentication. Apple's [code-signing identity explanation](https://developer.apple.com/library/archive/technotes/tn2206/_index.html) describes designated requirements and how updates are recognized.
 
 ## Behavior
 
@@ -56,6 +77,8 @@ Automatic segmentation uses macOS NaturalLanguage. Ambiguous abbreviations such 
 ## Tests
 
 The core test suite covers sentence selection, multilingual highlighting, automatic language routing, prompts, response validation, register ordering, language disabling, and replacement ranges. Tests use fixtures and isolated settings; they do not require a real API key.
+
+Run `python3 -m unittest discover -s tools/tests` for packaging/configuration tests. Signing tests mock identity metadata, including unavailable signers, malformed configurations, explicit ad hoc mode, and deliberate rotation; they do not access private keys.
 
 On the Command Line Tools environment used for this adaptation:
 

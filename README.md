@@ -21,7 +21,13 @@
 
 ## 构建与启动
 
-本机验证环境为 Command Line Tools 的 **Swift 6.4、macOS 26.5 SDK、arm64**。在仓库根目录运行：
+本机验证环境为 Command Line Tools 的 **Swift 6.4、macOS 26.5 SDK、arm64**。首次构建先按[固定本地签名](docs/STANDALONE_HELPER.md#fixed-local-signing)创建代码签名证书，并绑定它的 SHA-1 指纹：
+
+```sh
+python3 tools/standalone_signing.py --configure <证书的40位SHA1指纹>
+```
+
+之后在仓库根目录运行：
 
 ```sh
 bash tools/build_standalone_helper.sh
@@ -29,11 +35,13 @@ bash tools/build_standalone_helper.sh
 
 产物位于 `.build-local/standalone/NaturalKana Helper.app`。将其安装到固定的 Applications 目录，安装后移除暂存副本。详细构建参数、系统权限和测试命令见[独立小助手说明](docs/STANDALONE_HELPER.md)。
 
+签名配置保存在 Git 忽略的 `Config/LocalSigning.json`，仅记录证书指纹；私钥留在钥匙串。后续构建复用同一身份，证书不可用时停止，不会自动退回临时签名。首次使用时，可核对请求方为 `codesign`、密钥为自己的签名证书，再选择「始终允许」，减少同一密钥的重复确认。
+
 应用运行在菜单栏，默认不显示在 Dock。打开菜单栏气泡 → 设置，填写自己的模型接口和 API 密钥，并开启表达建议。macOS 需要允许应用控制文本输入框；本机 macOS 27 英文界面的入口是 **System Settings → Privacy & Security → Device Control and Data Access**。
 
 ## 升级后仍提示权限不足
 
-即使开关显示开启，旧记录也可能不再匹配新版。本地构建使用 ad hoc 临时签名，升级后代码身份会变化；macOS 会同时校验签名身份，而不只看应用名和路径。
+即使开关显示开启，旧记录也可能不再匹配新版。早期构建使用 ad hoc 临时签名，升级后代码身份会变化；macOS 会同时校验签名身份，而不只看应用名和路径。现在默认使用固定本地证书，以保持更新前后的身份。从旧临时签名切换到固定证书时仍需重新授权一次；更换证书、安装位置或系统策略变化也可能要求确认。
 
 1. 退出小助手，进入上面的 **Device Control and Data Access**；旧版 macOS 中该项可能叫 **Accessibility／辅助功能**。
 2. 仅移除旧的 **NaturalKana Helper.app** 记录。
