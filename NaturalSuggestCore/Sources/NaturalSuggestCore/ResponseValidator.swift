@@ -54,4 +54,15 @@ public struct ResponseValidator: Sendable {
         let grouped = Register.allCases.flatMap { register in suggestions.filter { $0.register == register } }
         return Report(suggestions: grouped, receivedCount: rows.count, assessment: assessment)
     }
+    /// Plain text of an on-demand explanation: one string field, control characters removed, at most 600 characters.
+    public func explanation(_ data: Data) throws -> String {
+        guard data.count <= 8_192,
+              let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              Set(object.keys) == ["explanation"], let raw = object["explanation"] as? String else { throw SuggestionError.invalidResponse }
+        let text = raw.components(separatedBy: .newlines)
+            .map { String(String.UnicodeScalarView($0.unicodeScalars.filter { !CharacterSet.controlCharacters.contains($0) })).trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }.joined(separator: "\n")
+        guard !text.isEmpty else { throw SuggestionError.invalidResponse }
+        return text.count <= 600 ? text : String(text.prefix(599)) + "…"
+    }
 }

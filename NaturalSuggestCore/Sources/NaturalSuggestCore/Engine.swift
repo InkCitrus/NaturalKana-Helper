@@ -28,8 +28,14 @@ public struct LRUCache<Key: Hashable, Value> {
         defaults.set(used + requests, forKey: "nk.budget.used"); return true
     }
 }
+/// An explanation the user asked for, keyed by suggestion text.
+public enum ExplanationState: Equatable, Sendable {
+    case loading, ready(String), failed(Diagnostics)
+}
 @MainActor public final class SuggestionEngine {
     public private(set) var suggestions: [Suggestion] = []
+    public private(set) var explanations: [String: ExplanationState] = [:]
+    public var onExplanationChange: (([String: ExplanationState]) -> Void)?
     public private(set) var status: Diagnostics = .idle
     public private(set) var requestSeconds: Double?
     public private(set) var cacheHit = false
@@ -45,6 +51,10 @@ public struct LRUCache<Key: Hashable, Value> {
     private var current: DraftSnapshot?
     private var currentSettings: String?
     private var acceptedSnapshot: DraftSnapshot?
+    /// Resolved settings of the shown suggestions, reused for their explanations.
+    private var acceptedSettings: SuggestionSettings?
+    private var explanationTasks: [Task<Void, Never>] = []
+    private var explanationCache = LRUCache<String, String>()
     private var dismissedSnapshot: DraftSnapshot?
     private var dismissedSettings: String?
     private var lastRequest = ContinuousClock.now - .seconds(10)
@@ -60,8 +70,10 @@ public struct LRUCache<Key: Hashable, Value> {
     }
     public func cancel(clearCache: Bool = false) {
         requestSeconds = nil; cacheHit = false; receivedCandidateCount = nil
-        generation += 1; task?.cancel(); task = nil; current = nil; currentSettings = nil; acceptedSnapshot = nil
-        if clearCache { cache.clear(); dismissedSnapshot = nil; dismissedSettings = nil }; publish([], .idle)
+        generation += 1; task?.cancel(); task = nil; current = nil; currentSettings = nil; acceptedSnapshot = nil; acceptedSettings = nil
+        explanationTasks.forEach { $0.cancel() }; explanationTasks = []
+        if !explanations.isEmpty { explanations = [:]; onExplanationChange?([:]) }
+        if clearCache { cache.clear(); explanationCache.clear(); dismissedSnapshot = nil; dismissedSettings = nil }; publish([], .idle)
     }
     public func dismiss() {
         dismissedSettings = currentSettings ?? dismissedSettings
@@ -93,7 +105,7 @@ public struct LRUCache<Key: Hashable, Value> {
         guard (profile ?? settings.language.draftProfile).accepts(snapshot.text, composingLatin: false) else { publish([], .filtered(.language)); return }
         let version = generation
         let key = TextNormalization.nfkc(snapshot.text) + fingerprint + prompt.version
-        if let cached = cache.get(key) { cacheHit = true; acceptedSnapshot = snapshot; publish(cached.suggestions, cached.diagnostics); return }
+        if let cached = cache.get(key) { cacheHit = true; acceptedSnapshot = snapshot; acceptedSettings = settings; publish(cached.suggestions, cached.diagnostics); return }
         publish([], .waiting)
         task = Task { [weak self] in
             guard let self else { return }
@@ -118,7 +130,7 @@ public struct LRUCache<Key: Hashable, Value> {
                 let items = report.suggestions
                 // Explicitly natural drafts can be reused without another request. Unknown empty results cannot.
                 if !items.isEmpty || report.assessment == .natural { cache.put(key, report) }
-                acceptedSnapshot = snapshot
+                acceptedSnapshot = snapshot; acceptedSettings = settings
                 publish(items, report.diagnostics)
             } catch is CancellationError { /* New text must never revive old suggestions. */ }
             catch {
@@ -127,6 +139,39 @@ public struct LRUCache<Key: Hashable, Value> {
             }
         }
     }
+    /// Explains one shown suggestion. Nothing is sent until the user asks; a repeated question is answered from the cache.
+    public func explain(index: Int, provider: any SuggestionProvider) {
+        guard let settings = acceptedSettings, let draft = acceptedSnapshot?.text, suggestions.indices.contains(index) else { return }
+        let suggestion = suggestions[index]
+        // Loading or answered: nothing to do. A failed explanation may be retried.
+        switch explanations[suggestion.text] {
+        case .loading?, .ready?: return
+        case .failed?, nil: break
+        }
+        let key = [TextNormalization.nfkc(draft), suggestion.text, suggestion.register.rawValue, settings.language.rawValue,
+                   settings.interfaceLanguage.resolved.rawValue, prompt.version].joined(separator: "\u{1F}")
+        if let cached = explanationCache.get(key) { setExplanation(.ready(cached), for: suggestion.text); return }
+        guard budget.reserve(1, limit: settings.dailyCap) else { setExplanation(.failed(.quota), for: suggestion.text); return }
+        setExplanation(.loading, for: suggestion.text)
+        let version = generation
+        explanationTasks.append(Task { [weak self] in
+            guard let self else { return }
+            do {
+                let request = try prompt.explanation(draft: draft, suggestion: suggestion, settings: settings)
+                let response = try await provider.suggest(request, quality: settings.qualityMode)
+                try Task.checkCancellation()
+                guard generation == version else { return }
+                let text = try ResponseValidator().explanation(response.json)
+                explanationCache.put(key, text)
+                setExplanation(.ready(text), for: suggestion.text)
+            } catch is CancellationError { /* A new check discards old explanations. */ }
+            catch {
+                guard generation == version, !Task.isCancelled else { return }
+                setExplanation(.failed(Diagnostics(error: error)), for: suggestion.text)
+            }
+        })
+    }
+    private func setExplanation(_ state: ExplanationState, for text: String) { explanations[text] = state; onExplanationChange?(explanations) }
     public var suggestionDraft: String { acceptedSnapshot?.text ?? "" }
     public func accept(index: Int, current snapshot: DraftSnapshot) -> String? {
         guard snapshot == acceptedSnapshot, !snapshot.secure, suggestions.indices.contains(index) else { cancel(); return nil }

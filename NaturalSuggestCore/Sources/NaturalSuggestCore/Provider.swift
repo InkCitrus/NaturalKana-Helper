@@ -43,6 +43,9 @@ public struct CompatibleProvider: SuggestionProvider {
                 "properties": ["assessment": ["type": "string", "enum": ["natural", "rewrite", "unsupported"]],
                                "suggestions": ["type": "array", "maxItems": min(10, max(1, maximumSuggestions)), "items": item]]]
     }
+    public static var explanationSchema: [String: Any] {
+        ["type": "object", "additionalProperties": false, "required": ["explanation"], "properties": ["explanation": ["type": "string"]]]
+    }
     public func suggest(_ prompt: Prompt, quality: Bool = false) async throws -> ProviderResult {
         guard !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw SuggestionError.missingKey }
         let selected = quality && !configuration.qualityModel.isEmpty ? configuration.qualityModel : configuration.fastModel
@@ -71,7 +74,10 @@ public struct CompatibleProvider: SuggestionProvider {
             let mode = configuration.responseMode == .automatic ?
                 ([ProviderKind.openAI, .qwen, .gemini].contains(kind) ? JSONResponseMode.schema : (kind == .custom ? .prompt : .object)) : configuration.responseMode
             switch mode {
-            case .schema: body["response_format"] = ["type": "json_schema", "json_schema": ["name": "natural_suggestions", "strict": true, "schema": Self.schema(maximumSuggestions: prompt.maximumSuggestions, registers: prompt.registers)]]
+            case .schema:
+                let schema: [String: Any] = prompt.reply == .explanation ? ["name": "natural_explanation", "strict": true, "schema": Self.explanationSchema] :
+                    ["name": "natural_suggestions", "strict": true, "schema": Self.schema(maximumSuggestions: prompt.maximumSuggestions, registers: prompt.registers)]
+                body["response_format"] = ["type": "json_schema", "json_schema": schema]
             case .object: body["response_format"] = ["type": "json_object"]
             case .prompt, .automatic: break
             }

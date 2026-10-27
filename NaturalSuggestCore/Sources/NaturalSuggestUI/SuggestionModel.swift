@@ -28,6 +28,10 @@ import NaturalSuggestCore
     @Published public private(set) var personalEntries: [PersonalLexiconEntry] = []
     @Published public private(set) var timingText = ""
     @Published public private(set) var suggestionDraft = ""
+    /// Explanations the user asked for, keyed by suggestion text.
+    @Published public private(set) var explanations: [String: ExplanationState] = [:]
+    /// The suggestion whose explanation is shown; nil hides it.
+    @Published public private(set) var explainedIndex: Int?
     private var personalData: Data?
     public var onStatusChange: ((Diagnostics) -> Void)?
     @Published public private(set) var sharingMessage = ""
@@ -58,10 +62,15 @@ import NaturalSuggestCore
         engine?.onChange = { [weak self] items, state in
             guard let self else { return }
             suggestionLanguage = engine?.language ?? settings.language
+            if items != suggestions { explainedIndex = nil }
             suggestions = items; status = state
             suggestionDraft = engine?.suggestionDraft ?? ""
             timingText = engine?.cacheHit == true ? UIText.t("缓存命中，无需联网") : engine?.requestSeconds.map { String(format: UIText.t("本次联网耗时 %.2f 秒"), $0) } ?? ""
             onStatusChange?(state)
+        }
+        engine?.onExplanationChange = { [weak self] states in
+            self?.explanations = states
+            if states.isEmpty { self?.explainedIndex = nil }
         }
         reloadPersonalLexicon()
     }
@@ -157,9 +166,6 @@ import NaturalSuggestCore
         do { _ = try keychain }
         catch { settingsMessage = Self.sharingError(error); status = .unavailable; onStatusChange?(status); return }
         #endif
-        func client(_ kind: ProviderKind) -> CompatibleProvider {
-            CompatibleProvider(kind: kind, configuration: settings.configuration(for: kind), key: (try? keychain.read(kind.rawValue)) ?? "")
-        }
         let provider: any SuggestionProvider
         if settings.qualityMode { provider = QualityProvider(first: client(settings.provider), second: client(settings.comparisonProvider), judge: client(settings.provider)) }
         else { provider = client(settings.provider) }
@@ -170,10 +176,21 @@ import NaturalSuggestCore
         if let keyboardLanguage { effective.language = keyboardLanguage; effective.autoLanguage = false }
         engine.update(snapshot, settings: effective, provider: provider, explicit: explicit)
     }
+    private func client(_ kind: ProviderKind) -> CompatibleProvider {
+        CompatibleProvider(kind: kind, configuration: settings.configuration(for: kind), key: (try? keychain.read(kind.rawValue)) ?? "")
+    }
     public func accept(_ index: Int, snapshot: DraftSnapshot) -> String? {
         reload()
         guard settings.enabled, settings.consent, !settings.blockedApps.contains(snapshot.appID) else { cancel(); return nil }
         return engine?.accept(index: index, current: snapshot)
+    }
+    /// Shows or hides why a suggestion was made. Only the first question costs a request; quality mode asks one provider.
+    public func explain(_ index: Int) {
+        guard explainedIndex != index else { explainedIndex = nil; return }
+        reload()
+        guard settings.enabled, settings.consent, suggestions.indices.contains(index) else { return }
+        explainedIndex = index
+        engine?.explain(index: index, provider: client(settings.provider))
     }
     private static func sharingError(_ error: any Error) -> String {
         if let error = error as? SharingFailure { return error.message }
@@ -234,10 +251,15 @@ public struct SuggestionStrip: View {
     public let highlightChanges: Bool
     public let dismiss: (() -> Void)?
     public let dragHandle: AnyView?
-    public init(suggestions: [Suggestion], language: SuggestionLanguage = .japanese, original: String = "", highlightChanges: Bool = true, dragHandle: AnyView? = nil, dismiss: (() -> Void)? = nil, accept: @escaping (Int) -> Void) {
+    /// Adds a “?” button to each row; nil hosts do not offer explanations.
+    public let explain: ((Int) -> Void)?
+    public let explainedIndex: Int?
+    public init(suggestions: [Suggestion], language: SuggestionLanguage = .japanese, original: String = "", highlightChanges: Bool = true, dragHandle: AnyView? = nil, dismiss: (() -> Void)? = nil,
+                explainedIndex: Int? = nil, explain: ((Int) -> Void)? = nil, accept: @escaping (Int) -> Void) {
         self.language = language
         self.original = original; self.highlightChanges = highlightChanges
         self.dismiss = dismiss; self.dragHandle = dragHandle
+        self.explainedIndex = explainedIndex; self.explain = explain
         self.suggestions = suggestions; self.accept = accept
     }
     public var body: some View {
@@ -261,19 +283,53 @@ public struct SuggestionStrip: View {
                             .font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
                             .padding(.horizontal, 12).padding(.top, 6)
                     }
-                    Button { accept(index) } label: {
-                        HStack(alignment: .top, spacing: 8) {
-                            Text("\(index + 1)").monospacedDigit().foregroundStyle(.secondary).frame(width: 22)
-                            HighlightedSuggestion.text(suggestion.text, original: original, enabled: highlightChanges)
-                                .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }.font(.system(size: 15)).padding(8).contentShape(Rectangle())
-                    }.buttonStyle(.plain)
+                    HStack(alignment: .top, spacing: 0) {
+                        Button { accept(index) } label: {
+                            HStack(alignment: .top, spacing: 8) {
+                                Text("\(index + 1)").monospacedDigit().foregroundStyle(.secondary).frame(width: 22)
+                                HighlightedSuggestion.text(suggestion.text, original: original, enabled: highlightChanges)
+                                    .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }.font(.system(size: 15)).padding(8).contentShape(Rectangle())
+                        }.buttonStyle(.plain)
+                        if let explain {
+                            let shown = explainedIndex == index
+                            Button { explain(index) } label: {
+                                Image(systemName: shown ? "questionmark.circle.fill" : "questionmark.circle")
+                                    .font(.system(size: 14)).foregroundStyle(shown ? Color.accentColor : .secondary)
+                                    .frame(width: 28, height: 28).contentShape(Rectangle())
+                            }.buttonStyle(.plain).padding(.top, 3)
+                                .help(UIText.t("为什么这样改？")).accessibilityLabel(UIText.t("解释第 %@ 条建议", "\(index + 1)"))
+                        }
+                    }
                 }
               }.padding(4)
               }.frame(height: min(300, CGFloat(suggestions.count) * 64 + CGFloat(Set(suggestions.map(\.register)).count) * 22 + 8))
             }.background(.regularMaterial).clipShape(RoundedRectangle(cornerRadius: 10))
         }
+    }
+}
+
+/// The answer to “why this suggestion?”, shown under the suggestion list.
+public struct SuggestionExplanation: View {
+    public let number: Int
+    public let state: ExplanationState
+    public init(number: Int, state: ExplanationState) { self.number = number; self.state = state }
+    public var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Text("\(number)").monospacedDigit().foregroundStyle(.secondary).frame(width: 22)
+            switch state {
+            case .loading:
+                ProgressView().controlSize(.small)
+                Text(UIText.t("正在解释…")).foregroundStyle(.secondary)
+            case .ready(let text):
+                Text(text).textSelection(.enabled)
+            case .failed(let status):
+                Text(status.message).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+        }.font(.callout).fixedSize(horizontal: false, vertical: true)
+            .padding(10).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
     }
 }
 

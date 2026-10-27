@@ -1797,5 +1797,21 @@
  "译文": {
   "en": "Translation",
   "ja": "訳文"
+ },
+ "为什么这样改？": {
+  "en": "Why this change?",
+  "ja": "なぜこう直すの？"
+ },
+ "解释第 %@ 条建议": {
+  "en": "Explain suggestion %@",
+  "ja": "候補 %@ を解説"
+ },
+ "正在解释…": {
+  "en": "Explaining…",
+  "ja": "解説中…"
+ },
+ "按数字键或点击采用 · ⌥+数字或点 ? 查看解释 · Esc 关闭": {
+  "en": "Press a number or click to use · ⌥+number or ? to explain · Esc to close",
+  "ja": "数字キーかクリックで採用 · ⌥+数字か ? で解説 · Esc で閉じる"
  }
 }

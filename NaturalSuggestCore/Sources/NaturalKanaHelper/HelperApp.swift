@@ -221,6 +221,7 @@ import NaturalSuggestUI
         panel.show(model: model, original: text, near: anchor, accept: { [weak self] index in
                        self?.runOperation { [weak self] in await self?.accept(index) }
                    },
+                   explain: { [weak self] index in self?.model.explain(index) },
                    dismiss: { [weak self] in self?.dismiss() },
                    dismissOnOutsideClick: { [weak self] in self?.dismiss(restoreFocus: false) })
         model.update(snapshot, explicit: true)
@@ -348,18 +349,21 @@ import NaturalSuggestUI
             .help(UIText.t("拖动可移动建议框，双击恢复默认位置")))
     }
 
-    func show(model: SuggestionModel, original: String, near anchor: NSRect?, accept: @escaping (Int) -> Void, dismiss: @escaping () -> Void, dismissOnOutsideClick: @escaping () -> Void) {
+    func show(model: SuggestionModel, original: String, near anchor: NSRect?, accept: @escaping (Int) -> Void, explain: @escaping (Int) -> Void,
+              dismiss: @escaping () -> Void, dismissOnOutsideClick: @escaping () -> Void) {
         hideTask?.cancel()
         window.onCancel = dismiss
         outsideClick = dismissOnOutsideClick
         window.onKey = { event in
             if event.keyCode == UInt16(kVK_Escape) { dismiss(); return true }
             if let digit = event.charactersIgnoringModifiers.flatMap(Int.init), (1...9).contains(digit), digit <= model.suggestions.count {
-                accept(digit - 1); return true
+                // ⌥ + number asks why; the number alone uses the suggestion.
+                if event.modifierFlags.contains(.option) { explain(digit - 1) } else { accept(digit - 1) }
+                return true
             }
             return false
         }
-        present(HelperPanelView(model: model, original: original, dragHandle: dragHandle, accept: accept, dismiss: dismiss), near: anchor)
+        present(HelperPanelView(model: model, original: original, dragHandle: dragHandle, accept: accept, explain: explain, dismiss: dismiss), near: anchor)
     }
     /// A short message that closes by itself.
     func show(notice: String, near anchor: NSRect?) {
@@ -424,6 +428,7 @@ private struct HelperPanelView: View {
     let original: String
     let dragHandle: AnyView
     let accept: (Int) -> Void
+    let explain: (Int) -> Void
     let dismiss: () -> Void
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -439,8 +444,13 @@ private struct HelperPanelView: View {
                 }.padding(10).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
             } else {
                 SuggestionStrip(suggestions: model.suggestions, language: model.suggestionLanguage, original: original,
-                                highlightChanges: model.settings.highlightChanges, dragHandle: dragHandle, dismiss: dismiss, accept: accept)
-                Text(UIText.t("按数字键或点击采用 · Esc 关闭")).font(.caption).foregroundStyle(.secondary).padding(.horizontal, 8)
+                                highlightChanges: model.settings.highlightChanges, dragHandle: dragHandle, dismiss: dismiss,
+                                explainedIndex: model.explainedIndex, explain: explain, accept: accept)
+                if let index = model.explainedIndex, model.suggestions.indices.contains(index),
+                   let state = model.explanations[model.suggestions[index].text] {
+                    SuggestionExplanation(number: index + 1, state: state)
+                }
+                Text(UIText.t("按数字键或点击采用 · ⌥+数字或点 ? 查看解释 · Esc 关闭")).font(.caption).foregroundStyle(.secondary).padding(.horizontal, 8)
             }
         }.frame(width: 480)
     }
