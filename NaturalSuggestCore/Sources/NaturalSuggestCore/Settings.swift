@@ -181,6 +181,10 @@ public struct SuggestionSettings: Codable, Hashable, Sendable {
     public var highlightChanges = true
     public var qualityPartner: ProviderKind = .qwen
     public var registerPreference: RegisterPreference = .both
+    /// Casual candidates are requested only when turned on; otherwise every check asks for polite ones alone.
+    public var casualSuggestions = false
+    /// The register choice sent with each request: `registerPreference` once casual candidates are on, polite only before that.
+    public var effectiveRegisterPreference: RegisterPreference { casualSuggestions ? registerPreference : .politeCasual }
     public var slangLevel: SlangLevel = .light
     public var dialect: Dialect = .off
     /// The dialect actually requested; dialects only apply to Japanese suggestions.
@@ -223,7 +227,7 @@ public struct SuggestionSettings: Codable, Hashable, Sendable {
         return SHA256.hash(data: (try? encoder.encode(self)) ?? Data()).map { String(format: "%02x", $0) }.joined()
     }
     private enum LegacyCodingKeys: String, CodingKey { case koreanKeyboard }
-    private enum CodingKeys: String, CodingKey { case enabled, consent, language, autoLanguage, disabledSuggestionLanguages, interfaceLanguage, extraKeyboardLayouts, keyboardSwitchOrder, keyboardWordLearning, pinKeyboardTabBar, provider, openAI, qwen, additionalProviders, highlightChanges, qualityPartner, registerPreference, slangLevel, dialect, debounceMilliseconds, minimumLength, maximumSuggestions, qualityMode, dailyCap, blockedApps, acceptKeys }
+    private enum CodingKeys: String, CodingKey { case enabled, consent, language, autoLanguage, disabledSuggestionLanguages, interfaceLanguage, extraKeyboardLayouts, keyboardSwitchOrder, keyboardWordLearning, pinKeyboardTabBar, provider, openAI, qwen, additionalProviders, highlightChanges, qualityPartner, registerPreference, casualSuggestions, slangLevel, dialect, debounceMilliseconds, minimumLength, maximumSuggestions, qualityMode, dailyCap, blockedApps, acceptKeys }
     public init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         enabled = try values.decodeIfPresent(Bool.self, forKey: .enabled) ?? false
@@ -246,6 +250,7 @@ public struct SuggestionSettings: Codable, Hashable, Sendable {
         highlightChanges = try values.decodeIfPresent(Bool.self, forKey: .highlightChanges) ?? true
         qualityPartner = try values.decodeIfPresent(ProviderKind.self, forKey: .qualityPartner) ?? .qwen
         registerPreference = try values.decodeIfPresent(RegisterPreference.self, forKey: .registerPreference) ?? .both
+        casualSuggestions = try values.decodeIfPresent(Bool.self, forKey: .casualSuggestions) ?? false
         slangLevel = try values.decodeIfPresent(SlangLevel.self, forKey: .slangLevel) ?? .light
         // A dialect added by a newer release falls back to off instead of discarding all settings.
         dialect = (try? values.decodeIfPresent(Dialect.self, forKey: .dialect)) ?? .off

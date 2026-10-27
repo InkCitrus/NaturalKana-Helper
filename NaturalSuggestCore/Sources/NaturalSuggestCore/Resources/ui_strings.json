@@ -1813,5 +1813,21 @@
  "按数字键或点击采用 · ⌥+数字或点 ? 查看解释 · Esc 关闭": {
   "en": "Press a number or click to use · ⌥+number or ? to explain · Esc to close",
   "ja": "数字キーかクリックで採用 · ⌥+数字か ? で解説 · Esc で閉じる"
+ },
+ "原句没有问题，也可以换个语气：": {
+  "en": "Your sentence is fine. Other tones:",
+  "ja": "原文で問題ありません。別の言い方："
+ },
+ "生成口语说法": {
+  "en": "Casual suggestions",
+  "ja": "くだけた言い方も提案"
+ },
+ "关闭时只生成敬语说法，更省 token。": {
+  "en": "When off, only polite (keigo) suggestions are generated, which uses fewer tokens.",
+  "ja": "オフのときは敬語の候補だけを作り、トークンを節約します。"
+ },
+ "关闭时只生成礼貌说法，更省 token。": {
+  "en": "When off, only polite suggestions are generated, which uses fewer tokens.",
+  "ja": "オフのときは丁寧な候補だけを作り、トークンを節約します。"
  }
 }

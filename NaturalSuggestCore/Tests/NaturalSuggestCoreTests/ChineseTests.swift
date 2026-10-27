@@ -4,7 +4,7 @@ import Testing
 
 struct ChineseTests {
     private var chinese: SuggestionSettings {
-        var value = SuggestionSettings(); value.language = .chinese
+        var value = SuggestionSettings.bothRegisters; value.language = .chinese
         value.enabled = true; value.consent = true
         return value
     }
@@ -13,7 +13,7 @@ struct ChineseTests {
     @Test func settingsKeepChineseAndToleratePastAndFutureLanguages() throws {
         let restored = try JSONDecoder().decode(SuggestionSettings.self, from: JSONEncoder().encode(chinese))
         #expect(restored.language == .chinese)
-        #expect(restored.fingerprint != SuggestionSettings().fingerprint)
+        #expect(restored.fingerprint != SuggestionSettings.bothRegisters.fingerprint)
         let legacy = try JSONDecoder().decode(SuggestionSettings.self, from: Data(#"{"consent":true,"provider":"qwen"}"#.utf8))
         #expect(legacy.language == .japanese)
         // A language saved by a newer release must not wipe the rest of the settings.

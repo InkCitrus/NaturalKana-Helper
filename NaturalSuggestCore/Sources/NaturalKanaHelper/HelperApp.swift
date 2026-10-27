@@ -445,7 +445,7 @@ private struct HelperPanelView: View {
             } else {
                 SuggestionStrip(suggestions: model.suggestions, language: model.suggestionLanguage, original: original,
                                 highlightChanges: model.settings.highlightChanges, dragHandle: dragHandle, dismiss: dismiss,
-                                explainedIndex: model.explainedIndex, explain: explain, accept: accept)
+                                draftIsNatural: model.draftIsNatural, explainedIndex: model.explainedIndex, explain: explain, accept: accept)
                 if let index = model.explainedIndex, model.suggestions.indices.contains(index),
                    let state = model.explanations[model.suggestions[index].text] {
                     SuggestionExplanation(number: index + 1, state: state)

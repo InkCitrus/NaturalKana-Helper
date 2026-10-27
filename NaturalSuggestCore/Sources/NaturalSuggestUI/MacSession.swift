@@ -196,7 +196,7 @@ private final class SuggestionPanel: NSPanel {
                 }.buttonStyle(.plain).help(model.suggestionLanguage.closeTitle + " (Esc)").accessibilityLabel(model.suggestionLanguage.closeTitle)
             }.padding(5).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8)))
         } else {
-            panel.contentView = NSHostingView(rootView: SuggestionStrip(suggestions: items, language: model.suggestionLanguage, original: model.suggestionDraft, highlightChanges: model.settings.highlightChanges, dragHandle: AnyView(dragHandle), dismiss: { [weak self] in self?.dismiss() }) { [weak self] in self?.accept($0) }.frame(width: 480))
+            panel.contentView = NSHostingView(rootView: SuggestionStrip(suggestions: items, language: model.suggestionLanguage, original: model.suggestionDraft, highlightChanges: model.settings.highlightChanges, dragHandle: AnyView(dragHandle), dismiss: { [weak self] in self?.dismiss() }, draftIsNatural: model.draftIsNatural) { [weak self] in self?.accept($0) }.frame(width: 480))
         }
         let size = panel.contentView?.fittingSize ?? NSSize(width: 360, height: 90)
         var caret = NSRect.zero

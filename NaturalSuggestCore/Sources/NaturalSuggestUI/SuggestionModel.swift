@@ -32,6 +32,8 @@ import NaturalSuggestCore
     @Published public private(set) var explanations: [String: ExplanationState] = [:]
     /// The suggestion whose explanation is shown; nil hides it.
     @Published public private(set) var explainedIndex: Int?
+    /// The draft was already correct; the suggestions only offer another tone.
+    @Published public private(set) var draftIsNatural = false
     private var personalData: Data?
     public var onStatusChange: ((Diagnostics) -> Void)?
     @Published public private(set) var sharingMessage = ""
@@ -64,6 +66,7 @@ import NaturalSuggestCore
             suggestionLanguage = engine?.language ?? settings.language
             if items != suggestions { explainedIndex = nil }
             suggestions = items; status = state
+            draftIsNatural = !items.isEmpty && engine?.draftAssessment == .natural
             suggestionDraft = engine?.suggestionDraft ?? ""
             timingText = engine?.cacheHit == true ? UIText.t("缓存命中，无需联网") : engine?.requestSeconds.map { String(format: UIText.t("本次联网耗时 %.2f 秒"), $0) } ?? ""
             onStatusChange?(state)
@@ -254,11 +257,13 @@ public struct SuggestionStrip: View {
     /// Adds a “?” button to each row; nil hosts do not offer explanations.
     public let explain: ((Int) -> Void)?
     public let explainedIndex: Int?
+    /// The draft was already correct; the header says so above the other-register versions.
+    public let draftIsNatural: Bool
     public init(suggestions: [Suggestion], language: SuggestionLanguage = .japanese, original: String = "", highlightChanges: Bool = true, dragHandle: AnyView? = nil, dismiss: (() -> Void)? = nil,
-                explainedIndex: Int? = nil, explain: ((Int) -> Void)? = nil, accept: @escaping (Int) -> Void) {
+                draftIsNatural: Bool = false, explainedIndex: Int? = nil, explain: ((Int) -> Void)? = nil, accept: @escaping (Int) -> Void) {
         self.language = language
         self.original = original; self.highlightChanges = highlightChanges
-        self.dismiss = dismiss; self.dragHandle = dragHandle
+        self.dismiss = dismiss; self.dragHandle = dragHandle; self.draftIsNatural = draftIsNatural
         self.explainedIndex = explainedIndex; self.explain = explain
         self.suggestions = suggestions; self.accept = accept
     }
@@ -268,6 +273,12 @@ public struct SuggestionStrip: View {
               if let dismiss {
                 HStack {
                     if let dragHandle { dragHandle }
+                    if draftIsNatural {
+                        HStack(spacing: 4) {
+                            Image(systemName: "checkmark.circle").foregroundStyle(.green)
+                            Text(UIText.t("原句没有问题，也可以换个语气：")).foregroundStyle(.secondary)
+                        }.font(.system(size: 12))
+                    }
                     Spacer()
                     Button(action: dismiss) {
                         Image(systemName: "xmark").font(.system(size: 11, weight: .medium))

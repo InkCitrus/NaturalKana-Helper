@@ -182,10 +182,19 @@ public struct NaturalSettingsView: View {
                     Text(UIText.t("韩语长按 ㅂㅈㄷㄱㅅ 后右滑输入 ㅃㅉㄸㄲㅆ，长按 ㅐㅔ 后右滑输入 ㅒㅖ。")).font(.caption).foregroundStyle(.secondary)
                 }
                 #endif
-                Picker(UIText.t("语体"), selection: $model.settings.registerPreference) {
-                    Text(UIText.t("口语")).tag(RegisterPreference.friendsCasual)
-                    Text(model.settings.language == .japanese ? UIText.t("敬语") : UIText.t("礼貌")).tag(RegisterPreference.politeCasual)
-                    Text(UIText.t("两种")).tag(RegisterPreference.both)
+                Toggle(UIText.t("生成口语说法"), isOn: Binding(get: { model.settings.casualSuggestions }, set: { on in
+                    model.settings.casualSuggestions = on
+                    // Turning casual on after a polite-only choice shows both groups.
+                    if on, model.settings.registerPreference == .politeCasual { model.settings.registerPreference = .both }
+                }))
+                if model.settings.casualSuggestions {
+                    Picker(UIText.t("语体"), selection: $model.settings.registerPreference) {
+                        Text(UIText.t("口语")).tag(RegisterPreference.friendsCasual)
+                        Text(UIText.t("两种")).tag(RegisterPreference.both)
+                    }
+                } else {
+                    Text(model.settings.language == .japanese ? UIText.t("关闭时只生成敬语说法，更省 token。") : UIText.t("关闭时只生成礼貌说法，更省 token。"))
+                        .font(.caption).foregroundStyle(.secondary)
                 }
                 Picker(UIText.t("网络用语"), selection: $model.settings.slangLevel) {
                     Text(UIText.t("关闭")).tag(SlangLevel.off); Text(UIText.t("轻度")).tag(SlangLevel.light); Text(UIText.t("流行")).tag(SlangLevel.trendy)

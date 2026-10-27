@@ -33,7 +33,7 @@ struct MultilingualPipelineTests {
         for fixture in LanguageFixture.all {
             #expect(fixture.language.draftProfile.accepts(fixture.draft, composingLatin: false))
             #expect(SuggestionLanguage.detect(fixture.draft, primary: .japanese, among: SuggestionLanguage.allCases) == fixture.language)
-            var settings = SuggestionSettings()
+            var settings = SuggestionSettings.bothRegisters
             settings.autoLanguage = true; settings.language = .japanese
             let resolved = try #require(settings.resolvingLanguage(for: fixture.draft))
             #expect(resolved.language == fixture.language)
@@ -47,7 +47,7 @@ struct MultilingualPipelineTests {
 
     @Test func everyLanguageValidatesOrdersAndFiltersItsOwnResponse() throws {
         for fixture in LanguageFixture.all {
-            var settings = SuggestionSettings(); settings.language = fixture.language
+            var settings = SuggestionSettings.bothRegisters; settings.language = fixture.language
             let report = try ResponseValidator().inspect(fixture.response, draft: fixture.draft, settings: settings)
             #expect(report.diagnostics == .ready)
             #expect(report.receivedCount == 4)
@@ -80,7 +80,7 @@ private actor MultilingualRoutingProvider: SuggestionProvider {
         defer { defaults.removePersistentDomain(forName: suite) }
         let engine = SuggestionEngine(budget: DailyBudget(defaults: defaults), prompt: try PromptBuilder())
         let provider = MultilingualRoutingProvider()
-        var settings = SuggestionSettings()
+        var settings = SuggestionSettings.bothRegisters
         settings.enabled = true; settings.consent = true; settings.autoLanguage = true; settings.language = .japanese
         for (index, fixture) in LanguageFixture.all.enumerated() {
             let snapshot = DraftSnapshot(text: fixture.draft, fieldID: "fixture-\(fixture.id)")

@@ -4,7 +4,7 @@ import Testing
 
 struct LanguageTests {
     private var english: SuggestionSettings {
-        var value = SuggestionSettings(); value.language = .english
+        var value = SuggestionSettings.bothRegisters; value.language = .english
         value.enabled = true; value.consent = true
         return value
     }
@@ -34,7 +34,7 @@ struct LanguageTests {
         #expect(items.first?.text == "Can you explain this to me?")
         var polite = english; polite.registerPreference = .politeCasual
         #expect(try ResponseValidator().validate(Data(json.utf8), draft: "Can you explain me this?", settings: polite).count == 1)
-        #expect(try ResponseValidator().validate(Data(json.utf8), draft: "Can you explain me this?", settings: .init()).map(\.text) == ["これを説明してくれる?"])
+        #expect(try ResponseValidator().validate(Data(json.utf8), draft: "Can you explain me this?", settings: .bothRegisters).map(\.text) == ["これを説明してくれる?"])
     }
     @Test func englishChecksDoNotMistakeRejectionForNatural() throws {
         let validator = ResponseValidator()
@@ -52,7 +52,7 @@ struct LanguageTests {
         let payload = try #require(JSONSerialization.jsonObject(with: Data(prompt.user.utf8)) as? [String: Any])
         #expect(payload["language"] as? String == "english")
         #expect((payload["lexicon"] as? [String])?.isEmpty == true)
-        let japanese = try builder.make(draft: "昨日友達を会いました", settings: .init())
+        let japanese = try builder.make(draft: "昨日友達を会いました", settings: .bothRegisters)
         #expect(japanese.system.contains("Japanese phrasing assistant"))
         #expect(japanese.system.contains("Output only Japanese candidates"))
     }
@@ -82,7 +82,7 @@ private actor EnglishTestProvider: SuggestionProvider {
         SuggestionEngine(budget: DailyBudget(defaults: UserDefaults(suiteName: "NaturalKana.language." + UUID().uuidString)!), prompt: try PromptBuilder())
     }
     private var english: SuggestionSettings {
-        var value = SuggestionSettings(); value.language = .english
+        var value = SuggestionSettings.bothRegisters; value.language = .english
         value.enabled = true; value.consent = true
         return value
     }

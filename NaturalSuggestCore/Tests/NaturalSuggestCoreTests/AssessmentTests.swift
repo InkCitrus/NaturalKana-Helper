@@ -28,13 +28,48 @@ private actor AssessmentProvider: SuggestionProvider {
     }
     @Test func contradictoryAndUnknownAssessmentsFailClosed() {
         for json in [
-            #"{"assessment":"natural","suggestions":[{"text":"今日はいい天気ですね。","register":"polite"}]}"#,
+            #"{"assessment":"unsupported","suggestions":[{"text":"今日はいい天気ですね。","register":"polite"}]}"#,
             #"{"assessment":"rewrite","suggestions":[]}"#,
             #"{"assessment":"success","suggestions":[]}"#,
             #"{"assessment":null,"suggestions":[]}"#,
             #"{"assessment":"natural","suggestions":[],"explanation":"extra"}"#
         ] {
             #expect(throws: SuggestionError.self) { try report(json) }
+        }
+    }
+    @Test func correctDraftsListOnlyOtherRegisters() throws {
+        let polite = try report(#"{"assessment":"natural","suggestions":[{"text":"今日はいい天気ですね。","register":"polite"},{"text":"今日はいい天気だね。","register":"casual"}]}"#)
+        #expect(polite.assessment == .natural)
+        #expect(polite.suggestions == [Suggestion(text: "今日はいい天気ですね。", register: .polite)])
+        #expect(polite.diagnostics == .ready)
+        // Rejected optional versions never turn a correct draft into an error.
+        let casualOnly = try report(#"{"assessment":"natural","suggestions":[{"text":"今日はいい天気だね。","register":"casual"}]}"#)
+        #expect(casualOnly.suggestions.isEmpty && casualOnly.diagnostics == .natural)
+    }
+    @Test func correctDraftVersionsAreRememberedAsNatural() async throws {
+        let engine = SuggestionEngine(budget: DailyBudget(defaults: UserDefaults(suiteName: "NaturalKana.assessment." + UUID().uuidString)!), prompt: try PromptBuilder())
+        let provider = AssessmentProvider(#"{"assessment":"natural","suggestions":[{"text":"明日は家でゆっくりします。","register":"polite"}]}"#)
+        let draft = DraftSnapshot(text: "明日は家でゆっくりする", fieldID: "first")
+        engine.update(draft, settings: settings, provider: provider, explicit: true)
+        let deadline = ContinuousClock.now + .seconds(2)
+        while engine.status != .ready {
+            try #require(ContinuousClock.now < deadline)
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(engine.draftAssessment == .natural)
+        engine.cancel()
+        #expect(engine.draftAssessment == nil)
+        engine.update(draft, settings: settings, provider: provider, explicit: true)
+        #expect(engine.cacheHit && engine.draftAssessment == .natural && engine.suggestions.count == 1)
+        #expect(await provider.count() == 1)
+    }
+    @Test func everyPackOffersOtherRegistersForCorrectDrafts() {
+        for language in SuggestionLanguage.allCases {
+            let prompt = language.pack.prompt
+            #expect(prompt.contains("If the draft is already correct and natural"), "\(language.rawValue)")
+            #expect(prompt.contains("Never list casual alternatives for a correct draft."), "\(language.rawValue)")
+            #expect(prompt.contains(#"Result: {"assessment":"natural","suggestions":[{"#), "\(language.rawValue)")
+            #expect(!prompt.contains("natural and unsupported require an empty list"), "\(language.rawValue)")
         }
     }
     @Test func rejectedRewritesAreNotNatural() throws {

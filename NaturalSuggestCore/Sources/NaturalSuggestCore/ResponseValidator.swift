@@ -9,8 +9,9 @@ public struct ResponseValidator: Sendable {
         public let assessment: Assessment?
         public var diagnostics: Diagnostics {
             if !suggestions.isEmpty { return .ready }
-            if receivedCount > 0 { return .rejectedSuggestions(receivedCount) }
+            // A correct draft stays natural even if all of its optional other-register versions were rejected.
             if assessment == .natural { return .natural }
+            if receivedCount > 0 { return .rejectedSuggestions(receivedCount) }
             if assessment == .unsupported { return .unsupportedDraft }
             return .noSuggestions
         }
@@ -25,8 +26,9 @@ public struct ResponseValidator: Sendable {
               let rows = object["suggestions"] as? [[String: Any]], rows.count <= SuggestionSettings.suggestionCountRange.upperBound else { throw SuggestionError.invalidResponse }
         let assessment: Assessment?
         if let value = object["assessment"] {
+            // natural may list polite or dialect versions of a correct draft; unsupported never lists candidates.
             guard let raw = value as? String, let known = Assessment(rawValue: raw),
-                  (known == .rewrite ? !rows.isEmpty : rows.isEmpty) else { throw SuggestionError.invalidResponse }
+                  known == .rewrite ? !rows.isEmpty : known == .natural || rows.isEmpty else { throw SuggestionError.invalidResponse }
             assessment = known
         } else { assessment = nil } // Legacy empty replies are unknown, never a green check.
         let original = TextNormalization.nfkc(draft)
@@ -38,11 +40,13 @@ public struct ResponseValidator: Sendable {
             guard !text.isEmpty, !text.contains(where: { $0.isNewline }),
                   !text.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) || CharacterSet.illegalCharacters.contains($0) }),
                   text != original, text.count <= 3 * original.count,
+                  // A correct draft is already casual enough; only other registers are worth showing.
+                  assessment != .natural || register != .casual,
                   settings.language.acceptsCandidate(text, original: original),
                   // Dialect rows are their own group: only the selected dialect, never filtered by casual/polite preference.
                   register.isDialect ? register == settings.activeDialect.register :
-                    (settings.registerPreference != .friendsCasual || register == .casual) &&
-                    (settings.registerPreference != .politeCasual || register == .polite) else { return nil }
+                    (settings.effectiveRegisterPreference != .friendsCasual || register == .casual) &&
+                    (settings.effectiveRegisterPreference != .politeCasual || register == .polite) else { return nil }
             // Reject newly introduced emoji/symbols. Numeric emoji properties alone are not sufficient.
             let emoji = text.unicodeScalars.filter { $0.properties.isEmojiPresentation || $0.value == 0xFE0F }
             guard emoji.allSatisfy({ original.unicodeScalars.contains($0) }), seen.insert(text).inserted else { return nil }
