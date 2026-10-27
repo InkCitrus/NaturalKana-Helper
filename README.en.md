@@ -37,6 +37,8 @@ Output: `.build-local/standalone/NaturalKana Helper.app`. Install it at a fixed 
 
 The Git-ignored `Config/LocalSigning.json` stores only the certificate fingerprint; the private key stays in Keychain. Builds reuse that exact identity and stop if it is unavailable, with no automatic ad hoc fallback. On first use, verify that `codesign` is requesting your signing key before choosing **Always Allow** to avoid repeated approval for that key.
 
+After changing signers, reading the saved provider API key may require a separate Keychain password confirmation. If the requester is **NaturalKana Helper** and the item is **NaturalKana.provider**, it is this app's saved provider credential. Enter the Keychain password on your Mac and choose **Always Allow**; **Allow** covers only that access. This permission is separate from the signing key and system text-control permission, and the password prompt may not offer Touch ID. See [Apple's Keychain permission guide](https://support.apple.com/guide/keychain-access/kyca1243/mac).
+
 The app lives in the menu bar and does not normally appear in the Dock. Open its settings, configure your own provider and API key, and enable suggestions. On the verified macOS 27 English interface, permission is under **System Settings → Privacy & Security → Device Control and Data Access**.
 
 ## Permission denied after an update

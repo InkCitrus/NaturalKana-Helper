@@ -37,6 +37,8 @@ bash tools/build_standalone_helper.sh
 
 签名配置保存在 Git 忽略的 `Config/LocalSigning.json`，仅记录证书指纹；私钥留在钥匙串。后续构建复用同一身份，证书不可用时停止，不会自动退回临时签名。首次使用时，可核对请求方为 `codesign`、密钥为自己的签名证书，再选择「始终允许」，减少同一密钥的重复确认。
 
+首次切换签名后，小助手读取已保存的 API 密钥也可能单独弹出钥匙串密码提示。若请求方为 **NaturalKana Helper**、项目为 **NaturalKana.provider**，这是本应用保存的服务商密钥；在 Mac 上自行输入钥匙串密码并选择 **Always Allow／始终允许**。只选「允许」仅对本次生效。这与 `codesign` 的签名密钥许可、系统控制权限分别管理，密码弹窗不一定提供 Touch ID。[Apple 钥匙串许可说明](https://support.apple.com/guide/keychain-access/kyca1243/mac)
+
 应用运行在菜单栏，默认不显示在 Dock。打开菜单栏气泡 → 设置，填写自己的模型接口和 API 密钥，并开启表达建议。macOS 需要允许应用控制文本输入框；本机 macOS 27 英文界面的入口是 **System Settings → Privacy & Security → Device Control and Data Access**。
 
 ## 升级后仍提示权限不足
