@@ -29,6 +29,23 @@ bash tools/build_standalone_helper.sh
 
 应用运行在菜单栏，默认不显示在 Dock。打开菜单栏气泡 → 设置，填写自己的模型接口和 API 密钥，并开启表达建议。macOS 需要允许应用控制文本输入框；本机 macOS 27 英文界面的入口是 **System Settings → Privacy & Security → Device Control and Data Access**。
 
+## 升级后仍提示权限不足
+
+即使开关显示开启，旧记录也可能不再匹配新版。本地构建使用 ad hoc 临时签名，升级后代码身份会变化；macOS 会同时校验签名身份，而不只看应用名和路径。
+
+1. 退出小助手，进入上面的 **Device Control and Data Access**；旧版 macOS 中该项可能叫 **Accessibility／辅助功能**。
+2. 仅移除旧的 **NaturalKana Helper.app** 记录。
+3. 点击 `+`，重新添加实际安装位置的应用（通常是 `~/Applications/NaturalKana Helper.app`），开启开关。Touch ID／密码验证由你自行完成。
+4. 重新打开小助手，按 **Control + Option + J** 测试。
+
+可双击 [权限修复指引](tools/open_standalone_permissions.command)，或在仓库根目录运行：
+
+```sh
+zsh tools/open_standalone_permissions.command
+```
+
+脚本会定位当前安装版、在 Finder 中显示应用，并尝试打开对应的权限页面；具体授权仍由你在系统设置中确认。它不会清空权限数据库、重签或启动应用。详细原因、指定路径和自动化边界见[升级后的权限](docs/STANDALONE_HELPER.md#permissions-after-updates)。
+
 ## 快捷键
 
 | 操作 | 默认快捷键 |
@@ -43,7 +60,7 @@ bash tools/build_standalone_helper.sh
 
 ## 维护与验证
 
-`standalone-helper` 是本衍生项目的维护分支，`origin` 指向自己的私有仓库，`upstream` 跟踪原项目。通用修复和独立产品适配分别提交。详见[维护方式](docs/MAINTENANCE.md)。
+`main` 是本衍生项目的默认维护分支，`standalone-helper` 保留早期适配历史；`origin` 指向自己的私有仓库，`upstream` 跟踪原项目。通用修复和独立产品适配分别提交。详见[维护方式](docs/MAINTENANCE.md)。
 
 1.5 已通过 **229 项测试、46 个测试组**；1.4 的本地独立属性测试覆盖 **29,216 个案例**。测试接口和语言门控的样本通过，不代表任意文本都能正确改写。
 

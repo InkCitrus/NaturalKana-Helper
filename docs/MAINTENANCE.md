@@ -10,12 +10,13 @@ NaturalKana Helper 独立维护 macOS 菜单栏润色小助手，配合用户已
 
 ## Git 结构
 
-- `standalone-helper`：本衍生项目的维护分支。
+- `main`：本衍生项目的默认维护分支。
+- `standalone-helper`：早期独立适配分支，保留对应历史。
 - `upstream`：原 NaturalKana 仓库，用于获取原项目的变化。
 - `origin`：自己的私有仓库 [InkCitrus/NaturalKana-Helper](https://github.com/InkCitrus/NaturalKana-Helper)。
-- 原 `main` 与完整上游历史保留，适配基准为 `9edd364d502d8344d581d7602efc8ec98a199491`。
+- 完整上游历史和 `upstream/main` 保留，适配基准为 `9edd364d502d8344d581d7602efc8ec98a199491`。
 
-私有远端仓库沿用完整历史，默认维护分支为 `standalone-helper`。日常从该分支向 `origin` 推送；`upstream` 保留为原项目的获取来源。
+私有远端仓库沿用完整历史，默认维护分支为 `main`。日常修改从 `main` 建分支，验证后合入并向 `origin` 推送；`upstream` 保留为原项目的获取来源。
 
 ## 提交与上游更新
 
@@ -36,6 +37,8 @@ NaturalKana Helper 独立维护 macOS 菜单栏润色小助手，配合用户已
 发行使用 `tools/build_standalone_helper.sh`，携带原 LICENSE、THIRD_PARTY_NOTICES 与 licenses 目录。产物先放在暂存目录，校验通过后更新固定安装位置，再移除暂存副本。
 
 当前使用 ad hoc 签名；修改应用后签名身份会变化，macOS 可能要求重新关联 Device Control and Data Access 中的这一条授权。长期稳定签名应作为单独的后续工作验证。
+
+升级后开关已开启但仍报无权限时，按[权限修复指引](STANDALONE_HELPER.md#permissions-after-updates)重新添加同一安装位置的当前版本。仓库提供 `tools/open_standalone_permissions.command` 来定位应用并打开设置；它不修改授权记录。仅更新这些文档或引导脚本，无需重建应用。
 
 ## 验证
 

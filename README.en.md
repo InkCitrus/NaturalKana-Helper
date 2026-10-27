@@ -29,6 +29,23 @@ Output: `.build-local/standalone/NaturalKana Helper.app`. Install it at a fixed 
 
 The app lives in the menu bar and does not normally appear in the Dock. Open its settings, configure your own provider and API key, and enable suggestions. On the verified macOS 27 English interface, permission is under **System Settings → Privacy & Security → Device Control and Data Access**.
 
+## Permission denied after an update
+
+An enabled switch can still refer to the previous build. Local builds use ad hoc signing, so an update changes the code identity. macOS also validates that identity, rather than relying only on the app name or path.
+
+1. Quit the helper and open **Device Control and Data Access** above; older macOS versions may call it **Accessibility**.
+2. Remove only the old **NaturalKana Helper.app** entry.
+3. Click `+`, add the app from its actual installed location (usually `~/Applications/NaturalKana Helper.app`), and enable it. Complete any Touch ID/password prompt yourself.
+4. Reopen the helper and test **Control + Option + J**.
+
+Double-click the [permission repair guide](tools/open_standalone_permissions.command), or run:
+
+```sh
+zsh tools/open_standalone_permissions.command
+```
+
+It reveals the installed app in Finder and tries to open the corresponding privacy pane. You still confirm access in System Settings. It does not reset TCC, re-sign, or launch the app. See [permissions after updates](docs/STANDALONE_HELPER.md#permissions-after-updates) for details and path options.
+
 | Action | Default shortcut |
 | --- | --- |
 | Check selection or caret sentence | Control + Option + J |
@@ -41,7 +58,7 @@ Each checked sentence or selection must be one line and at most 200 characters. 
 
 ## Maintenance and verification
 
-`standalone-helper` is this derivative's maintenance branch; `origin` points to the private derivative repository and `upstream` tracks NaturalKana. Generic fixes and standalone adaptation are kept in separate commits. See [maintenance notes](docs/MAINTENANCE.md).
+`main` is this derivative's default maintenance branch; `standalone-helper` retains the early adaptation history. `origin` points to the private derivative repository and `upstream` tracks NaturalKana. Generic fixes and standalone adaptation are kept in separate commits. See [maintenance notes](docs/MAINTENANCE.md).
 
 Version 1.5 passed **229 tests in 46 suites**; version 1.4 also passed **29,216 cases** in independent local property harnesses. These checks do not guarantee correct rewriting of arbitrary input.
 
