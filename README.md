@@ -62,7 +62,7 @@ zsh tools/open_standalone_permissions.command
 
 ## 维护与验证
 
-`main` 是本衍生项目的默认维护分支，`standalone-helper` 保留早期适配历史；`origin` 指向自己的私有仓库，`upstream` 跟踪原项目。通用修复和独立产品适配分别提交。详见[维护方式](docs/MAINTENANCE.md)。
+`main` 是本衍生项目唯一的维护分支，完整历史都在其中；`origin` 指向自己的私有仓库，`upstream` 跟踪原项目。通用修复和独立产品适配分别提交。详见[维护方式](docs/MAINTENANCE.md)。
 
 1.6 已通过 **235 项测试、47 个测试组**；1.4 的本地独立属性测试覆盖 **29,216 个案例**。测试接口和语言门控的样本通过，不代表任意文本都能正确改写。
 

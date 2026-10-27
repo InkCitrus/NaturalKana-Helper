@@ -60,7 +60,7 @@ Each checked sentence or selection must be one line and at most 200 characters. 
 
 ## Maintenance and verification
 
-`main` is this derivative's default maintenance branch; `standalone-helper` retains the early adaptation history. `origin` points to the private derivative repository and `upstream` tracks NaturalKana. Generic fixes and standalone adaptation are kept in separate commits. See [maintenance notes](docs/MAINTENANCE.md).
+`main` is this derivative's only maintenance branch and holds its full history. `origin` points to the private derivative repository and `upstream` tracks NaturalKana. Generic fixes and standalone adaptation are kept in separate commits. See [maintenance notes](docs/MAINTENANCE.md).
 
 Version 1.6 passed **235 tests in 47 suites**; version 1.4 also passed **29,216 cases** in independent local property harnesses. These checks do not guarantee correct rewriting of arbitrary input.
 

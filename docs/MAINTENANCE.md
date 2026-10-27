@@ -10,8 +10,7 @@ NaturalKana Helper 独立维护 macOS 菜单栏润色小助手，配合用户已
 
 ## Git 结构
 
-- `main`：本衍生项目的默认维护分支。
-- `standalone-helper`：早期独立适配分支，保留对应历史。
+- `main`：本衍生项目唯一的维护分支，早期独立适配的提交也都在其中。原 `standalone-helper` 分支已于 2026-10-27 合入 `main` 后删除。
 - `upstream`：原 NaturalKana 仓库，用于获取原项目的变化。
 - `origin`：自己的私有仓库 [InkCitrus/NaturalKana-Helper](https://github.com/InkCitrus/NaturalKana-Helper)。
 - 完整上游历史和 `upstream/main` 保留，适配基准为 `9edd364d502d8344d581d7602efc8ec98a199491`。

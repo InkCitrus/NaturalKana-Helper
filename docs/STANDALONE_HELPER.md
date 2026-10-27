@@ -8,7 +8,7 @@ Adaptation baseline: `9edd364d502d8344d581d7602efc8ec98a199491`.
 
 ## Branch and remotes
 
-- `main` is this derivative's default maintenance branch; `standalone-helper` retains the early adaptation history.
+- `main` is this derivative's only maintenance branch. The earlier `standalone-helper` branch was fully contained in `main` and was deleted on 2026-10-27.
 - `origin` points to the private [InkCitrus/NaturalKana-Helper](https://github.com/InkCitrus/NaturalKana-Helper) repository; `upstream` points to NaturalKana.
 - Keep generic provider, sentence-selection, and highlighting fixes separate from standalone packaging commits so they can be proposed upstream independently.
 
