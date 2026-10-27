@@ -249,7 +249,7 @@ struct ProviderTests {
         XCTAssertEqual(engine.status, .ready)
         try await Task.sleep(for: .milliseconds(30)) // Give a wrongly started request time to show up.
         #expect(await provider.count() == 1)
-        XCTAssertEqual(engine.accept(index: 0, current: snapshot), TextNormalization.nfkc("今何してる？"))
+        XCTAssertEqual(engine.accept(index: 0, current: snapshot), "今何してる")
     }
     @Test func testThrottle() async throws {
         let engine = try engine(); let provider = MockProvider()

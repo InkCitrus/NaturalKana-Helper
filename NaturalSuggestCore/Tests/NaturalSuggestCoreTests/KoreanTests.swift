@@ -24,7 +24,7 @@ struct KoreanTests {
     @Test func compatibilityJamoAreShownAsTyped() throws {
         let json = #"{"assessment":"rewrite","suggestions":[{"text":"이 영화 진짜 꿀잼이야 ㅋㅋ","register":"casual"},{"text":"이 영화 진짜 재미있어요.","register":"polite"}]}"#
         let items = try ResponseValidator().validate(Data(json.utf8), draft: "이 영화 정말 재미있어요 ㅋㅋ", settings: settings)
-        #expect(items.map(\.text) == ["이 영화 진짜 꿀잼이야 ㅋㅋ", "이 영화 진짜 재미있어요."])
+        #expect(items.map(\.text) == ["이 영화 진짜 꿀잼이야 ㅋㅋ", "이 영화 진짜 재미있어요"])
         #expect(items.map(\.register) == [.casual, .polite])
         #expect(korean.registerTitle(.casual) == "반말" && korean.registerTitle(.polite) == "존댓말")
     }

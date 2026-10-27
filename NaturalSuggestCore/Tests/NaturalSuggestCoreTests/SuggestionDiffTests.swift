@@ -97,3 +97,29 @@ struct SuggestionDiffTests {
         #expect(SuggestionDiff.spans(original: "hello", candidate: "").isEmpty)
     }
 }
+
+struct PunctuationIsNotCheckedTests {
+    private func report(_ json: String, draft: String) throws -> ResponseValidator.Report {
+        var settings = SuggestionSettings(); settings.enabled = true; settings.consent = true
+        return try ResponseValidator().inspect(Data(json.utf8), draft: draft, settings: settings)
+    }
+    @Test func punctuationIsNeverHighlighted() {
+        let spans = SuggestionDiff.spans(original: "財布にはたった1000円しかありません", candidate: "財布にはたった1000円しか残っていません。")
+        #expect(spans.filter(\.changed).map(\.text).joined() == "残ってい")
+        #expect(!SuggestionDiff.spans(original: "今何してる", candidate: "今、何してる？").contains { $0.changed })
+        // A deleted word is still marked on a surviving word, never on a mark.
+        #expect(SuggestionDiff.spans(original: "財布にはたった1000円しかありません", candidate: "財布には1000円しかありません。").filter(\.changed).allSatisfy { !$0.text.contains("。") })
+    }
+    @Test func candidatesKeepTheDraftsMissingFinalMark() throws {
+        let json = #"{"assessment":"natural","suggestions":[{"text":"財布にはたった1000円しか残っていません。","register":"polite"}]}"#
+        #expect(try report(json, draft: "財布にはたった1000円しかありません").suggestions.map(\.text) == ["財布にはたった1000円しか残っていません"])
+        #expect(try report(json, draft: "財布にはたった1000円しかありません。").suggestions.map(\.text) == ["財布にはたった1000円しか残っていません。"])
+    }
+    @Test func punctuationOnlyRewritesMeanNoChange() throws {
+        let marks = try report(#"{"assessment":"rewrite","suggestions":[{"text":"今、何してる？","register":"casual"},{"text":"今何してる。","register":"casual"}]}"#, draft: "今何してる")
+        #expect(marks.suggestions.isEmpty && marks.assessment == .natural && marks.diagnostics == .natural)
+        // Repeating the draft is not evidence that it is correct.
+        let echo = try report(#"{"assessment":"rewrite","suggestions":[{"text":"私の名前わなんですか","register":"polite"}]}"#, draft: "私の名前わなんですか")
+        #expect(echo.diagnostics == .rejectedSuggestions(1))
+    }
+}

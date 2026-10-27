@@ -50,8 +50,8 @@ struct ChineseTests {
         let json = #"{"assessment":"rewrite","suggestions":[{"text":"我明天要上班，麻烦您稍等一下。","register":"polite"},{"text":"我明天要上班，你等我一下。","register":"casual"},{"text":"我明天要上班，ちょっと待って。","register":"casual"},{"text":"今天天气很好。","register":"kansai"}]}"#
         let items = try ResponseValidator().validate(Data(json.utf8), draft: draft, settings: chinese)
         #expect(items.map(\.register) == [.casual, .polite])
-        // Chinese full-width punctuation survives validation.
-        #expect(items.map(\.text) == ["我明天要上班，你等我一下。", "我明天要上班，麻烦您稍等一下。"])
+        // Chinese full-width punctuation survives validation; a final mark the draft lacks is dropped.
+        #expect(items.map(\.text) == ["我明天要上班，你等我一下", "我明天要上班，麻烦您稍等一下"])
         var polite = chinese; polite.registerPreference = .politeCasual
         #expect(try ResponseValidator().validate(Data(json.utf8), draft: draft, settings: polite).map(\.register) == [.polite])
         // A Japanese candidate for a Chinese request is rejected, not shown.

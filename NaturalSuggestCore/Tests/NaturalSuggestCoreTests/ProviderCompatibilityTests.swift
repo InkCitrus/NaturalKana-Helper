@@ -124,7 +124,7 @@ struct MixedDraftAndDiffTests {
         #expect(!JapaneseDraftProfile().accepts("clickしたらpasteできる", composingLatin: true))
         let data = Data(#"{"suggestions":[{"text":"クリックしたら貼り付けできる。","register":"casual"},{"text":"clickしたらpasteできる。","register":"casual"}]}"#.utf8)
         let accepted = try ResponseValidator().validate(data, draft: "いえいえー clickしたらpasteをできる", settings: .init())
-        #expect(accepted.map(\.text) == ["クリックしたら貼り付けできる。"])
+        #expect(accepted.map(\.text) == ["クリックしたら貼り付けできる"])
     }
     @Test func promptListsExactlyTheLatinWordsTheValidatorAllows() throws {
         let system = try PromptBuilder().system
@@ -132,7 +132,7 @@ struct MixedDraftAndDiffTests {
         let listed = line.components(separatedBy: "established words: ")[1].components(separatedBy: ". ")[0].components(separatedBy: ", ")
         #expect(Set(listed) == JapaneseProfile.latinAllowlist.subtracting(["ww", "www"]))
         let data = Data(#"{"suggestions":[{"text":"今、issueを改善するつもり。","register":"casual"},{"text":"今、イシューを改善するつもり。","register":"casual"}]}"#.utf8)
-        #expect(try ResponseValidator().validate(data, draft: "今issueをimproveつもりです", settings: .init()).map(\.text) == ["今、イシューを改善するつもり。"])
+        #expect(try ResponseValidator().validate(data, draft: "今issueをimproveつもりです", settings: .init()).map(\.text) == ["今、イシューを改善するつもり"])
     }
     @Test func embeddedForeignWordsAreNotPendingRomaji() {
         #expect(!JapaneseDraftProfile.hasPendingRomaji("いえいえー clickしたらpasteをできる"))

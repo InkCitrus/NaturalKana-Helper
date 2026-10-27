@@ -28,10 +28,14 @@ public enum SuggestionDiff {
             else if lengths[(i + 1) * width + j] >= lengths[i * width + j + 1] { i += 1 }
             else { j += 1 }
         }
-        // A deletion has no inserted text to color; mark its surviving boundary token.
-        if !changed.contains(true), old != new, !new.isEmpty {
-            let firstDifference = zip(old, new).enumerated().first { $0.element.0 != $0.element.1 }?.offset ?? new.count - 1
-            changed[min(firstDifference, new.count - 1)] = true
+        // Punctuation is not checked: added, removed or replaced marks are never colored.
+        for index in new.indices where isPunctuation(new[index]) { changed[index] = false }
+        // A deletion has no inserted text to color; mark its surviving boundary word.
+        let words = new.indices.filter { !isPunctuation(new[$0]) }
+        let oldWords = old.filter { !isPunctuation($0) }, newWords = words.map { new[$0] }
+        if !changed.contains(true), oldWords != newWords, !words.isEmpty {
+            let firstDifference = zip(oldWords, newWords).enumerated().first { $0.element.0 != $0.element.1 }?.offset ?? words.count - 1
+            changed[words[min(firstDifference, words.count - 1)]] = true
         }
         var result: [SuggestionSpan] = []
         for index in new.indices {
@@ -41,6 +45,8 @@ public enum SuggestionDiff {
         }
         return result
     }
+
+    private static func isPunctuation(_ token: String) -> Bool { !token.isEmpty && token.allSatisfy(\.isPunctuation) }
 
     private enum WordScript: Sendable { case latin, cyrillic, hangul }
     private static let wordGraphemes: [(WordScript, NSRegularExpression)] = [

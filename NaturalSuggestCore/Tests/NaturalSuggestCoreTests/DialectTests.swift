@@ -39,7 +39,7 @@ struct DialectTests {
     @Test func validatorGroupsKansaiAfterStandardRegisters() throws {
         let items = try ResponseValidator().validate(Data(mixed.utf8), draft: "今何にしていますか", settings: kansai)
         #expect(items.map(\.register) == [.casual, .polite, .kansai])
-        #expect(items.last?.text == TextNormalization.nfkc("今何してるん？"))
+        #expect(items.last?.text == "今何してるん")
     }
     @Test func kansaiRowsAreDroppedUnlessSelected() throws {
         var off = kansai; off.dialect = .off

@@ -2,6 +2,16 @@ import Foundation
 
 public struct ResponseValidator: Sendable {
     public init() {}
+    /// Punctuation is not checked: a candidate never adds a final mark the draft lacks,
+    /// and one that differs from the draft only in punctuation is not a suggestion.
+    static let sentenceFinalMarks: Set<Character> = ["。", "．", ".", "！", "!", "？", "?", "…", "‥"]
+    static func keepingDraftEnding(_ candidate: String, draft: String) -> String {
+        guard let last = draft.trimmingCharacters(in: .whitespaces).last, !sentenceFinalMarks.contains(last) else { return candidate }
+        var text = Substring(candidate.trimmingCharacters(in: .whitespaces))
+        while let end = text.last, sentenceFinalMarks.contains(end) { text = text.dropLast() }
+        return text.trimmingCharacters(in: .whitespaces)
+    }
+    static func ignoringPunctuation(_ text: String) -> String { String(text.filter { !$0.isPunctuation }) }
     public enum Assessment: String, Sendable { case natural, rewrite, unsupported }
     public struct Report: Sendable {
         public let suggestions: [Suggestion]
@@ -33,10 +43,15 @@ public struct ResponseValidator: Sendable {
         } else { assessment = nil } // Legacy empty replies are unknown, never a green check.
         let original = TextNormalization.nfkc(draft)
         var seen = Set<String>()
+        var punctuationOnly = 0, echoes = 0
         let suggestions = rows.compactMap { row -> Suggestion? in
             guard Set(row.keys) == ["text", "register"], let raw = row["text"] as? String,
                   let registerName = row["register"] as? String, let register = Register(rawValue: registerName) else { return nil }
-            let text = TextNormalization.nfkc(raw).trimmingCharacters(in: .whitespaces)
+            let text = Self.keepingDraftEnding(TextNormalization.nfkc(raw), draft: original)
+            guard Self.ignoringPunctuation(text) != Self.ignoringPunctuation(original) else {
+                if text == original { echoes += 1 } else { punctuationOnly += 1 }
+                return nil
+            }
             guard !text.isEmpty, !text.contains(where: { $0.isNewline }),
                   !text.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) || CharacterSet.illegalCharacters.contains($0) }),
                   text != original, text.count <= 3 * original.count,
@@ -51,12 +66,14 @@ public struct ResponseValidator: Sendable {
             let emoji = text.unicodeScalars.filter { $0.properties.isEmojiPresentation || $0.value == 0xFE0F }
             guard emoji.allSatisfy({ original.unicodeScalars.contains($0) }), seen.insert(text).inserted else { return nil }
             // NFKC turns Chinese full-width punctuation (，：；) into ASCII; checks use it, display keeps the model's punctuation.
-            let display = settings.language.pack.keepPunctuation == true ? raw.precomposedStringWithCanonicalMapping.trimmingCharacters(in: .whitespaces) : text
+            let display = settings.language.pack.keepPunctuation == true ? Self.keepingDraftEnding(raw.precomposedStringWithCanonicalMapping, draft: draft) : text
             return Suggestion(text: display, register: register)
         }.prefix(settings.suggestionLimit).map { $0 }
         // Keep model ranking within each register and use the same order for display, cache and acceptance.
         let grouped = Register.allCases.flatMap { register in suggestions.filter { $0.register == register } }
-        return Report(suggestions: grouped, receivedCount: rows.count, assessment: assessment)
+        // A rewrite that only touched punctuation means the draft needed nothing. Echoes of the draft prove nothing.
+        let onlyPunctuation = assessment == .rewrite && punctuationOnly > 0 && punctuationOnly + echoes == rows.count
+        return Report(suggestions: grouped, receivedCount: rows.count, assessment: onlyPunctuation ? .natural : assessment)
     }
     /// Plain text of an on-demand explanation: one string field, control characters removed, at most 600 characters.
     public func explanation(_ data: Data) throws -> String {

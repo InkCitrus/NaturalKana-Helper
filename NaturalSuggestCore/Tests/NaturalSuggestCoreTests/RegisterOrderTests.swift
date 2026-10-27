@@ -19,7 +19,8 @@ private actor RegisterProvider: SuggestionProvider {
         let provider = RegisterProvider()
         var settings = SuggestionSettings(); settings.enabled = true; settings.consent = true
         let snapshot = DraftSnapshot(text: "今何にしていますか", fieldID: "register-order")
-        let expected = ["今何してる？", "今は何してる？", "今何をしていますか？", "今は何をしていますか？"].map(TextNormalization.nfkc)
+        // The draft has no question mark, so the candidates do not add one.
+        let expected = ["今何してる", "今は何してる", "今何をしていますか", "今は何をしていますか"]
         engine.update(snapshot, settings: settings, provider: provider, explicit: true)
         for _ in 0..<100 {
             if engine.status == .ready { break }
