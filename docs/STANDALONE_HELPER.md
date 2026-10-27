@@ -67,8 +67,7 @@ The helper already checks its own accessibility trust when starting and checking
 - Control + Option + J checks an explicit selection, or the sentence around the caret if no text is selected. At the field's end it checks the last sentence.
 - Control + Option + Shift + J selects the field's full text and checks it.
 - A checked sentence or selection must occupy one line and contain at most 200 characters.
-- Casual suggestions are off by default, including for settings saved by earlier versions: only polite (Japanese keigo) candidates are requested and shown. Turning on **Casual suggestions** restores the casual/both register choice.
-- When the draft is already correct, the panel says so and lists only more polite or formal versions (for example Japanese 丁寧語 or written-style English); French and Russian versions keep tu/vous and ты/вы. With no useful version it shows that no change is needed.
+- When the draft is already correct, the panel says so and lists only more polite or formal versions (for example Japanese 丁寧語 or written-style English); French and Russian versions keep tu/vous and ты/вы. With no useful version it shows that no change is needed. Casual versions of an already-correct polite sentence are requested only when **Casual versions of correct sentences** is on (off by default); corrections always follow the register setting.
 - Each suggestion has a **?** button; it or Option + the suggestion's number requests a short explanation in the interface language. The explanation is a separate request sent only on demand, cached per suggestion, and counted toward the daily request cap. In quality mode it asks only the primary provider.
 - Suggested replacements use the exact original UTF-16 range and verify that its text has not changed.
 - English, French, Russian, and Korean changes highlight complete words; Japanese and Chinese retain grapheme-level changes. Script boundaries, accents, contractions, and composed characters are preserved.
@@ -99,4 +98,4 @@ env DEVELOPER_DIR=/Library/Developer/CommandLineTools \
   -c release --arch arm64
 ```
 
-Version 1.6 was verified with 235 tests in 47 suites. For version 1.4, independent local property harnesses additionally exercised 29,216 cases. Live checks used only the app's built-in sample sentences and its configured provider; no API key is stored in this repository.
+Version 1.7 was verified with 235 tests in 47 suites. For version 1.4, independent local property harnesses additionally exercised 29,216 cases. Live checks used only the app's built-in sample sentences and its configured provider; no API key is stored in this repository.
