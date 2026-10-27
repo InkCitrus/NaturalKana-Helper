@@ -19,6 +19,8 @@ import NaturalSuggestUI
     private let model = SuggestionModel()
     private lazy var settingsModel = SuggestionModel()
     private var settingsWindow: NSWindow?
+    private var settingsTabs: NSTabViewController?
+    private var settingsLanguage: AnyCancellable?
     private var standalone: Bool { Bundle.main.object(forInfoDictionaryKey: "NaturalKanaStandalone") as? Bool == true }
     private var statusItem: NSStatusItem?
     private var hotkey: GlobalHotkey?
@@ -135,14 +137,28 @@ import NaturalSuggestUI
         if standalone {
             if settingsWindow == nil {
                 settingsModel.languages = SuggestionLanguage.allCases
-                let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 660, height: 760),
-                                      styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
-                window.title = UIText.t("NaturalKana 设置")
-                window.minSize = NSSize(width: 560, height: 480)
+                // Toolbar tabs like the system apps' settings; each page sizes the window to its content.
+                let tabs = NSTabViewController()
+                tabs.tabStyle = .toolbar
+                for page in SettingsPage.allCases {
+                    let controller = NSHostingController(rootView: NaturalSettingsView(model: settingsModel, page: page))
+                    controller.sizingOptions = .preferredContentSize
+                    controller.title = page.title
+                    let item = NSTabViewItem(viewController: controller)
+                    item.label = page.title
+                    item.image = NSImage(systemSymbolName: page.symbol, accessibilityDescription: page.title)
+                    tabs.addTabViewItem(item)
+                }
+                let window = NSWindow(contentViewController: tabs)
+                window.styleMask = [.titled, .closable]
+                window.toolbarStyle = .preference
                 window.isReleasedWhenClosed = false
-                window.contentView = NSHostingView(rootView: NaturalSettingsView(model: settingsModel))
                 window.center()
-                settingsWindow = window
+                settingsWindow = window; settingsTabs = tabs
+                // Tab names follow the interface language, which applies as soon as it is picked.
+                settingsLanguage = settingsModel.$settings.map(\.interfaceLanguage).removeDuplicates().dropFirst().sink { [weak self] _ in
+                    DispatchQueue.main.async { self?.relabelSettingsTabs() }
+                }
             }
             settingsWindow?.makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps: true)
@@ -160,6 +176,13 @@ import NaturalSuggestUI
             try? await Task.sleep(for: .seconds(1.5))
             _ = try? await NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
         }
+    }
+    private func relabelSettingsTabs() {
+        guard let tabs = settingsTabs else { return }
+        for (item, page) in zip(tabs.tabViewItems, SettingsPage.allCases) {
+            item.label = page.title; item.viewController?.title = page.title
+        }
+        settingsWindow?.title = tabs.tabViewItems[tabs.selectedTabViewItemIndex].label
     }
     @objc private func toggleLogin() {
         do {
@@ -431,28 +454,10 @@ private struct HelperPanelView: View {
     let explain: (Int) -> Void
     let dismiss: () -> Void
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            if model.suggestions.isEmpty {
-                HStack(spacing: 8) {
-                    dragHandle
-                    SuggestionStatusIndicator(status: model.status == .idle ? .requesting : model.status)
-                    Text(model.status == .idle || model.status == .waiting ? UIText.t("正在获取建议…") : model.status.message)
-                        .font(.callout).fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                    Button(action: dismiss) { Image(systemName: "xmark").font(.system(size: 10)) }.buttonStyle(.plain)
-                        .accessibilityLabel(UIText.t("关闭提示"))
-                }.padding(10).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
-            } else {
-                SuggestionStrip(suggestions: model.suggestions, language: model.suggestionLanguage, original: original,
-                                highlightChanges: model.settings.highlightChanges, dragHandle: dragHandle, dismiss: dismiss,
-                                draftIsNatural: model.draftIsNatural, explainedIndex: model.explainedIndex, explain: explain, accept: accept)
-                if let index = model.explainedIndex, model.suggestions.indices.contains(index),
-                   let state = model.explanations[model.suggestions[index].text] {
-                    SuggestionExplanation(number: index + 1, state: state)
-                }
-                Text(UIText.t("按数字键或点击采用 · ⌥+数字或点 ? 查看解释 · Esc 关闭")).font(.caption).foregroundStyle(.secondary).padding(.horizontal, 8)
-            }
-        }.frame(width: 480)
+        SuggestionCard(status: model.status, suggestions: model.suggestions, language: model.suggestionLanguage, original: original,
+                       highlightChanges: model.settings.highlightChanges, draftIsNatural: model.draftIsNatural,
+                       explanations: model.explanations, explainedIndex: model.explainedIndex, dragHandle: dragHandle,
+                       accept: accept, explain: explain, dismiss: dismiss)
     }
 }
 

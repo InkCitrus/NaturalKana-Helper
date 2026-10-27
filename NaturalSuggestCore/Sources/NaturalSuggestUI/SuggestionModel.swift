@@ -254,17 +254,13 @@ public struct SuggestionStrip: View {
     public let highlightChanges: Bool
     public let dismiss: (() -> Void)?
     public let dragHandle: AnyView?
-    /// Adds a “?” button to each row; nil hosts do not offer explanations.
-    public let explain: ((Int) -> Void)?
-    public let explainedIndex: Int?
     /// The draft was already correct; the header says so above the other-register versions.
     public let draftIsNatural: Bool
     public init(suggestions: [Suggestion], language: SuggestionLanguage = .japanese, original: String = "", highlightChanges: Bool = true, dragHandle: AnyView? = nil, dismiss: (() -> Void)? = nil,
-                draftIsNatural: Bool = false, explainedIndex: Int? = nil, explain: ((Int) -> Void)? = nil, accept: @escaping (Int) -> Void) {
+                draftIsNatural: Bool = false, accept: @escaping (Int) -> Void) {
         self.language = language
         self.original = original; self.highlightChanges = highlightChanges
         self.dismiss = dismiss; self.dragHandle = dragHandle; self.draftIsNatural = draftIsNatural
-        self.explainedIndex = explainedIndex; self.explain = explain
         self.suggestions = suggestions; self.accept = accept
     }
     public var body: some View {
@@ -294,53 +290,19 @@ public struct SuggestionStrip: View {
                             .font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
                             .padding(.horizontal, 12).padding(.top, 6)
                     }
-                    HStack(alignment: .top, spacing: 0) {
-                        Button { accept(index) } label: {
-                            HStack(alignment: .top, spacing: 8) {
-                                Text("\(index + 1)").monospacedDigit().foregroundStyle(.secondary).frame(width: 22)
-                                HighlightedSuggestion.text(suggestion.text, original: original, enabled: highlightChanges)
-                                    .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }.font(.system(size: 15)).padding(8).contentShape(Rectangle())
-                        }.buttonStyle(.plain)
-                        if let explain {
-                            let shown = explainedIndex == index
-                            Button { explain(index) } label: {
-                                Image(systemName: shown ? "questionmark.circle.fill" : "questionmark.circle")
-                                    .font(.system(size: 14)).foregroundStyle(shown ? Color.accentColor : .secondary)
-                                    .frame(width: 28, height: 28).contentShape(Rectangle())
-                            }.buttonStyle(.plain).padding(.top, 3)
-                                .help(UIText.t("为什么这样改？")).accessibilityLabel(UIText.t("解释第 %@ 条建议", "\(index + 1)"))
-                        }
-                    }
+                    Button { accept(index) } label: {
+                        HStack(alignment: .top, spacing: 8) {
+                            Text("\(index + 1)").monospacedDigit().foregroundStyle(.secondary).frame(width: 22)
+                            HighlightedSuggestion.text(suggestion.text, original: original, enabled: highlightChanges)
+                                .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }.font(.system(size: 15)).padding(8).contentShape(Rectangle())
+                    }.buttonStyle(.plain)
                 }
               }.padding(4)
               }.frame(height: min(300, CGFloat(suggestions.count) * 64 + CGFloat(Set(suggestions.map(\.register)).count) * 22 + 8))
             }.background(.regularMaterial).clipShape(RoundedRectangle(cornerRadius: 10))
         }
-    }
-}
-
-/// The answer to “why this suggestion?”, shown under the suggestion list.
-public struct SuggestionExplanation: View {
-    public let number: Int
-    public let state: ExplanationState
-    public init(number: Int, state: ExplanationState) { self.number = number; self.state = state }
-    public var body: some View {
-        HStack(alignment: .top, spacing: 8) {
-            Text("\(number)").monospacedDigit().foregroundStyle(.secondary).frame(width: 22)
-            switch state {
-            case .loading:
-                ProgressView().controlSize(.small)
-                Text(UIText.t("正在解释…")).foregroundStyle(.secondary)
-            case .ready(let text):
-                Text(text).textSelection(.enabled)
-            case .failed(let status):
-                Text(status.message).foregroundStyle(.secondary)
-            }
-            Spacer(minLength: 0)
-        }.font(.callout).fixedSize(horizontal: false, vertical: true)
-            .padding(10).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
     }
 }
 

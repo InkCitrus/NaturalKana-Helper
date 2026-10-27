@@ -1,12 +1,40 @@
 import SwiftUI
 import NaturalSuggestCore
 
+/// Pages of the Mac settings window, shown as toolbar tabs.
+public enum SettingsPage: String, CaseIterable, Identifiable, Sendable {
+    case general, provider, languages, suggestions, advanced
+    public var id: Self { self }
+    public var title: String {
+        switch self {
+        case .general: UIText.t("通用")
+        case .provider: UIText.t("服务商")
+        case .languages: UIText.t("语言")
+        case .suggestions: UIText.t("建议")
+        case .advanced: UIText.t("高级")
+        }
+    }
+    public var symbol: String {
+        switch self {
+        case .general: "gearshape"
+        case .provider: "server.rack"
+        case .languages: "globe"
+        case .suggestions: "text.bubble"
+        case .advanced: "slider.horizontal.3"
+        }
+    }
+}
+
 public struct NaturalSettingsView: View {
     @ObservedObject private var model: SuggestionModel
     @State private var hasLoadedSettings = false
     @State private var clearedWordMemory = false
     @State private var providerKeys: [ProviderKind: String] = [:]
-    public init(model: SuggestionModel) { self.model = model }
+    private let page: SettingsPage?
+    /// On the Mac, `page` shows one settings page (a toolbar tab of the helper's window); nil shows every page in tabs.
+    public init(model: SuggestionModel, page: SettingsPage? = nil) { self.model = model; self.page = page }
+    /// The menu-bar helper on its own: input-method options (Control+number, typing pauses) do not apply.
+    private var standalone: Bool { Bundle.main.object(forInfoDictionaryKey: "NaturalKanaStandalone") as? Bool == true }
     private func save() -> Bool {
         guard model.save(providerKeys: providerKeys) else { return false }
         providerKeys = [:]; return true
@@ -94,6 +122,7 @@ public struct NaturalSettingsView: View {
         }.navigationTitle(UIText.t("快捷切换语言"))
     }
     #endif
+    #if os(iOS)
     public var body: some View {
         Form {
             Section {
@@ -182,18 +211,14 @@ public struct NaturalSettingsView: View {
                     Text(UIText.t("韩语长按 ㅂㅈㄷㄱㅅ 后右滑输入 ㅃㅉㄸㄲㅆ，长按 ㅐㅔ 后右滑输入 ㅒㅖ。")).font(.caption).foregroundStyle(.secondary)
                 }
                 #endif
-                Toggle(UIText.t("生成口语说法"), isOn: Binding(get: { model.settings.casualSuggestions }, set: { on in
-                    model.settings.casualSuggestions = on
-                    // Turning casual on after a polite-only choice shows both groups.
-                    if on, model.settings.registerPreference == .politeCasual { model.settings.registerPreference = .both }
-                }))
-                if model.settings.casualSuggestions {
-                    Picker(UIText.t("语体"), selection: $model.settings.registerPreference) {
-                        Text(UIText.t("口语")).tag(RegisterPreference.friendsCasual)
-                        Text(UIText.t("两种")).tag(RegisterPreference.both)
-                    }
-                } else {
-                    Text(model.settings.language == .japanese ? UIText.t("关闭时只生成敬语说法，更省 token。") : UIText.t("关闭时只生成礼貌说法，更省 token。"))
+                Picker(UIText.t("语体"), selection: $model.settings.registerPreference) {
+                    Text(UIText.t("口语")).tag(RegisterPreference.friendsCasual)
+                    Text(model.settings.language == .japanese ? UIText.t("敬语") : UIText.t("礼貌")).tag(RegisterPreference.politeCasual)
+                    Text(UIText.t("两种")).tag(RegisterPreference.both)
+                }
+                if model.settings.registerPreference != .politeCasual {
+                    Toggle(UIText.t("原句正确时也给口语说法"), isOn: $model.settings.casualForCorrectDrafts)
+                    Text(UIText.t("原句已经正确时，默认只给更礼貌的说法；打开后，礼貌的原句也会给出口语版，会多用一些 token。"))
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Picker(UIText.t("网络用语"), selection: $model.settings.slangLevel) {
@@ -245,4 +270,165 @@ public struct NaturalSettingsView: View {
             if !hasLoadedSettings { model.reload(); hasLoadedSettings = true }
         }
     }
+    #else
+    public var body: some View {
+        if let page {
+            pageView(page)
+        } else {
+            TabView {
+                ForEach(SettingsPage.allCases) { page in
+                    pageView(page).tabItem { Label(page.title, systemImage: page.symbol) }.tag(page)
+                }
+            }
+        }
+    }
+    /// One page sized to its content, so the window grows and shrinks with it.
+    private func pageView(_ page: SettingsPage) -> some View {
+        VStack(alignment: .trailing, spacing: 0) {
+            Form { pageContent(page) }.formStyle(.grouped).scrollDisabled(true)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 12) {
+                if !model.settingsMessage.isEmpty {
+                    Text(model.settingsMessage).font(.callout).foregroundStyle(.secondary).lineLimit(2)
+                }
+                Spacer(minLength: 0)
+                Button(UIText.t("保存设置")) { _ = save() }.buttonStyle(.borderedProminent).keyboardShortcut("s")
+            }.padding(.horizontal, 20).padding(.bottom, 18)
+        }
+        .frame(width: 540)
+        .onAppear {
+            if !hasLoadedSettings { model.reload(); hasLoadedSettings = true }
+        }
+    }
+    private func footnote(_ text: String) -> some View {
+        Text(text).font(.callout).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+    }
+    @ViewBuilder private func pageContent(_ page: SettingsPage) -> some View {
+        switch page {
+        case .general:
+            Section {
+                // Applies and is stored immediately, so a user who cannot read the current language is never stuck.
+                Picker(UIText.t("界面语言"), selection: $model.settings.interfaceLanguage) {
+                    ForEach(InterfaceLanguage.allCases, id: \.self) { language in Text(language.title).tag(language) }
+                }
+            }
+            Section {
+                Toggle(UIText.t("允许发送当前句子"), isOn: $model.settings.consent)
+                Toggle(UIText.t("表达建议"), isOn: $model.settings.enabled).disabled(!model.settings.consent)
+            } footer: {
+                footnote(UIText.t("最多发送当前句子 200 字及命中的词库参考。"))
+            }
+        case .provider:
+            Section {
+                Picker(UIText.t("服务商"), selection: $model.settings.provider) {
+                    ForEach(ProviderKind.allCases, id: \.self) { kind in Text(kind.title).tag(kind) }
+                }
+                providerFields(model.settings.provider)
+            }
+            Section {
+                Toggle(UIText.t("双模型评选"), isOn: $model.settings.qualityMode)
+                if model.settings.qualityMode {
+                    Picker(UIText.t("对比服务商"), selection: Binding(get: { model.settings.comparisonProvider }, set: { model.settings.qualityPartner = $0 })) {
+                        ForEach(ProviderKind.allCases.filter { $0 != model.settings.provider }, id: \.self) { kind in Text(kind.title).tag(kind) }
+                    }
+                    DisclosureGroup(model.settings.comparisonProvider.title) { providerFields(model.settings.comparisonProvider) }
+                }
+            } footer: {
+                footnote(UIText.t("同时发送给两家服务商，每次最多 3 个请求。"))
+            }
+            Section {
+                HStack {
+                    Button(UIText.t("测试连接")) {
+                        if save() { model.testSuggestion() }
+                    }.disabled(!model.settings.enabled || !model.settings.consent || model.status == .requesting)
+                    Spacer()
+                    Button(UIText.t("删除当前服务商密钥"), role: .destructive) { model.deleteKey(model.settings.provider) }
+                }
+                if model.status != .idle { Text(model.statusText).font(.caption).foregroundStyle(.secondary) }
+                if !model.timingText.isEmpty { Text(model.timingText).font(.caption).foregroundStyle(.secondary) }
+                ForEach(Array(model.suggestions.enumerated()), id: \.offset) { _, item in HighlightedSuggestion.text(item.text, original: model.suggestionDraft, enabled: model.settings.highlightChanges).textSelection(.enabled) }
+            } footer: {
+                footnote(UIText.t("密钥保存在设备钥匙串。测试连接会发送一条固定例句。"))
+            }
+        case .languages:
+            Section {
+                Picker(UIText.t("建议语言"), selection: Binding(get: { model.settings.autoLanguage ? "auto" : model.settings.language.rawValue }, set: { value in
+                    model.settings.autoLanguage = value == "auto"
+                    if let language = SuggestionLanguage(rawValue: value) { model.settings.language = language }
+                })) {
+                    Text(UIText.t("自动")).tag("auto")
+                    ForEach(SuggestionLanguage.available, id: \.self) { language in Text(language.title).tag(language.rawValue) }
+                }
+                .id(model.settings.interfaceLanguage)
+                if model.settings.autoLanguage {
+                    Picker(UIText.t("主要语言"), selection: $model.settings.language) {
+                        ForEach(SuggestionLanguage.available, id: \.self) { language in Text(language.title).tag(language) }
+                    }
+                    Text(UIText.t("按每一句自动判断是哪种语言；分不清时（例如只有汉字的短句）按主要语言处理。")).font(.caption).foregroundStyle(.secondary)
+                }
+                if !standalone && (!typedByNaturalKana(model.settings.language) || model.settings.autoLanguage) {
+                    Text(UIText.t("日语、英语以外的句子请用菜单栏小助手检查：用任何输入法打完一句，按 ⌃⌥J。")).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Section {
+                ForEach(SuggestionLanguage.available, id: \.self) { language in
+                    Toggle(language.title, isOn: Binding(
+                        get: { model.settings.suggestionsEnabled(for: language) },
+                        set: { model.settings.setSuggestions($0, for: language) }
+                    ))
+                }
+            } header: {
+                Text(UIText.t("按语言开启联网建议"))
+            } footer: {
+                footnote(UIText.t("关闭的语言不会发送句子，也不消耗额度。"))
+            }
+        case .suggestions:
+            Section {
+                Picker(UIText.t("语体"), selection: $model.settings.registerPreference) {
+                    Text(UIText.t("口语")).tag(RegisterPreference.friendsCasual)
+                    Text(model.settings.language == .japanese ? UIText.t("敬语") : UIText.t("礼貌")).tag(RegisterPreference.politeCasual)
+                    Text(UIText.t("两种")).tag(RegisterPreference.both)
+                }
+                if model.settings.registerPreference != .politeCasual {
+                    Toggle(UIText.t("原句正确时也给口语说法"), isOn: $model.settings.casualForCorrectDrafts)
+                    Text(UIText.t("原句已经正确时，默认只给更礼貌的说法；打开后，礼貌的原句也会给出口语版，会多用一些 token。"))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Picker(UIText.t("网络用语"), selection: $model.settings.slangLevel) {
+                    Text(UIText.t("关闭")).tag(SlangLevel.off); Text(UIText.t("轻度")).tag(SlangLevel.light); Text(UIText.t("流行")).tag(SlangLevel.trendy)
+                }
+                if model.settings.language == .japanese || model.settings.autoLanguage {
+                    Picker(UIText.t("方言"), selection: $model.settings.dialect) {
+                        ForEach(Dialect.allCases, id: \.self) { dialect in Text(dialect.title).tag(dialect) }
+                    }
+                }
+            } header: {
+                Text(UIText.t("表达"))
+            }
+            Section {
+                Toggle(UIText.t("标出改动"), isOn: $model.settings.highlightChanges)
+                Stepper(UIText.t("建议上限：%@ 条", "\(model.settings.suggestionLimit)"), value: $model.settings.maximumSuggestions, in: SuggestionSettings.suggestionCountRange)
+            } header: {
+                Text(UIText.t("显示"))
+            }
+        case .advanced:
+            Section {
+                Stepper(UIText.t("每日请求上限：%@", "\(model.settings.dailyCap)"), value: $model.settings.dailyCap, in: 0...10000, step: 50)
+                Text(UIText.t("0 表示不限。请求仍按服务商规则计费。")).font(.caption).foregroundStyle(.secondary)
+                Stepper(UIText.t("最少字符：%@", "\(model.settings.minimumLength)"), value: $model.settings.minimumLength, in: 1...30)
+                if !standalone {
+                    Stepper(UIText.t("停顿：%@ 毫秒", "\(model.settings.debounceMilliseconds)"), value: $model.settings.debounceMilliseconds, in: 100...2000, step: 100)
+                }
+                Button(UIText.t("使用快速设置")) { model.useResponsiveSettings() }
+            }
+            Section {
+                TextField(UIText.t("禁用应用 Bundle ID"), text: Binding(get: { model.settings.blockedApps.joined(separator: ",") }, set: { model.settings.blockedApps = $0.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) } }))
+                if !standalone {
+                    TextField(UIText.t("第一个候选：Control +"), text: Binding(get: { model.settings.acceptKeys.first ?? "1" }, set: { model.settings.acceptKeys[0] = String($0.prefix(1)) }))
+                    TextField(UIText.t("第二个候选：Control +"), text: Binding(get: { model.settings.acceptKeys.count > 1 ? model.settings.acceptKeys[1] : "2" }, set: { model.settings.acceptKeys[1] = String($0.prefix(1)) }))
+                }
+            }
+        }
+    }
+    #endif
 }

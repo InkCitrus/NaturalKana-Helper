@@ -40,13 +40,13 @@ public struct ResponseValidator: Sendable {
             guard !text.isEmpty, !text.contains(where: { $0.isNewline }),
                   !text.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) || CharacterSet.illegalCharacters.contains($0) }),
                   text != original, text.count <= 3 * original.count,
-                  // A correct draft is already casual enough; only other registers are worth showing.
-                  assessment != .natural || register != .casual,
+                  // Casual versions of a correct draft are shown only when asked for.
+                  assessment != .natural || register != .casual || settings.casualForCorrectDrafts,
                   settings.language.acceptsCandidate(text, original: original),
                   // Dialect rows are their own group: only the selected dialect, never filtered by casual/polite preference.
                   register.isDialect ? register == settings.activeDialect.register :
-                    (settings.effectiveRegisterPreference != .friendsCasual || register == .casual) &&
-                    (settings.effectiveRegisterPreference != .politeCasual || register == .polite) else { return nil }
+                    (settings.registerPreference != .friendsCasual || register == .casual) &&
+                    (settings.registerPreference != .politeCasual || register == .polite) else { return nil }
             // Reject newly introduced emoji/symbols. Numeric emoji properties alone are not sufficient.
             let emoji = text.unicodeScalars.filter { $0.properties.isEmojiPresentation || $0.value == 0xFE0F }
             guard emoji.allSatisfy({ original.unicodeScalars.contains($0) }), seen.insert(text).inserted else { return nil }

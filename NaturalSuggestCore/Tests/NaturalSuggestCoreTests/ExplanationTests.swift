@@ -33,10 +33,10 @@ private actor CapturingTransport: HTTPTransport {
 
 struct ExplanationPromptTests {
     @Test func explanationPromptCarriesBothSentencesAsDataInTheInterfaceLanguage() throws {
-        var settings = SuggestionSettings.bothRegisters; settings.interfaceLanguage = .english
+        var settings = SuggestionSettings(); settings.interfaceLanguage = .english
         let prompt = try PromptBuilder().explanation(draft: "今何にしていますか", suggestion: Suggestion(text: "今何してる？", register: .casual), settings: settings)
         #expect(prompt.reply == .explanation)
-        #expect(prompt.system.contains("Write in English"))
+        #expect(prompt.system.contains("short entry in English"))
         #expect(prompt.system.contains("Never present a grammar or meaning fix as a matter of tone"))
         #expect(prompt.system.contains("Skip trivial edits"))
         let payload = try #require(try JSONSerialization.jsonObject(with: Data(prompt.user.utf8)) as? [String: String])
@@ -47,14 +47,15 @@ struct ExplanationPromptTests {
         #expect(payload["draft_assessment"] == nil)
         settings.interfaceLanguage = .chinese
         let chinese = try PromptBuilder().explanation(draft: "a b", suggestion: .init(text: "c d", register: .polite), assessment: .natural, settings: settings)
-        #expect(chinese.system.contains("Write in Simplified Chinese"))
+        #expect(chinese.system.contains("short entry in Simplified Chinese"))
         // The example answers are in the reader's language, and the model learns whether the draft was already correct.
-        #expect(chinese.system.contains("原句没有错误。"))
+        #expect(chinese.system.contains("原句正确。"))
+        #expect(chinese.system.contains("usage dictionary") && chinese.system.contains("No second person"))
         #expect(chinese.user.contains(#""draft_assessment":"natural""#))
     }
     @Test func explanationExamplesAreValidAnswers() throws {
         for language in [InterfaceLanguage.chinese, .english, .japanese] {
-            var settings = SuggestionSettings.bothRegisters; settings.interfaceLanguage = language
+            var settings = SuggestionSettings(); settings.interfaceLanguage = language
             let system = try PromptBuilder().explanation(draft: "a b", suggestion: .init(text: "c d", register: .casual), settings: settings).system
             let answers = system.split(separator: "\n").filter { $0.hasPrefix("Result: ") }.map { String($0.dropFirst(8)) }
             #expect(answers.count == 2)
@@ -62,7 +63,7 @@ struct ExplanationPromptTests {
         }
     }
     @Test func suggestionPromptsStillAskForSuggestions() throws {
-        var settings = SuggestionSettings.bothRegisters; settings.enabled = true
+        var settings = SuggestionSettings(); settings.enabled = true
         #expect(try PromptBuilder().make(draft: "今何にしていますか", settings: settings).reply == .suggestions)
     }
     @Test func schemaProvidersReceiveTheExplanationSchema() async throws {
@@ -92,7 +93,7 @@ struct ExplanationValidatorTests {
 }
 
 @MainActor struct ExplanationEngineTests {
-    private var settings: SuggestionSettings { var value = SuggestionSettings.bothRegisters; value.enabled = true; value.consent = true; value.debounceMilliseconds = 10; return value }
+    private var settings: SuggestionSettings { var value = SuggestionSettings(); value.enabled = true; value.consent = true; value.debounceMilliseconds = 10; return value }
     private func waitUntil(timeout: Duration = .seconds(5), _ condition: () async -> Bool) async throws {
         let deadline = ContinuousClock.now + timeout
         while await !condition() {

@@ -12,7 +12,7 @@ private actor CountTransport: HTTPTransport {
 struct CandidateCountTests {
     @Test func requestSchemaAndOutputBudgetFollowSelection() async throws {
         for limit in [1, 5, 10] {
-            var settings = SuggestionSettings.bothRegisters; settings.maximumSuggestions = limit
+            var settings = SuggestionSettings(); settings.maximumSuggestions = limit
             let prompt = try PromptBuilder().make(draft: "今何にしていますか", settings: settings, lexicon: .init(entries: []))
             let payload = try #require(JSONSerialization.jsonObject(with: Data(prompt.user.utf8)) as? [String: Any])
             #expect(payload["maximum_suggestions"] as? Int == limit)
@@ -33,15 +33,15 @@ struct CandidateCountTests {
         let rows = alternatives.map { ["text": $0, "register": "casual"] }
         let data = try JSONSerialization.data(withJSONObject: ["suggestions": rows])
         for count in [1, 5, 10] {
-            var settings = SuggestionSettings.bothRegisters; settings.maximumSuggestions = count
+            var settings = SuggestionSettings(); settings.maximumSuggestions = count
             #expect(try ResponseValidator().validate(data, draft: "今何にしていますか", settings: settings).count == count)
         }
         let over = try JSONSerialization.data(withJSONObject: ["suggestions": rows + [rows[0]]])
-        #expect(throws: SuggestionError.self) { try ResponseValidator().validate(over, draft: "今何にしていますか", settings: .bothRegisters) }
+        #expect(throws: SuggestionError.self) { try ResponseValidator().validate(over, draft: "今何にしていますか", settings: .init()) }
     }
     @Test func persistedOutOfRangeCountsAreClamped() throws {
         for (raw, expected) in [(-1, 1), (0, 1), (5, 5), (999, 10)] {
-            var settings = SuggestionSettings.bothRegisters; settings.maximumSuggestions = raw
+            var settings = SuggestionSettings(); settings.maximumSuggestions = raw
             let loaded = try JSONDecoder().decode(SuggestionSettings.self, from: JSONEncoder().encode(settings))
             #expect(loaded.suggestionLimit == expected)
             #expect(try PromptBuilder().make(draft: "今何にしていますか", settings: loaded, lexicon: .init(entries: [])).maximumSuggestions == expected)

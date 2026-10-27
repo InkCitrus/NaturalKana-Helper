@@ -17,7 +17,7 @@ private actor RegisterProvider: SuggestionProvider {
         defer { defaults.removePersistentDomain(forName: suite) }
         let engine = SuggestionEngine(budget: DailyBudget(defaults: defaults), prompt: try PromptBuilder())
         let provider = RegisterProvider()
-        var settings = SuggestionSettings.bothRegisters; settings.enabled = true; settings.consent = true
+        var settings = SuggestionSettings(); settings.enabled = true; settings.consent = true
         let snapshot = DraftSnapshot(text: "今何にしていますか", fieldID: "register-order")
         let expected = ["今何してる？", "今は何してる？", "今何をしていますか？", "今は何をしていますか？"].map(TextNormalization.nfkc)
         engine.update(snapshot, settings: settings, provider: provider, explicit: true)

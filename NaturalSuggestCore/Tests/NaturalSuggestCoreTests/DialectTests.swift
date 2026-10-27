@@ -4,7 +4,7 @@ import Testing
 
 struct DialectTests {
     private var kansai: SuggestionSettings {
-        var value = SuggestionSettings.bothRegisters; value.enabled = true; value.consent = true
+        var value = SuggestionSettings(); value.enabled = true; value.consent = true
         value.dialect = .kansai
         return value
     }
@@ -16,7 +16,7 @@ struct DialectTests {
         #expect(settings.dialect == .off && settings.slangLevel == .off && settings.provider == .qwen)
         let restored = try JSONDecoder().decode(SuggestionSettings.self, from: JSONEncoder().encode(kansai))
         #expect(restored.dialect == .kansai)
-        #expect(restored.fingerprint != SuggestionSettings.bothRegisters.fingerprint)
+        #expect(restored.fingerprint != SuggestionSettings().fingerprint)
         // A dialect saved by a newer release must not wipe the rest of the settings.
         let future = Data(#"{"enabled":true,"consent":true,"provider":"qwen","dialect":"hakata"}"#.utf8)
         let downgraded = try JSONDecoder().decode(SuggestionSettings.self, from: future)
@@ -26,7 +26,7 @@ struct DialectTests {
         var english = kansai; english.language = .english
         #expect(kansai.activeDialect == .kansai)
         #expect(english.activeDialect == .off)
-        #expect(SuggestionSettings.bothRegisters.activeDialect == .off)
+        #expect(SuggestionSettings().activeDialect == .off)
     }
     @Test func kansaiDraftsAndCandidatesPassLanguageChecks() {
         for draft in ["それくれんねんやった 俺いかんかったのに", "明日雨やったら行かへん", "めっちゃええやん", "知らんけど"] {
@@ -68,7 +68,7 @@ struct DialectTests {
         #expect(payload["dialect"] as? String == "kansai")
         #expect(on.registers == [.casual, .polite, .kansai])
         #expect(on.system.contains("dialect=kansai") && on.system.contains("Regional dialects are not errors"))
-        let off = try builder.make(draft: "今何にしていますか", settings: .bothRegisters)
+        let off = try builder.make(draft: "今何にしていますか", settings: .init())
         let offPayload = try #require(JSONSerialization.jsonObject(with: Data(off.user.utf8)) as? [String: Any])
         #expect(offPayload["dialect"] as? String == "off")
         #expect(off.registers == [.casual, .polite])

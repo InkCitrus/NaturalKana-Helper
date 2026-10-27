@@ -45,6 +45,10 @@ private actor AssessmentProvider: SuggestionProvider {
         // Rejected optional versions never turn a correct draft into an error.
         let casualOnly = try report(#"{"assessment":"natural","suggestions":[{"text":"今日はいい天気だね。","register":"casual"}]}"#)
         #expect(casualOnly.suggestions.isEmpty && casualOnly.diagnostics == .natural)
+        // Casual versions of a correct draft appear only when that switch is on.
+        var casual = settings; casual.casualForCorrectDrafts = true
+        let shown = try ResponseValidator().inspect(Data(#"{"assessment":"natural","suggestions":[{"text":"今日はいい天気だね。","register":"casual"}]}"#.utf8), draft: "今日は天気がいいですね。", settings: casual)
+        #expect(shown.suggestions.map(\.register) == [.casual] && shown.diagnostics == .ready)
     }
     @Test func correctDraftVersionsAreRememberedAsNatural() async throws {
         let engine = SuggestionEngine(budget: DailyBudget(defaults: UserDefaults(suiteName: "NaturalKana.assessment." + UUID().uuidString)!), prompt: try PromptBuilder())
@@ -67,7 +71,7 @@ private actor AssessmentProvider: SuggestionProvider {
         for language in SuggestionLanguage.allCases {
             let prompt = language.pack.prompt
             #expect(prompt.contains("If the draft is already correct and natural"), "\(language.rawValue)")
-            #expect(prompt.contains("Never list casual alternatives for a correct draft."), "\(language.rawValue)")
+            #expect(prompt.contains("Only when casual_for_correct is true and register_pref allows casual"), "\(language.rawValue)")
             #expect(prompt.contains(#"Result: {"assessment":"natural","suggestions":[{"#), "\(language.rawValue)")
             #expect(!prompt.contains("natural and unsupported require an empty list"), "\(language.rawValue)")
         }

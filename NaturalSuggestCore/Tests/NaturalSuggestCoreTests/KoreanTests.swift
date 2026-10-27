@@ -4,7 +4,7 @@ import Testing
 
 struct KoreanTests {
     private let korean = try! #require(SuggestionLanguage(rawValue: "korean"))
-    private var settings: SuggestionSettings { var value = SuggestionSettings.bothRegisters; value.language = korean; return value }
+    private var settings: SuggestionSettings { var value = SuggestionSettings(); value.language = korean; return value }
 
     @Test func learnerDraftsPass() {
         for text in ["저는 어제 친구가 만났어요.", "내일 meeting이 있어서 늦어요", "ㅋㅋ 진짜 웃기다", "내일 会議가 있어요", "제 iPhone이 고장 났어요"] {

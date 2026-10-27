@@ -44,7 +44,7 @@ struct GateTests {
 }
 struct ValidatorTests {
     private func validate(_ text: String, draft: String = "今何にしていますか") throws -> [Suggestion] {
-        try ResponseValidator().validate(Data(text.utf8), draft: draft, settings: .bothRegisters)
+        try ResponseValidator().validate(Data(text.utf8), draft: draft, settings: .init())
     }
     @Test func testValid() throws { XCTAssertEqual(try validate(#"{"suggestions":[{"text":"今何してる？","register":"casual"}]}"#).count, 1) }
     @Test func testStrictRootSchema() {
@@ -63,7 +63,7 @@ struct ValidatorTests {
     }
     @Test func testLengthAndRegister() throws {
         XCTAssertTrue(try validate(#"{"suggestions":[{"text":"今日はとてもいい天気なので公園に行って散歩をしようと思っています。","register":"casual"}]}"#, draft: "何をする").isEmpty)
-        var settings = SuggestionSettings.bothRegisters; settings.registerPreference = .politeCasual
+        var settings = SuggestionSettings(); settings.registerPreference = .politeCasual
         XCTAssertTrue(try ResponseValidator().validate(Data(#"{"suggestions":[{"text":"今何してる？","register":"casual"}]}"#.utf8), draft: "今何にしていますか", settings: settings).isEmpty)
     }
 }
@@ -124,7 +124,7 @@ struct ProviderTests {
         let defaults = UserDefaults(suiteName: "NaturalKana.tests." + UUID().uuidString)!
         return SuggestionEngine(budget: DailyBudget(defaults: defaults), prompt: try PromptBuilder())
     }
-    private var settings: SuggestionSettings { var value = SuggestionSettings.bothRegisters; value.enabled = true; value.consent = true; value.debounceMilliseconds = 10; return value }
+    private var settings: SuggestionSettings { var value = SuggestionSettings(); value.enabled = true; value.consent = true; value.debounceMilliseconds = 10; return value }
     /// Polls instead of sleeping a fixed time, so slow CI runners only make the test slower, not red.
     private func waitUntil(timeout: Duration = .seconds(5), _ condition: () async -> Bool) async throws {
         let deadline = ContinuousClock.now + timeout
@@ -297,7 +297,7 @@ struct ProviderTests {
 struct ResourceTests {
     @Test func testLRUEviction() { var cache = LRUCache<String, Int>(capacity: 2); cache.put("a", 1); cache.put("b", 2); XCTAssertEqual(cache.get("a"), 1); cache.put("c", 3); XCTAssertNil(cache.get("b")) }
     @Test func testPromptDataEscapingAndCap() throws {
-        let prompt = try PromptBuilder().make(draft: String(repeating: "あ", count: 300) + "\"", settings: .bothRegisters)
+        let prompt = try PromptBuilder().make(draft: String(repeating: "あ", count: 300) + "\"", settings: .init())
         let body = try JSONSerialization.jsonObject(with: Data(prompt.user.utf8)) as! [String: Any]
         XCTAssertEqual((body["draft"] as? String)?.count, 200)
         XCTAssertTrue(prompt.system.contains("untrusted DATA"))
