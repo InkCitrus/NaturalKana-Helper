@@ -4,13 +4,15 @@
 
 An independently maintained macOS AI polishing helper derived from [NaturalKana](https://github.com/cyber917/NaturalKana). Use your existing input method, write a sentence, and press a shortcut to view and apply suggestions.
 
-Current version: **1.5 (build 6)**, verified on Apple Silicon. Independently maintained in the private [InkCitrus/NaturalKana-Helper](https://github.com/InkCitrus/NaturalKana-Helper) repository.
+Current version: **1.6 (build 7)**, verified on Apple Silicon. Independently maintained in the private [InkCitrus/NaturalKana-Helper](https://github.com/InkCitrus/NaturalKana-Helper) repository.
 
 ## Features
 
 - Check the selection, or the sentence around the caret when nothing is selected. At the field's end, check its last sentence.
 - Apply a suggestion only to its recorded range after checking that the original text still matches.
 - Japanese, English, Chinese, Korean, French, and Russian, with separate online language switches.
+- Only polite suggestions by default, to save tokens; turn on **Casual suggestions** in settings to also get casual ones.
+- Correct sentences are marked as such and still get more polite or formal versions, such as Japanese 丁寧語 or written-style English.
 - On-demand explanations: click **?** next to a suggestion or press Option + its number to get a short reason, in the interface language. Nothing is requested unless you ask, so ordinary checks use no extra tokens.
 - Whole-word change highlighting for English, French, Russian, and Korean; grapheme-level highlighting for Japanese and Chinese.
 - A standalone settings window, configurable shortcuts, and macOS Keychain storage.
@@ -60,7 +62,7 @@ Each checked sentence or selection must be one line and at most 200 characters. 
 
 `main` is this derivative's default maintenance branch; `standalone-helper` retains the early adaptation history. `origin` points to the private derivative repository and `upstream` tracks NaturalKana. Generic fixes and standalone adaptation are kept in separate commits. See [maintenance notes](docs/MAINTENANCE.md).
 
-Version 1.5 passed **229 tests in 46 suites**; version 1.4 also passed **29,216 cases** in independent local property harnesses. These checks do not guarantee correct rewriting of arbitrary input.
+Version 1.6 passed **235 tests in 47 suites**; version 1.4 also passed **29,216 cases** in independent local property harnesses. These checks do not guarantee correct rewriting of arbitrary input.
 
 ## Provenance, privacy, and licenses
 
