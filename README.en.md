@@ -4,13 +4,14 @@
 
 An independently maintained macOS AI polishing helper derived from [NaturalKana](https://github.com/cyber917/NaturalKana). Use your existing input method, write a sentence, and press a shortcut to view and apply suggestions.
 
-Current version: **1.4 (build 5)**, verified on Apple Silicon. Independently maintained in the private [InkCitrus/NaturalKana-Helper](https://github.com/InkCitrus/NaturalKana-Helper) repository.
+Current version: **1.5 (build 6)**, verified on Apple Silicon. Independently maintained in the private [InkCitrus/NaturalKana-Helper](https://github.com/InkCitrus/NaturalKana-Helper) repository.
 
 ## Features
 
 - Check the selection, or the sentence around the caret when nothing is selected. At the field's end, check its last sentence.
 - Apply a suggestion only to its recorded range after checking that the original text still matches.
 - Japanese, English, Chinese, Korean, French, and Russian, with separate online language switches.
+- On-demand explanations: click **?** next to a suggestion or press Option + its number to get a short reason, in the interface language. Nothing is requested unless you ask, so ordinary checks use no extra tokens.
 - Whole-word change highlighting for English, French, Russian, and Korean; grapheme-level highlighting for Japanese and Chinese.
 - A standalone settings window, configurable shortcuts, and macOS Keychain storage.
 
@@ -33,6 +34,7 @@ The app lives in the menu bar and does not normally appear in the Dock. Open its
 | Check selection or caret sentence | Control + Option + J |
 | Select all and check | Control + Option + Shift + J |
 | Apply a suggestion | Click it or press its number |
+| Explain a suggestion | Click its ? or press Option + its number |
 | Dismiss suggestions | Esc |
 
 Each checked sentence or selection must be one line and at most 200 characters. Some apps require an explicit selection. Ambiguous Russian abbreviations such as `г.` can require manual selection, and conservative French language gates may reject some short phrases.
@@ -41,7 +43,7 @@ Each checked sentence or selection must be one line and at most 200 characters. 
 
 `standalone-helper` is this derivative's maintenance branch; `origin` points to the private derivative repository and `upstream` tracks NaturalKana. Generic fixes and standalone adaptation are kept in separate commits. See [maintenance notes](docs/MAINTENANCE.md).
 
-Version 1.4 passed **220 tests in 43 suites**, plus **29,216 cases** in independent local property harnesses. These checks do not guarantee correct rewriting of arbitrary input.
+Version 1.5 passed **229 tests in 46 suites**; version 1.4 also passed **29,216 cases** in independent local property harnesses. These checks do not guarantee correct rewriting of arbitrary input.
 
 ## Provenance, privacy, and licenses
 

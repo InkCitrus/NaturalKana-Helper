@@ -4,13 +4,14 @@
 
 独立维护的 macOS AI 润色小助手，基于 [NaturalKana](https://github.com/cyber917/NaturalKana) 的菜单栏小助手衍生。配合现有输入法使用：写完一句话，按快捷键查看建议，点击采用。
 
-当前版本：**1.4（构建 5）**，已验证 Apple Silicon Mac。在私有仓库 [InkCitrus/NaturalKana-Helper](https://github.com/InkCitrus/NaturalKana-Helper) 中独立维护。
+当前版本：**1.5（构建 6）**，已验证 Apple Silicon Mac。在私有仓库 [InkCitrus/NaturalKana-Helper](https://github.com/InkCitrus/NaturalKana-Helper) 中独立维护。
 
 ## 功能
 
 - **按句润色**：没有选中文字时检查光标所在句；光标在末尾时检查最后一句。有选区时检查选区。
 - **精确替换**：采用建议前核对原文，只替换检查时记录的范围。
 - **六种语言**：日语、英语、中文、韩语、法语和俄语，可按语言开启联网建议。
+- **按需解释**：对某条建议有疑问时，点它旁边的「?」或按 ⌥+数字，AI 用界面语言简短说明为什么这样改。不点就不请求，普通检查不额外消耗 token。
 - **清晰标记改动**：英、法、俄、韩语按完整单词高亮，中日语保留细粒度标记。
 - **独立设置窗口**：菜单栏打开设置、配置模型服务、修改快捷键，无需运行上游输入法。密钥保存在 macOS 钥匙串。
 
@@ -35,6 +36,7 @@ bash tools/build_standalone_helper.sh
 | 检查选区或光标所在句 | Control + Option + J |
 | 全选输入框并检查 | Control + Option + Shift + J |
 | 采用建议 | 点击候选或按对应数字 |
+| 查看修改原因 | 点击候选旁的 ? 或按 Option + 对应数字 |
 | 关闭建议 | Esc |
 
 每次检查限一行、最多 200 字。部分应用需要先手动选句。系统分句器对俄语 `г.` 等歧义缩写可能拆句；法语的保守语言门控可能过滤部分短句，详见[已知边界](docs/STANDALONE_HELPER.md#behavior)。
@@ -43,7 +45,7 @@ bash tools/build_standalone_helper.sh
 
 `standalone-helper` 是本衍生项目的维护分支，`origin` 指向自己的私有仓库，`upstream` 跟踪原项目。通用修复和独立产品适配分别提交。详见[维护方式](docs/MAINTENANCE.md)。
 
-1.4 已通过 **220 项测试、43 个测试组**；本地独立属性测试覆盖 **29,216 个案例**。测试接口和语言门控的样本通过，不代表任意文本都能正确改写。
+1.5 已通过 **229 项测试、46 个测试组**；1.4 的本地独立属性测试覆盖 **29,216 个案例**。测试接口和语言门控的样本通过，不代表任意文本都能正确改写。
 
 ## 来源与隐私
 

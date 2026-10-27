@@ -27,6 +27,7 @@ The current build uses ad hoc signing. Code changes change its signing identity,
 - Control + Option + J checks an explicit selection, or the sentence around the caret if no text is selected. At the field's end it checks the last sentence.
 - Control + Option + Shift + J selects the field's full text and checks it.
 - A checked sentence or selection must occupy one line and contain at most 200 characters.
+- Each suggestion has a **?** button; it or Option + the suggestion's number requests a short explanation in the interface language. The explanation is a separate request sent only on demand, cached per suggestion, and counted toward the daily request cap. In quality mode it asks only the primary provider.
 - Suggested replacements use the exact original UTF-16 range and verify that its text has not changed.
 - English, French, Russian, and Korean changes highlight complete words; Japanese and Chinese retain grapheme-level changes. Script boundaries, accents, contractions, and composed characters are preserved.
 - The helper exposes all six bundled language packs: Japanese, English, Chinese, Korean, French, and Russian.
@@ -54,4 +55,4 @@ env DEVELOPER_DIR=/Library/Developer/CommandLineTools \
   -c release --arch arm64
 ```
 
-The standalone adaptation was verified with 220 tests in 43 suites. Independent local property harnesses additionally exercised 29,216 cases. Live checks used only the app's built-in sample sentences and its configured provider; no API key is stored in this repository.
+Version 1.5 was verified with 229 tests in 46 suites. For version 1.4, independent local property harnesses additionally exercised 29,216 cases. Live checks used only the app's built-in sample sentences and its configured provider; no API key is stored in this repository.
