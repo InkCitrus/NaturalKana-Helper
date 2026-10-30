@@ -224,23 +224,43 @@ import NaturalSuggestUI
         guard !Task.isCancelled, NSWorkspace.shared.frontmostApplication?.processIdentifier == app?.processIdentifier else { return }
         var found: (text: String, source: Source, anchor: NSRect?)?
         var fieldHasText = false
+        // Web editors such as Typora can report a value or selection offsets that do not match what is on screen.
+        // Offsets are trusted only when they select the same text the field (or a copy) reports as selected.
+        var trustedSelection: NSRange?
+        // Copying is a fallback and a cross-check; do it at most once per check.
+        var copy: String??
+        func copySelection() async -> String? {
+            if copy == nil { copy = .some(await Keystrokes.copySelection(in: app?.processIdentifier)) }
+            return copy ?? nil
+        }
         if let field, let value = field.value, let selection = field.selectedRange {
             fieldHasText = !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            switch FieldDraft.make(value: value, selection: selection) {
-            case .success(let draft):
-                found = (draft.text, .field(field, draft.range), anchor(field, draft.range))
-            case .failure(.empty):
-                // Some editors (Typora and other web views) report an empty or partial value or caret;
-                // fall through to the selection and then to a copy before giving up.
-                break
-            case .failure(let problem):
-                panel.show(notice: message(problem), near: anchor(field, selection)); return
+            let length = (value as NSString).length
+            let inBounds = selection.location != NSNotFound && selection.location >= 0 && selection.length >= 0 && selection.length <= length - selection.location
+            var agrees = selection.length == 0
+            if !agrees, inBounds {
+                var reported = field.selectedText
+                if reported == nil { reported = await copySelection() }
+                agrees = reported == (value as NSString).substring(with: selection)
+            }
+            if agrees {
+                trustedSelection = selection
+                switch FieldDraft.make(value: value, selection: selection) {
+                case .success(let draft):
+                    found = (draft.text, .field(field, draft.range), anchor(field, draft.range))
+                case .failure(let problem) where selection.length == 0 && problem != .empty:
+                    panel.show(notice: message(problem), near: anchor(field, selection)); return
+                case .failure:
+                    // An empty or partial value, or an unusable selection: fall through to the selected text
+                    // and then to a copy before giving up.
+                    break
+                }
             }
         }
         if found == nil, let field, let selected = field.selectedText, !selected.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            found = (selected, .selection(field, field.selectedRange), anchor(field, field.selectedRange))
+            found = (selected, .selection(field, trustedSelection), anchor(field, field.selectedRange))
         }
-        if found == nil, let copied = await Keystrokes.copySelection(in: app?.processIdentifier), !copied.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if found == nil, let copied = await copySelection(), !copied.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             found = (copied, .copied(field), anchor(field, field?.selectedRange))
         }
         guard let found else {
@@ -268,7 +288,8 @@ import NaturalSuggestUI
     }
 
     /// Where the panel goes for text in `field`: the text's own rectangle when Accessibility reports a plausible one,
-    /// then a small field's frame. Editors such as Typora report the whole editor as the field, so their panel
+    /// then a small field's frame. Editors whose offsets cannot be trusted for text often still report the selection's
+    /// on-screen rectangle correctly, so placement uses the reported selection even when replacement does not. Editors such as Typora report the whole editor as the field, so their panel
     /// follows the mouse pointer, which is usually where the sentence was just selected.
     private func anchor(_ field: FocusedField?, _ range: NSRange?) -> NSRect {
         let frame = field?.frame
@@ -328,6 +349,8 @@ import NaturalSuggestUI
         var selected = await Keystrokes.copySelection(in: app.processIdentifier)
         if selected != original {
             // Clicking a suggestion can clear WeChat's selection. Restore it only if the entire draft still matches.
+            // A field known to hold more than the draft (a document) is never selected as a whole.
+            guard field?.value.map({ $0 == original }) ?? true else { replacementFailed(text); return }
             guard await Keystrokes.selectAll(in: app.processIdentifier) else { return }
             selected = await Keystrokes.copySelection(in: app.processIdentifier)
         }
@@ -370,20 +393,31 @@ import NaturalSuggestUI
     private var localClickMonitor: Any?
     /// Where the user dragged the panel, relative to its automatic position; kept across checks.
     private static let offsetKey = "NaturalKanaHelperPanelOffset"
-    private var offset = NSSize(width: UserDefaults.standard.double(forKey: "\(offsetKey).x"), height: UserDefaults.standard.double(forKey: "\(offsetKey).y"))
+    private var offset: NSSize
     private var automaticOrigin = NSPoint.zero
     /// Chosen once per popup, so the panel never jumps from below the sentence to above it as it grows.
     private var placement: PanelPlacement?
-    private var positioning = false
+    /// Where the helper itself last put the panel. AppKit reports that move later on the main queue,
+    /// so only a move to any other origin is the user's drag.
+    private var placedOrigin: NSPoint?
     private var moveObserver: NSObjectProtocol?
 
     init() {
+        let defaults = UserDefaults.standard
+        // Earlier builds also recorded the panel's own moves as drags; start from the automatic position once.
+        if defaults.integer(forKey: "\(Self.offsetKey).version") < 2 {
+            defaults.removeObject(forKey: "\(Self.offsetKey).x"); defaults.removeObject(forKey: "\(Self.offsetKey).y")
+            defaults.set(2, forKey: "\(Self.offsetKey).version")
+        }
+        offset = NSSize(width: defaults.double(forKey: "\(Self.offsetKey).x"), height: defaults.double(forKey: "\(Self.offsetKey).y"))
         moveObserver = NotificationCenter.default.addObserver(forName: NSWindow.didMoveNotification, object: window, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.movedByUser() }
         }
     }
     private func movedByUser() {
-        guard !positioning, window.isVisible else { return }
+        guard window.isVisible else { return }
+        // Pixel rounding of the helper's own placement is not a drag.
+        if let placedOrigin, abs(window.frame.minX - placedOrigin.x) <= 1, abs(window.frame.minY - placedOrigin.y) <= 1 { return }
         offset = NSSize(width: window.frame.minX - automaticOrigin.x, height: window.frame.minY - automaticOrigin.y)
         UserDefaults.standard.set(offset.width, forKey: "\(Self.offsetKey).x")
         UserDefaults.standard.set(offset.height, forKey: "\(Self.offsetKey).y")
@@ -454,7 +488,11 @@ import NaturalSuggestUI
     private func present(_ view: some View, near anchor: NSRect?) {
         self.anchor = anchor ?? NSRect(origin: NSEvent.mouseLocation, size: .zero)
         placement = nil
-        window.contentView = NSHostingView(rootView: view)
+        let host = NSHostingView(rootView: view)
+        // The panel sizes itself in fit(). SwiftUI's minimum size for wrapping text is measured at its narrowest width,
+        // so letting the hosting view constrain the window stretched the waiting pill far past the sentence.
+        host.sizingOptions = [.intrinsicContentSize]
+        window.contentView = host
         fit()
         window.makeKeyAndOrderFront(nil)
         watchOutsideClicks()
@@ -471,9 +509,8 @@ import NaturalSuggestUI
         // Keep the user's drag offset while the content grows or shrinks.
         let origin = NSPoint(x: min(max(automaticOrigin.x + offset.width, screen.minX), screen.maxX - size.width),
                              y: min(max(automaticOrigin.y + offset.height, screen.minY), screen.maxY - size.height))
-        positioning = true
+        placedOrigin = origin
         window.setFrame(NSRect(origin: origin, size: size), display: true)
-        positioning = false
     }
 }
 
