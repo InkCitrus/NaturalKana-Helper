@@ -4,7 +4,7 @@
 
 独立维护的 macOS AI 润色小助手，基于 [NaturalKana](https://github.com/cyber917/NaturalKana) 的菜单栏小助手衍生。配合现有输入法使用：写完一句话，按快捷键查看建议，点击采用。
 
-当前版本：**1.7.1（构建 9）**，已验证 Apple Silicon Mac。在私有仓库 [InkCitrus/NaturalKana-Helper](https://github.com/InkCitrus/NaturalKana-Helper) 中独立维护。
+当前版本：**1.7.4（构建 12）**，已验证 Apple Silicon Mac。在私有仓库 [InkCitrus/NaturalKana-Helper](https://github.com/InkCitrus/NaturalKana-Helper) 中独立维护。
 
 ## 功能
 
@@ -74,7 +74,7 @@ zsh tools/open_standalone_permissions.command
 
 `main` 是本衍生项目唯一的维护分支，完整历史都在其中；`origin` 指向自己的私有仓库，`upstream` 跟踪原项目。通用修复和独立产品适配分别提交。详见[维护方式](docs/MAINTENANCE.md)。
 
-1.7.1 已通过 **238 项测试、48 个测试组**；1.4 的本地独立属性测试覆盖 **29,216 个案例**。测试接口和语言门控的样本通过，不代表任意文本都能正确改写。
+1.7.4 已通过 **240 项测试、49 个测试组**；1.4 的本地独立属性测试覆盖 **29,216 个案例**。测试接口和语言门控的样本通过，不代表任意文本都能正确改写。
 
 ## 来源与隐私
 
