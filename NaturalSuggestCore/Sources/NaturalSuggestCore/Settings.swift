@@ -282,6 +282,8 @@ public enum InputFilterReason: Equatable, Sendable {
 public enum Diagnostics: Equatable, Sendable {
     case idle, disabled, waiting, requesting, ready, natural, unsupportedDraft, noSuggestions, missingKey, configuration, insecureEndpoint, quota, unavailable
     case filtered(InputFilterReason), rejectedSuggestions(Int)
+    /// The draft is in a language whose suggestions are turned off.
+    case languageDisabled(SuggestionLanguage)
     case network, timeout, invalidResponse, truncated, refused, providerQuota
     case invalidModelID, modelUnavailable, unsupportedParameter
     case requiresFullAccess, contextUnavailable
@@ -316,6 +318,7 @@ public enum Diagnostics: Equatable, Sendable {
         switch self {
         case .idle: UIText.t("待机")
         case .disabled: UIText.t("功能关闭，或尚未同意发送草稿")
+        case .languageDisabled(let language): UIText.t("已识别为%@，这种语言的建议已关闭；可在设置的“语言”中开启。", language.title)
         case .filtered(let reason): reason.message
         case .rejectedSuggestions(let count): UIText.t("模型返回了 %@ 条候选，但都未通过格式、语言或重复内容检查", "\(count)")
         case .waiting: UIText.t("等待停顿")

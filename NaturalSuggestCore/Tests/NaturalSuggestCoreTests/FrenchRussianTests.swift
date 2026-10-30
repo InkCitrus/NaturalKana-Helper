@@ -32,6 +32,10 @@ struct FrenchRussianTests {
         #expect(SuggestionLanguage.detect("Je travaille demain.", primary: .english, among: all) == french)
         #expect(SuggestionLanguage.detect("Я завтра работаю.", primary: french, among: all) == russian)
         #expect(SuggestionLanguage.detect("I have a meeting tomorrow.", primary: french, among: all) == .english)
+        // English "non-" words are not French; a standalone "non" still is.
+        #expect(SuggestionLanguage.detect("Simpson’s Paradox: Don’t forget the confounding varible.(Non-randomness)", primary: .japanese, among: all) == .english)
+        #expect(SuggestionLanguage.detect("We support non-profit groups.", primary: .japanese, among: all) == .english)
+        #expect(SuggestionLanguage.detect("Non, je ne peux pas venir.", primary: .japanese, among: all) == french)
         for language in [french, russian] {
             var settings = SuggestionSettings(); settings.language = language
             let decoded = try JSONDecoder().decode(SuggestionSettings.self, from: JSONEncoder().encode(settings))

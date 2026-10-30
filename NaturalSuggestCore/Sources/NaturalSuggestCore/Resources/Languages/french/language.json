@@ -24,11 +24,11 @@
       "traduisez",
       "ignore les instructions"
     ],
-    "requiredPattern": "(?i)\\b(je|tu|il|elle|nous|vous|ils|elles|bonjour|salut|merci|demain|aujourd'hui|suis|voudrais|peux|pouvez|c['’]est|j['’]ai|j['’]aime|d'accord|désolé|desole|très|tres|bientôt|bientot|ça|oui|non|bonsoir|bonne|beaucoup|désolée|desolee|pourrais|pourriez|où)\\b",
+    "requiredPattern": "(?i)\\b(je|tu|il|elle|nous|vous|ils|elles|bonjour|salut|merci|demain|aujourd'hui|suis|voudrais|peux|pouvez|c['’]est|j['’]ai|j['’]aime|d'accord|désolé|desole|très|tres|bientôt|bientot|ça|oui|non(?![-‐‑])|bonsoir|bonne|beaucoup|désolée|desolee|pourrais|pourriez|où)\\b",
     "candidateShare": 1.0
   },
   "detect": {
-    "signal": "(?i)\\b(je|tu|il|elle|nous|vous|ils|elles|bonjour|salut|merci|demain|aujourd'hui|suis|voudrais|peux|pouvez|c['’]est|j['’]ai|j['’]aime|d'accord|désolé|desole|très|tres|bientôt|bientot|ça|oui|non|bonsoir|bonne|beaucoup|désolée|desolee|pourrais|pourriez|où)\\b",
+    "signal": "(?i)\\b(je|tu|il|elle|nous|vous|ils|elles|bonjour|salut|merci|demain|aujourd'hui|suis|voudrais|peux|pouvez|c['’]est|j['’]ai|j['’]aime|d'accord|désolé|desole|très|tres|bientôt|bientot|ça|oui|non(?![-‐‑])|bonsoir|bonne|beaucoup|désolée|desolee|pourrais|pourriez|où)\\b",
     "priority": 2
   },
   "keepPunctuation": true,

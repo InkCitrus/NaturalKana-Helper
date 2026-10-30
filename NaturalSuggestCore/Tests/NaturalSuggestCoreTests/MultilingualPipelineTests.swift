@@ -100,7 +100,7 @@ private actor MultilingualRoutingProvider: SuggestionProvider {
             var disabled = settings; disabled.setSuggestions(false, for: fixture.language)
             engine.update(DraftSnapshot(text: fixture.draft, fieldID: "disabled-\(fixture.id)"), settings: disabled, provider: provider, explicit: true)
             #expect(engine.suggestions.isEmpty)
-            #expect(engine.status == .disabled)
+            #expect(engine.status == .languageDisabled(fixture.language))
         }
         #expect(await provider.calls().count == LanguageFixture.all.count)
     }

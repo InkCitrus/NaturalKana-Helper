@@ -1849,5 +1849,9 @@
  "光标附近没有可检查的句子。也可以先选中要检查的那一句，再按 %@。": {
   "en": "There is no sentence to check near the cursor. You can also select the sentence first, then press %@.",
   "ja": "カーソル付近にチェックできる文がありません。チェックしたい文を選択してから %@ を押すこともできます。"
+ },
+ "已识别为%@，这种语言的建议已关闭；可在设置的“语言”中开启。": {
+  "en": "Detected as %@; suggestions for this language are off. Turn them on under Languages in Settings.",
+  "ja": "%@と判定しましたが、この言語の提案はオフです。設定の「言語」でオンにできます。"
  }
 }

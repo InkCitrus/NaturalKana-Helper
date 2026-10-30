@@ -143,7 +143,7 @@ struct ProviderTests {
         config.autoLanguage = true
         config.setSuggestions(false, for: .chinese)
         engine.update(.init(text: "我今天有点问题", fieldID: "a"), settings: config, provider: provider, explicit: true)
-        #expect(engine.status == .disabled)
+        #expect(engine.status == .languageDisabled(.chinese))
         #expect(defaults.integer(forKey: "nk.budget.used") == 0)
         #expect(await provider.count() == 0)
         config.autoLanguage = false

@@ -18,7 +18,7 @@ import NaturalSuggestCore
         guard status != .idle else { return }
         message = status.message
         switch status {
-        case .disabled, .filtered, .waiting: break
+        case .disabled, .languageDisabled, .filtered, .waiting: break
         default: lastRequest = status.message
         }
     }
