@@ -1,8 +1,4 @@
 {
- "光标附近没有可检查的句子。": {
-  "en": "There is no sentence to check near the cursor.",
-  "ja": "カーソル付近にチェックできる文がありません。"
- },
  "一次只能检查一行，请缩小选区。": {
   "en": "Check one line at a time. Select a smaller range.",
   "ja": "一度にチェックできるのは1行までです。選択範囲を狭めてください。"
@@ -1849,5 +1845,9 @@
  "关闭的语言不会发送句子，也不消耗额度。": {
   "en": "Sentences in turned-off languages are never sent and use no quota.",
   "ja": "オフの言語の文は送信されず、上限も消費しません。"
+ },
+ "光标附近没有可检查的句子。也可以先选中要检查的那一句，再按 %@。": {
+  "en": "There is no sentence to check near the cursor. You can also select the sentence first, then press %@.",
+  "ja": "カーソル付近にチェックできる文がありません。チェックしたい文を選択してから %@ を押すこともできます。"
  }
 }

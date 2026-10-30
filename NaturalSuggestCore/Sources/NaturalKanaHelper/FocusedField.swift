@@ -36,7 +36,8 @@ import Carbon
         (attribute(kAXSubroleAttribute) as? String) == kAXSecureTextFieldSubrole || IsSecureEventInputEnabled()
     }
 
-    /// Screen rectangle of a text range in Cocoa coordinates (origin at the bottom left of the main screen).
+    /// Screen rectangle of a text range in Cocoa coordinates (origin at the bottom left of the main screen),
+    /// or nil when the app does not report one.
     func bounds(for range: NSRange) -> NSRect? {
         var cfRange = CFRange(location: range.location, length: range.length)
         guard let parameter = AXValueCreate(.cfRange, &cfRange) else { return nil }
@@ -46,7 +47,7 @@ import Carbon
             var rect = CGRect.zero
             if AXValueGetValue(result as! AXValue, .cgRect, &rect), rect.width > 0 || rect.height > 0 { return Self.cocoa(rect) }
         }
-        return frame
+        return nil
     }
     var frame: NSRect? {
         guard let position = attribute(kAXPositionAttribute), let size = attribute(kAXSizeAttribute),

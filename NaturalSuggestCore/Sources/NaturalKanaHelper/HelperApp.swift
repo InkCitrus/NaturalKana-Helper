@@ -38,6 +38,8 @@ import NaturalSuggestUI
         let app: NSRunningApplication?
         let source: Source
         let snapshot: DraftSnapshot
+        /// The exact selected or copied text, and the spaces and line breaks around the checked part of it.
+        var selected = "", lead = "", trail = ""
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -220,27 +222,42 @@ import NaturalSuggestUI
             field = FocusedField.current()
         }
         guard !Task.isCancelled, NSWorkspace.shared.frontmostApplication?.processIdentifier == app?.processIdentifier else { return }
-        let text: String, source: Source
-        var anchor: NSRect?
+        var found: (text: String, source: Source, anchor: NSRect?)?
+        var fieldHasText = false
         if let field, let value = field.value, let selection = field.selectedRange {
+            fieldHasText = !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             switch FieldDraft.make(value: value, selection: selection) {
             case .success(let draft):
-                text = draft.text; source = .field(field, draft.range); anchor = field.bounds(for: draft.range)
+                found = (draft.text, .field(field, draft.range), anchor(field, draft.range))
+            case .failure(.empty):
+                // Some editors (Typora and other web views) report an empty or partial value or caret;
+                // fall through to the selection and then to a copy before giving up.
+                break
             case .failure(let problem):
-                panel.show(notice: message(problem), near: field.bounds(for: selection)); return
+                panel.show(notice: message(problem), near: anchor(field, selection)); return
             }
-        } else if let field, let selected = field.selectedText, !selected.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            text = selected; source = .selection(field, field.selectedRange); anchor = field.selectedRange.flatMap(field.bounds(for:)) ?? field.frame
-        } else if let copied = await Keystrokes.copySelection(in: app?.processIdentifier), !copied.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            text = copied; source = .copied(field); anchor = field?.frame
-        } else {
-            panel.show(notice: UIText.t("这个 App 不提供输入框里的文字。请先选中要检查的那一句，再按 %@。", shortcut), near: field?.frame); return
         }
+        if found == nil, let field, let selected = field.selectedText, !selected.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            found = (selected, .selection(field, field.selectedRange), anchor(field, field.selectedRange))
+        }
+        if found == nil, let copied = await Keystrokes.copySelection(in: app?.processIdentifier), !copied.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            found = (copied, .copied(field), anchor(field, field?.selectedRange))
+        }
+        guard let found else {
+            panel.show(notice: fieldHasText ? message(.empty) : UIText.t("这个 App 不提供输入框里的文字。请先选中要检查的那一句，再按 %@。", shortcut), near: anchor(field, field?.selectedRange))
+            return
+        }
+        let source = found.source, anchor = found.anchor
+        // A selected paragraph often carries its line break (Typora and other web editors): check the text
+        // inside it, and put the surrounding spaces and line breaks back when replacing.
+        let lead = String(found.text.prefix(while: \.isWhitespace)), trail = String(found.text.reversed().prefix(while: \.isWhitespace).reversed())
+        let text: String
+        if case .field = source { text = found.text } else { text = String(found.text.dropFirst(lead.count).dropLast(trail.count)) }
         guard !Task.isCancelled, NSWorkspace.shared.frontmostApplication?.processIdentifier == app?.processIdentifier else { return }
         guard !text.contains(where: \.isNewline) else { panel.show(notice: message(.multiline), near: anchor); return }
         guard text.count <= 200 else { panel.show(notice: message(.tooLong), near: anchor); return }
         let snapshot = DraftSnapshot(text: text, fieldID: "helper-" + UUID().uuidString, appID: app?.bundleIdentifier ?? "")
-        session = Session(app: app, source: source, snapshot: snapshot)
+        session = Session(app: app, source: source, snapshot: snapshot, selected: found.text, lead: lead, trail: trail)
         panel.show(model: model, original: text, near: anchor, accept: { [weak self] index in
                        self?.runOperation { [weak self] in await self?.accept(index) }
                    },
@@ -250,9 +267,20 @@ import NaturalSuggestUI
         model.update(snapshot, explicit: true)
     }
 
+    /// Where the panel goes for text in `field`: the text's own rectangle when Accessibility reports a plausible one,
+    /// then a small field's frame. Editors such as Typora report the whole editor as the field, so their panel
+    /// follows the mouse pointer, which is usually where the sentence was just selected.
+    private func anchor(_ field: FocusedField?, _ range: NSRange?) -> NSRect {
+        let frame = field?.frame
+        if let field, let range, let rect = field.bounds(for: range), rect.height < 200,
+           frame.map({ $0.insetBy(dx: -8, dy: -8).intersects(rect) }) ?? true { return rect }
+        if let frame, frame.height <= 120 { return frame }
+        return NSRect(origin: NSEvent.mouseLocation, size: .zero)
+    }
+
     private func message(_ problem: FieldDraft.Problem) -> String {
         switch problem {
-        case .empty: UIText.t("光标附近没有可检查的句子。")
+        case .empty: UIText.t("光标附近没有可检查的句子。也可以先选中要检查的那一句，再按 %@。", shortcut)
         case .multiline: UIText.t("一次只能检查一行，请缩小选区。")
         case .tooLong: UIText.t("选中的内容或当前句子超过 200 字。请缩小选区后再按 %@。", shortcut)
         }
@@ -289,9 +317,9 @@ import NaturalSuggestUI
         case .selection(let field, let range):
             guard field?.isFocused != false else { replacementFailed(text); return }
             if let field, let range { _ = field.select(range) }
-            await replaceSelection(original: original, with: text, app: app, field: field)
+            await replaceSelection(original: session.selected, with: session.lead + text + session.trail, app: app, field: field)
         case .copied(let field):
-            await replaceSelection(original: original, with: text, app: app, field: field)
+            await replaceSelection(original: session.selected, with: session.lead + text + session.trail, app: app, field: field)
         }
     }
 
@@ -344,6 +372,8 @@ import NaturalSuggestUI
     private static let offsetKey = "NaturalKanaHelperPanelOffset"
     private var offset = NSSize(width: UserDefaults.standard.double(forKey: "\(offsetKey).x"), height: UserDefaults.standard.double(forKey: "\(offsetKey).y"))
     private var automaticOrigin = NSPoint.zero
+    /// Chosen once per popup, so the panel never jumps from below the sentence to above it as it grows.
+    private var placement: PanelPlacement?
     private var positioning = false
     private var moveObserver: NSObjectProtocol?
 
@@ -423,23 +453,24 @@ import NaturalSuggestUI
 
     private func present(_ view: some View, near anchor: NSRect?) {
         self.anchor = anchor ?? NSRect(origin: NSEvent.mouseLocation, size: .zero)
+        placement = nil
         window.contentView = NSHostingView(rootView: view)
         fit()
         window.makeKeyAndOrderFront(nil)
         watchOutsideClicks()
     }
     /// Keeps the panel just below the sentence (above it near the bottom of the screen) as its content changes.
+    /// The edge next to the sentence stays put: the waiting pill and the card that replaces it share one position.
     func fit() {
         guard let content = window.contentView, let anchor else { return }
         let size = content.fittingSize
         let screen = NSScreen.screens.first { $0.frame.intersects(anchor.insetBy(dx: -1, dy: -1)) }?.visibleFrame ?? NSScreen.main?.visibleFrame ?? .zero
-        let x = min(max(anchor.minX, screen.minX), screen.maxX - size.width)
-        let below = anchor.minY - size.height - 6
-        let y = below >= screen.minY ? below : min(anchor.maxY + 6, screen.maxY - size.height)
-        automaticOrigin = NSPoint(x: x, y: y)
-        // Keep the top edge where the user left it while the content grows or shrinks.
-        let origin = NSPoint(x: min(max(x + offset.width, screen.minX), screen.maxX - size.width),
-                             y: min(max(y + offset.height, screen.minY), screen.maxY - size.height))
+        let placement = self.placement ?? PanelPlacement(anchor: anchor, screen: screen, height: size.height)
+        self.placement = placement
+        automaticOrigin = placement.origin(anchor: anchor, screen: screen, size: size)
+        // Keep the user's drag offset while the content grows or shrinks.
+        let origin = NSPoint(x: min(max(automaticOrigin.x + offset.width, screen.minX), screen.maxX - size.width),
+                             y: min(max(automaticOrigin.y + offset.height, screen.minY), screen.maxY - size.height))
         positioning = true
         window.setFrame(NSRect(origin: origin, size: size), display: true)
         positioning = false
