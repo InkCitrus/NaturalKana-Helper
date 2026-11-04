@@ -16,20 +16,17 @@ public struct SuggestionCard: View {
     public let accept: (Int) -> Void
     public let explain: (Int) -> Void
     public let dismiss: () -> Void
-    public let maximumHeight: CGFloat
     public let width: CGFloat
-    public let layoutChanged: (() -> Void)?
-    @State private var measuredContentHeight: CGFloat?
     @State private var hovered: Int?
 
     public init(status: Diagnostics, suggestions: [Suggestion], language: SuggestionLanguage, original: String, highlightChanges: Bool = true,
-                draftIsNatural: Bool = false, explanations: [String: ExplanationState] = [:], explainedIndex: Int? = nil, dragHandle: AnyView? = nil, maximumHeight: CGFloat = 640, width: CGFloat = 480, layoutChanged: (() -> Void)? = nil,
+                draftIsNatural: Bool = false, explanations: [String: ExplanationState] = [:], explainedIndex: Int? = nil, dragHandle: AnyView? = nil, width: CGFloat = 480,
                 accept: @escaping (Int) -> Void, explain: @escaping (Int) -> Void, dismiss: @escaping () -> Void) {
         self.status = status; self.suggestions = suggestions; self.language = language; self.original = original
         self.highlightChanges = highlightChanges; self.draftIsNatural = draftIsNatural
         self.explanations = explanations; self.explainedIndex = explainedIndex; self.dragHandle = dragHandle
         self.accept = accept; self.explain = explain; self.dismiss = dismiss
-        self.maximumHeight = maximumHeight; self.width = width; self.layoutChanged = layoutChanged
+        self.width = width
     }
 
     private static let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -74,7 +71,6 @@ public struct SuggestionCard: View {
                 closeButton
             }.font(.system(size: 12)).padding(.horizontal, 4).padding(.vertical, 2)
             Divider()
-            ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 2) {
                 ForEach(Array(suggestions.prefix(SuggestionSettings.suggestionCountRange.upperBound).enumerated()), id: \.offset) { index, suggestion in
                     if index == 0 || suggestions[index - 1].register != suggestion.register {
@@ -85,20 +81,6 @@ public struct SuggestionCard: View {
                     row(index, suggestion)
                 }
             }.padding(6).fixedSize(horizontal: false, vertical: true)
-                .background(GeometryReader { proxy in
-                    Color.clear.preference(key: SuggestionContentHeight.self, value: proxy.size.height)
-                })
-            }
-            .frame(height: min(measuredContentHeight ?? CGFloat(suggestions.count * 50 + Set(suggestions.map(\.register)).count * 28 + 12),
-                               max(32, maximumHeight - 76)))
-            .onPreferenceChange(SuggestionContentHeight.self) { height in
-                let height = ceil(height)
-                // An initial off-screen layout can publish the preference's zero default.
-                // Feeding it back into the ScrollView collapses the list permanently.
-                guard height.isFinite, height > 0, measuredContentHeight != height else { return }
-                measuredContentHeight = height
-                layoutChanged?()
-            }
             Divider()
             Text(UIText.t("按数字键采用 · ⌥+数字查看解释 · Esc 关闭"))
                 .font(.caption).foregroundStyle(.secondary)
@@ -171,9 +153,4 @@ private struct KeyCap: View {
             .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(Color.primary.opacity(0.06)))
             .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Color.primary.opacity(0.14)))
     }
-}
-
-private struct SuggestionContentHeight: PreferenceKey {
-    static let defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
 }

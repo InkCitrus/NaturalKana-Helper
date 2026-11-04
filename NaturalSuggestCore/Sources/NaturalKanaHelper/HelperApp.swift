@@ -450,9 +450,9 @@ import NaturalSuggestUI
             }
             return false
         }
-        present(near: anchor) { maximumHeight, width in
-            HelperPanelView(model: model, original: original, dragHandle: dragHandle, maximumHeight: maximumHeight, width: width,
-                            layoutChanged: { [weak self] in DispatchQueue.main.async { self?.fit() } }, accept: accept, explain: explain, dismiss: dismiss)
+        present(near: anchor) { _, width in
+            HelperPanelView(model: model, original: original, dragHandle: dragHandle, width: width,
+                            accept: accept, explain: explain, dismiss: dismiss)
         }
     }
     /// A short message that closes by itself.
@@ -494,11 +494,8 @@ import NaturalSuggestUI
         let screen = NSScreen.screens.first { $0.frame.intersects(anchor.insetBy(dx: -1, dy: -1)) }?.visibleFrame ?? NSScreen.main?.visibleFrame ?? .zero
         let placement = PanelPlacement(anchor: anchor, screen: screen, height: PanelPlacement.reservedHeight)
         self.placement = placement
-        let host = NSHostingView(rootView: content(min(640, placement.availableHeight(anchor: anchor, screen: screen)), min(480, screen.width)))
-        // The panel sizes itself in fit(). SwiftUI's minimum size for wrapping text is measured at its narrowest width,
-        // so letting the hosting view constrain the window stretched the waiting pill far past the sentence.
-        host.sizingOptions = [.intrinsicContentSize]
-        window.contentView = host
+        let maximumHeight = min(640, placement.availableHeight(anchor: anchor, screen: screen))
+        window.contentView = PanelContentView(rootView: content(maximumHeight, min(480, screen.width)), maximumHeight: maximumHeight)
         fit()
         window.makeKeyAndOrderFront(nil)
         watchOutsideClicks()
@@ -523,9 +520,7 @@ private struct HelperPanelView: View {
     @ObservedObject var model: SuggestionModel
     let original: String
     let dragHandle: AnyView
-    let maximumHeight: CGFloat
     let width: CGFloat
-    let layoutChanged: () -> Void
     let accept: (Int) -> Void
     let explain: (Int) -> Void
     let dismiss: () -> Void
@@ -533,7 +528,7 @@ private struct HelperPanelView: View {
         SuggestionCard(status: model.status, suggestions: model.suggestions, language: model.suggestionLanguage, original: original,
                        highlightChanges: model.settings.highlightChanges, draftIsNatural: model.draftIsNatural,
                        explanations: model.explanations, explainedIndex: model.explainedIndex, dragHandle: dragHandle,
-                       maximumHeight: maximumHeight, width: width, layoutChanged: layoutChanged, accept: accept, explain: explain, dismiss: dismiss)
+                       width: width, accept: accept, explain: explain, dismiss: dismiss)
     }
 }
 
