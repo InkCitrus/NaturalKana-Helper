@@ -56,11 +56,21 @@ public enum Dialect: String, Codable, CaseIterable, Sendable {
 public enum Register: String, Codable, CaseIterable, Sendable {
     case casual, polite, kansai
     public var isDialect: Bool { self == .kansai }
+    public var interfaceTitle: String {
+        switch self {
+        case .casual: UIText.t("口语")
+        case .polite: UIText.t("礼貌")
+        case .kansai: Dialect.kansai.title
+        }
+    }
 }
 public struct Suggestion: Codable, Equatable, Hashable, Sendable {
     public var text: String
     public var register: Register
-    public init(text: String, register: Register) { self.text = text; self.register = register }
+    public var segments: [SuggestionSpan]?
+    public init(text: String, register: Register, segments: [SuggestionSpan]? = nil) {
+        self.text = text; self.register = register; self.segments = segments
+    }
 }
 public struct ProviderConfiguration: Codable, Hashable, Sendable {
     public var baseURL: String
@@ -130,6 +140,8 @@ public struct SuggestionSettings: Codable, Hashable, Sendable {
         if !enabled { disabledSuggestionLanguages.append(language.rawValue) }
     }
     public var interfaceLanguage: InterfaceLanguage = .system
+    /// Independent from the interface and the language of the sentence being polished.
+    public var explanationLanguage: InterfaceLanguage = .system
     public var extraKeyboardLayouts: [String] = []
     public var keyboardWordLearning: Bool = true
     public var pinKeyboardTabBar: Bool = false
@@ -225,7 +237,7 @@ public struct SuggestionSettings: Codable, Hashable, Sendable {
         return SHA256.hash(data: (try? encoder.encode(self)) ?? Data()).map { String(format: "%02x", $0) }.joined()
     }
     private enum LegacyCodingKeys: String, CodingKey { case koreanKeyboard }
-    private enum CodingKeys: String, CodingKey { case enabled, consent, language, autoLanguage, disabledSuggestionLanguages, interfaceLanguage, extraKeyboardLayouts, keyboardSwitchOrder, keyboardWordLearning, pinKeyboardTabBar, provider, openAI, qwen, additionalProviders, highlightChanges, qualityPartner, registerPreference, casualForCorrectDrafts, slangLevel, dialect, debounceMilliseconds, minimumLength, maximumSuggestions, qualityMode, dailyCap, blockedApps, acceptKeys }
+    private enum CodingKeys: String, CodingKey { case enabled, consent, language, autoLanguage, disabledSuggestionLanguages, interfaceLanguage, explanationLanguage, extraKeyboardLayouts, keyboardSwitchOrder, keyboardWordLearning, pinKeyboardTabBar, provider, openAI, qwen, additionalProviders, highlightChanges, qualityPartner, registerPreference, casualForCorrectDrafts, slangLevel, dialect, debounceMilliseconds, minimumLength, maximumSuggestions, qualityMode, dailyCap, blockedApps, acceptKeys }
     public init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         enabled = try values.decodeIfPresent(Bool.self, forKey: .enabled) ?? false
@@ -234,6 +246,7 @@ public struct SuggestionSettings: Codable, Hashable, Sendable {
         language = (try? values.decodeIfPresent(SuggestionLanguage.self, forKey: .language)) ?? .japanese
         autoLanguage = try values.decodeIfPresent(Bool.self, forKey: .autoLanguage) ?? false
         interfaceLanguage = (try? values.decodeIfPresent(InterfaceLanguage.self, forKey: .interfaceLanguage)) ?? .system
+        explanationLanguage = (try? values.decodeIfPresent(InterfaceLanguage.self, forKey: .explanationLanguage)) ?? interfaceLanguage
         disabledSuggestionLanguages = try values.decodeIfPresent([String].self, forKey: .disabledSuggestionLanguages) ?? []
         let legacy = try decoder.container(keyedBy: LegacyCodingKeys.self)
         keyboardWordLearning = try values.decodeIfPresent(Bool.self, forKey: .keyboardWordLearning) ?? true

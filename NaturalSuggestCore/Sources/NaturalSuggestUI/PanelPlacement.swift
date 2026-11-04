@@ -14,7 +14,20 @@ public struct PanelPlacement: Equatable, Sendable {
     /// The panel's origin before the user's drag offset. The edge next to the sentence stays fixed as the
     /// content grows, and the left edge is clamped with the card's width so a narrow pill starts where the card will.
     public func origin(anchor: CGRect, screen: CGRect, size: CGSize) -> CGPoint {
-        let x = min(max(anchor.minX, screen.minX), screen.maxX - max(size.width, Self.cardWidth))
+        let x = max(screen.minX, min(anchor.minX, screen.maxX - min(screen.width, max(size.width, Self.cardWidth))))
         return CGPoint(x: x, y: above ? anchor.maxY + Self.gap : anchor.minY - size.height - Self.gap)
+    }
+    /// Scrolling must keep a large card on its chosen side of the original text.
+    public func availableHeight(anchor: CGRect, screen: CGRect) -> CGFloat {
+        max(0, above ? screen.maxY - anchor.maxY - Self.gap : anchor.minY - screen.minY - Self.gap)
+    }
+    public func frame(anchor: CGRect, screen: CGRect, size: CGSize, offset: CGSize = .zero) -> CGRect {
+        let size = CGSize(width: min(size.width, screen.width), height: min(size.height, availableHeight(anchor: anchor, screen: screen)))
+        let automatic = origin(anchor: anchor, screen: screen, size: size)
+        let lower = above ? anchor.maxY + Self.gap : screen.minY
+        let upper = above ? screen.maxY - size.height : anchor.minY - Self.gap - size.height
+        let x = max(screen.minX, min(automatic.x + offset.width, screen.maxX - size.width))
+        let y = max(lower, min(automatic.y + offset.height, max(lower, upper)))
+        return CGRect(origin: CGPoint(x: x, y: y), size: size)
     }
 }

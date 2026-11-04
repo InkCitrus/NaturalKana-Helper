@@ -155,7 +155,7 @@ public enum ExplanationState: Equatable, Sendable {
         case .failed?, nil: break
         }
         let key = [TextNormalization.nfkc(draft), suggestion.text, suggestion.register.rawValue, assessment?.rawValue ?? "", settings.language.rawValue,
-                   settings.interfaceLanguage.resolved.rawValue, prompt.version].joined(separator: "\u{1F}")
+                   settings.explanationLanguage.resolved.rawValue, prompt.version].joined(separator: "\u{1F}")
         if let cached = explanationCache.get(key) { setExplanation(.ready(cached), for: suggestion.text); return }
         guard budget.reserve(1, limit: settings.dailyCap) else { setExplanation(.failed(.quota), for: suggestion.text); return }
         setExplanation(.loading, for: suggestion.text)

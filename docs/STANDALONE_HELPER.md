@@ -64,6 +64,8 @@ The helper already checks its own accessibility trust when starting and checking
 
 ## Behavior
 
+Settings → General offers separate interface and AI explanation language choices (Chinese, English, Japanese, or system language). Migration preserves the former explanation language. Rewrites stay in the original sentence language. The suggestion card scrolls within its chosen side of the sentence; screen clamping and saved drag offsets cannot push it over the original text.
+
 - Control + Option + J checks an explicit selection, or the sentence around the caret if no text is selected. At the field's end it checks the last sentence. Some editors, such as Typora and other web views, report an empty or partial field value; when that value yields no sentence, the helper tries the selected text and then a copy of the selection, so selecting the sentence first works there. Selection offsets are trusted only when the text they cover matches the field's reported selected text (or a copy of the selection); otherwise the selection itself is checked and replaced, the selection is never moved (the panel is still placed by the reported selection rectangle when it is plausible), and a field known to hold more than the draft is never selected as a whole. Spaces and line breaks around a selection are left out of the check and restored on replacement. The panel is anchored to the text's own rectangle when Accessibility reports a plausible one, then to a small field's frame, and otherwise to the mouse pointer, because such editors report the whole editor as the field.
 - Control + Option + Shift + J selects the field's full text and checks it.
 - A checked sentence or selection must occupy one line and contain at most 200 characters.
@@ -72,7 +74,7 @@ The helper already checks its own accessibility trust when starting and checking
 - The panel picks its side once per popup, reserving room for a typical card: below the sentence, or above it near the bottom of the screen. The waiting pill and the card share the edge next to the sentence and the left edge, so the panel does not jump when suggestions arrive. Only a move the helper did not make itself counts as a user drag and is remembered; the helper's own repositioning, including pixel rounding, never changes the saved offset.
 - Punctuation is not checked. A candidate never ends with a final mark (。！？.!?…) the draft lacks, punctuation differences are never highlighted, and candidates that differ only in punctuation are dropped; when a rewrite contained only such candidates, the draft counts as needing no change.
 - Suggested replacements use the exact original UTF-16 range and verify that its text has not changed.
-- English, French, Russian, and Korean changes highlight complete words; Japanese and Chinese retain grapheme-level changes. Script boundaries, accents, contractions, and composed characters are preserved.
+- AI returns semantic change segments in the same response as each rewrite. The app verifies exact reconstruction, normalization and composed-character boundaries before coloring. Missing or malformed annotations use plain text; no local character diff or extra model request supplies the colors. Punctuation and whitespace stay uncolored.
 - The helper exposes all six bundled language packs: Japanese, English, Chinese, Korean, French, and Russian.
 
 Automatic segmentation uses macOS NaturalLanguage. Ambiguous abbreviations such as Russian `г.` can require an explicit selection. Language gates are conservative; some short French phrases without the pack's expected signals can be rejected. Language validation does not prove meaning equivalence or grammatical quality.
@@ -89,7 +91,7 @@ On the Command Line Tools environment used for this adaptation:
 env DEVELOPER_DIR=/Library/Developer/CommandLineTools \
   CLANG_MODULE_CACHE_PATH="$PWD/.build-local/modules26" \
   SWIFTPM_MODULECACHE_OVERRIDE="$PWD/.build-local/modules26" \
-  swift test --disable-sandbox --build-system swiftbuild \
+  swift test --skip SuggestionCardLayoutTests --disable-sandbox --build-system swiftbuild \
   --sdk /Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk \
   --package-path NaturalSuggestCore \
   --scratch-path .build-local/standalone-build \
@@ -100,4 +102,6 @@ env DEVELOPER_DIR=/Library/Developer/CommandLineTools \
   -c release --arch arm64
 ```
 
-Version 1.7.8 was verified with 240 tests in 49 suites. For version 1.4, independent local property harnesses additionally exercised 29,216 cases. Live checks used only the app's built-in sample sentences and its configured provider; no API key is stored in this repository.
+Version 1.8 was verified with 255 tests in 52 suites. For version 1.4, independent local property harnesses additionally exercised 29,216 cases. Live checks used only the app's built-in sample sentences and its configured provider; no API key is stored in this repository.
+
+The AppKit hosting-size regression runs separately from main-actor debounce/cancellation tests: use `--skip SuggestionCardLayoutTests` for the core suite, then `--filter SuggestionCardLayoutTests` for the layout suite with the same build arguments. CI runs both groups.

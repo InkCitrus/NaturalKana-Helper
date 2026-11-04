@@ -27,4 +27,20 @@ struct PanelPlacementTests {
         #expect(x == placement.origin(anchor: nearRightEdge, screen: screen, size: card).x)
         #expect(x == screen.maxX - PanelPlacement.cardWidth)
     }
+    @Test func growingCardsAndStoredDragOffsetsNeverCoverTheOriginal() {
+        for screen in [screen, CGRect(x: -1200, y: -400, width: 1200, height: 800), CGRect(x: 0, y: 0, width: 320, height: 480)] {
+            for fraction in [0.08, 0.45, 0.9] {
+                let anchor = CGRect(x: screen.midX, y: screen.minY + screen.height * fraction, width: 120, height: 22)
+                let placement = PanelPlacement(anchor: anchor, screen: screen, height: 32)
+                for offset in [CGSize.zero, CGSize(width: -9999, height: -9999), CGSize(width: 9999, height: 9999)] {
+                    for height in [32.0, 340.0, 1600.0] {
+                        let frame = placement.frame(anchor: anchor, screen: screen, size: CGSize(width: 480, height: height), offset: offset)
+                        #expect(screen.contains(frame))
+                        #expect(!frame.intersects(anchor))
+                        #expect(frame.height <= placement.availableHeight(anchor: anchor, screen: screen))
+                    }
+                }
+            }
+        }
+    }
 }

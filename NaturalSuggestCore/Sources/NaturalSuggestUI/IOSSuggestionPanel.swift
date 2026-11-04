@@ -22,7 +22,7 @@ public struct IOSSuggestionPanel: View {
     public var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
-                Text(language.registerTitle(suggestions.indices.contains(selection) ? suggestions[selection].register : .casual))
+                Text((suggestions.indices.contains(selection) ? suggestions[selection].register : .casual).interfaceTitle)
                     .font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
                 Spacer()
                 Button { selection = max(0, selection - 1) } label: { Image(systemName: "chevron.left") }
@@ -30,13 +30,13 @@ public struct IOSSuggestionPanel: View {
                 Text("\(selection + 1) / \(suggestions.count)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 Button { selection = min(suggestions.count - 1, selection + 1) } label: { Image(systemName: "chevron.right") }
                     .disabled(selection >= suggestions.count - 1).accessibilityLabel(UIText.t("下一条"))
-                Button(action: dismiss) { Image(systemName: "xmark") }.accessibilityLabel(language.closeTitle)
+                Button(action: dismiss) { Image(systemName: "xmark") }.accessibilityLabel(UIText.t("关闭"))
             }
             .font(.system(size: 13, weight: .medium)).buttonStyle(.plain)
             .padding(.horizontal, 14).frame(height: 34)
             ScrollView(.vertical) {
                 if suggestions.indices.contains(selection) {
-                    HighlightedSuggestion.text(suggestions[selection].text, original: original, enabled: highlightChanges).font(.system(size: 17))
+                    HighlightedSuggestion.text(suggestions[selection].text, original: original, enabled: highlightChanges, segments: suggestions[selection].segments).font(.system(size: 17))
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, minHeight: 52, alignment: .topLeading)

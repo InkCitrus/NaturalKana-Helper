@@ -130,6 +130,11 @@ public struct NaturalSettingsView: View {
                 Picker(UIText.t("界面语言"), selection: $model.settings.interfaceLanguage) {
                     ForEach(InterfaceLanguage.allCases, id: \.self) { language in Text(language.title).tag(language) }
                 }
+                Picker(UIText.t("AI解释语言"), selection: $model.settings.explanationLanguage) {
+                    ForEach(InterfaceLanguage.allCases, id: \.self) { language in Text(language.title).tag(language) }
+                }
+                Text(UIText.t("仅控制修改原因的解释语言；润色句子保持原文语言。"))
+                    .font(.caption).foregroundStyle(.secondary)
             }
             Section {
                 Toggle(UIText.t("允许发送当前句子"), isOn: $model.settings.consent)
@@ -261,7 +266,7 @@ public struct NaturalSettingsView: View {
                 if !model.settingsMessage.isEmpty { Text(model.settingsMessage).font(.caption).foregroundStyle(.secondary) }
                 Text(model.statusText).font(.caption).foregroundStyle(.secondary)
                 if !model.timingText.isEmpty { Text(model.timingText).font(.caption).foregroundStyle(.secondary) }
-                ForEach(Array(model.suggestions.enumerated()), id: \.offset) { _, item in HighlightedSuggestion.text(item.text, original: model.suggestionDraft, enabled: model.settings.highlightChanges).textSelection(.enabled) }
+                ForEach(Array(model.suggestions.enumerated()), id: \.offset) { _, item in HighlightedSuggestion.text(item.text, original: model.suggestionDraft, enabled: model.settings.highlightChanges, segments: item.segments).textSelection(.enabled) }
             } footer: {
                 Text(UIText.t("密钥保存在设备钥匙串。测试连接会发送一条固定例句。"))
             }
@@ -311,6 +316,11 @@ public struct NaturalSettingsView: View {
                 Picker(UIText.t("界面语言"), selection: $model.settings.interfaceLanguage) {
                     ForEach(InterfaceLanguage.allCases, id: \.self) { language in Text(language.title).tag(language) }
                 }
+                Picker(UIText.t("AI解释语言"), selection: $model.settings.explanationLanguage) {
+                    ForEach(InterfaceLanguage.allCases, id: \.self) { language in Text(language.title).tag(language) }
+                }
+                Text(UIText.t("仅控制修改原因的解释语言；润色句子保持原文语言。"))
+                    .font(.caption).foregroundStyle(.secondary)
             }
             Section {
                 Toggle(UIText.t("允许发送当前句子"), isOn: $model.settings.consent)
@@ -346,7 +356,7 @@ public struct NaturalSettingsView: View {
                 }
                 if model.status != .idle { Text(model.statusText).font(.caption).foregroundStyle(.secondary) }
                 if !model.timingText.isEmpty { Text(model.timingText).font(.caption).foregroundStyle(.secondary) }
-                ForEach(Array(model.suggestions.enumerated()), id: \.offset) { _, item in HighlightedSuggestion.text(item.text, original: model.suggestionDraft, enabled: model.settings.highlightChanges).textSelection(.enabled) }
+                ForEach(Array(model.suggestions.enumerated()), id: \.offset) { _, item in HighlightedSuggestion.text(item.text, original: model.suggestionDraft, enabled: model.settings.highlightChanges, segments: item.segments).textSelection(.enabled) }
             } footer: {
                 footnote(UIText.t("密钥保存在设备钥匙串。测试连接会发送一条固定例句。"))
             }

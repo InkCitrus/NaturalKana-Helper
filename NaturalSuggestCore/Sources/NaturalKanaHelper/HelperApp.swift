@@ -450,7 +450,10 @@ import NaturalSuggestUI
             }
             return false
         }
-        present(HelperPanelView(model: model, original: original, dragHandle: dragHandle, accept: accept, explain: explain, dismiss: dismiss), near: anchor)
+        present(near: anchor) { maximumHeight, width in
+            HelperPanelView(model: model, original: original, dragHandle: dragHandle, maximumHeight: maximumHeight, width: width,
+                            layoutChanged: { [weak self] in DispatchQueue.main.async { self?.fit() } }, accept: accept, explain: explain, dismiss: dismiss)
+        }
     }
     /// A short message that closes by itself.
     func show(notice: String, near anchor: NSRect?) {
@@ -458,7 +461,7 @@ import NaturalSuggestUI
         window.onCancel = { [weak self] in self?.close() }
         outsideClick = { [weak self] in self?.close() }
         window.onKey = { [weak self] _ in self?.close(); return true }
-        present(NoticeView(text: notice), near: anchor)
+        present(near: anchor) { _, width in NoticeView(text: notice, width: min(360, width)) }
         hideTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(6))
             if !Task.isCancelled { self?.close() }
@@ -485,10 +488,13 @@ import NaturalSuggestUI
         }
     }
 
-    private func present(_ view: some View, near anchor: NSRect?) {
-        self.anchor = anchor ?? NSRect(origin: NSEvent.mouseLocation, size: .zero)
-        placement = nil
-        let host = NSHostingView(rootView: view)
+    private func present<Content: View>(near anchor: NSRect?, @ViewBuilder content: (CGFloat, CGFloat) -> Content) {
+        let anchor = anchor ?? NSRect(origin: NSEvent.mouseLocation, size: .zero)
+        self.anchor = anchor
+        let screen = NSScreen.screens.first { $0.frame.intersects(anchor.insetBy(dx: -1, dy: -1)) }?.visibleFrame ?? NSScreen.main?.visibleFrame ?? .zero
+        let placement = PanelPlacement(anchor: anchor, screen: screen, height: PanelPlacement.reservedHeight)
+        self.placement = placement
+        let host = NSHostingView(rootView: content(min(640, placement.availableHeight(anchor: anchor, screen: screen)), min(480, screen.width)))
         // The panel sizes itself in fit(). SwiftUI's minimum size for wrapping text is measured at its narrowest width,
         // so letting the hosting view constrain the window stretched the waiting pill far past the sentence.
         host.sizingOptions = [.intrinsicContentSize]
@@ -506,11 +512,10 @@ import NaturalSuggestUI
         let placement = self.placement ?? PanelPlacement(anchor: anchor, screen: screen, height: size.height)
         self.placement = placement
         automaticOrigin = placement.origin(anchor: anchor, screen: screen, size: size)
-        // Keep the user's drag offset while the content grows or shrinks.
-        let origin = NSPoint(x: min(max(automaticOrigin.x + offset.width, screen.minX), screen.maxX - size.width),
-                             y: min(max(automaticOrigin.y + offset.height, screen.minY), screen.maxY - size.height))
-        placedOrigin = origin
-        window.setFrame(NSRect(origin: origin, size: size), display: true)
+        // Old drag offsets and a growing explanation must never push the card over the original sentence.
+        let frame = placement.frame(anchor: anchor, screen: screen, size: size, offset: offset)
+        placedOrigin = frame.origin
+        window.setFrame(frame, display: true)
     }
 }
 
@@ -518,6 +523,9 @@ private struct HelperPanelView: View {
     @ObservedObject var model: SuggestionModel
     let original: String
     let dragHandle: AnyView
+    let maximumHeight: CGFloat
+    let width: CGFloat
+    let layoutChanged: () -> Void
     let accept: (Int) -> Void
     let explain: (Int) -> Void
     let dismiss: () -> Void
@@ -525,15 +533,16 @@ private struct HelperPanelView: View {
         SuggestionCard(status: model.status, suggestions: model.suggestions, language: model.suggestionLanguage, original: original,
                        highlightChanges: model.settings.highlightChanges, draftIsNatural: model.draftIsNatural,
                        explanations: model.explanations, explainedIndex: model.explainedIndex, dragHandle: dragHandle,
-                       accept: accept, explain: explain, dismiss: dismiss)
+                       maximumHeight: maximumHeight, width: width, layoutChanged: layoutChanged, accept: accept, explain: explain, dismiss: dismiss)
     }
 }
 
 private struct NoticeView: View {
     let text: String
+    let width: CGFloat
     var body: some View {
         Text(text).font(.callout).fixedSize(horizontal: false, vertical: true)
-            .padding(12).frame(width: 360, alignment: .leading)
+            .padding(12).frame(width: width, alignment: .leading)
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
     }
 }

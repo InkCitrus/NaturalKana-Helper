@@ -60,14 +60,18 @@ struct LanguageTests {
 
 private actor EnglishTestProvider: SuggestionProvider {
     let delay: Int
+    let holdFirst: Bool
+    private var firstResponse: CheckedContinuation<Void, Never>?
     var calls = 0
-    init(delay: Int = 0) { self.delay = delay }
+    init(delay: Int = 0, holdFirst: Bool = false) { self.delay = delay; self.holdFirst = holdFirst }
     func suggest(_ prompt: Prompt, quality: Bool) async throws -> ProviderResult {
         calls += 1
+        if holdFirst && calls == 1 { await withCheckedContinuation { firstResponse = $0 } }
         if delay > 0 { try? await Task.sleep(for: .milliseconds(delay)) }
         return ProviderResult(json: Data(#"{"assessment":"rewrite","suggestions":[{"text":"Yesterday I went to school.","register":"casual"}]}"#.utf8))
     }
     func count() -> Int { calls }
+    func releaseFirst() { firstResponse?.resume(); firstResponse = nil }
 }
 
 @MainActor struct LanguageEngineTests {
@@ -87,12 +91,13 @@ private actor EnglishTestProvider: SuggestionProvider {
         return value
     }
     @Test func languageChangeRejectsOldResponsesAndDoesNotShareCache() async throws {
-        let engine = try engine(); let provider = EnglishTestProvider(delay: 100)
+        let engine = try engine(); let provider = EnglishTestProvider(holdFirst: true)
         let snapshot = DraftSnapshot(text: "Yesterday I go to school.", fieldID: "editor")
         engine.update(snapshot, settings: english, provider: provider, explicit: true)
         try await waitUntil { await provider.count() == 1 }
         var japanese = english; japanese.language = .japanese
         engine.update(snapshot, settings: japanese, provider: provider, explicit: true)
+        await provider.releaseFirst()
         try await Task.sleep(for: .milliseconds(150))
         #expect(engine.suggestions.isEmpty && engine.status == .filtered(.language))
         engine.update(snapshot, settings: english, provider: provider, explicit: true)

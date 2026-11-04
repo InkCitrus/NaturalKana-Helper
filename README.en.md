@@ -4,7 +4,7 @@
 
 An independently maintained macOS AI polishing helper derived from [NaturalKana](https://github.com/cyber917/NaturalKana). Use your existing input method, write a sentence, and press a shortcut to view and apply suggestions.
 
-Current version: **1.7.8 (build 16)**, verified on Apple Silicon. Independently maintained in the private [InkCitrus/NaturalKana-Helper](https://github.com/InkCitrus/NaturalKana-Helper) repository.
+Current version: **1.8 (build 17)**, verified on Apple Silicon. Independently maintained in the private [InkCitrus/NaturalKana-Helper](https://github.com/InkCitrus/NaturalKana-Helper) repository.
 
 ## Features
 
@@ -12,9 +12,9 @@ Current version: **1.7.8 (build 16)**, verified on Apple Silicon. Independently 
 - Apply a suggestion only to its recorded range after checking that the original text still matches.
 - Japanese, English, Chinese, Korean, French, and Russian, with separate online language switches.
 - Correct sentences are marked as such and still get more polite or formal versions, such as Japanese 丁寧語 or written-style English. Casual versions of polite sentences are off by default; turn on **Casual versions of correct sentences** in settings.
-- On-demand explanations: click **?** next to a suggestion or press Option + its number to get a short reason, in the interface language. Nothing is requested unless you ask, so ordinary checks use no extra tokens.
+- On-demand explanations: click **?** next to a suggestion or press Option + its number to get a short reason, in the independently selected explanation language. Nothing is requested unless you ask, so ordinary checks use no extra tokens.
 - Punctuation is not checked: suggestions never add a final period or question mark the draft lacks, and punctuation changes are not highlighted.
-- Whole-word change highlighting for English, French, Russian, and Korean; grapheme-level highlighting for Japanese and Chinese.
+- AI-supplied change fragments arrive with each rewrite. Validated fragments highlight whole changed expressions; missing or malformed annotations use plain text without an extra request.
 - A standalone settings window, configurable shortcuts, and macOS Keychain storage.
 
 The six built-in sample sentences were checked with DeepSeek. Other provider integrations are inherited from upstream. This derivative maintains the standalone macOS helper; upstream keyboard, input-method, and Windows sources remain available as reference.
@@ -72,7 +72,7 @@ Each checked sentence or selection must be one line and at most 200 characters. 
 
 `main` is this derivative's only maintenance branch and holds its full history. `origin` points to the private derivative repository and `upstream` tracks NaturalKana. Generic fixes and standalone adaptation are kept in separate commits. See [maintenance notes](docs/MAINTENANCE.md).
 
-Version 1.7.8 passed **240 tests in 49 suites**; version 1.4 also passed **29,216 cases** in independent local property harnesses. These checks do not guarantee correct rewriting of arbitrary input.
+Version 1.8 passed **255 tests in 52 suites**; version 1.4 also passed **29,216 cases** in independent local property harnesses. These checks do not guarantee correct rewriting of arbitrary input.
 
 ## Provenance, privacy, and licenses
 
@@ -81,3 +81,5 @@ The adaptation baseline is NaturalKana commit `9edd364d502d8344d581d7602efc8ec98
 Online checks send the current sentence, expression preferences, and matching vocabulary directly to the configured provider. User API keys stay in macOS Keychain and are not included in source or tests.
 
 [LICENSE](LICENSE), [third-party notices](THIRD_PARTY_NOTICES.md), and [licenses/](licenses/) are retained. NaturalKana derives from azooKey and azooKey-Desktop; their code, dictionaries, models, and data retain their respective licenses.
+
+Settings → General separates the interface language from the AI explanation language. Rewrites stay in the original language. The suggestion list scrolls within the available screen space to keep the original sentence visible.

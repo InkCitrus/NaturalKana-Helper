@@ -7,7 +7,9 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
-      - run: swift test --package-path NaturalSuggestCore
+      # AppKit layout occupies the main actor; isolate it from debounce/cancellation timing tests.
+      - run: swift test --package-path NaturalSuggestCore --skip SuggestionCardLayoutTests
+      - run: swift test --package-path NaturalSuggestCore --filter SuggestionCardLayoutTests
       - run: python3 tools/check_public_source.py
       - name: Chat dictionary import and reproducibility
         run: |

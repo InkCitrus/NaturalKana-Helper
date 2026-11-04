@@ -30,7 +30,7 @@ public struct ResponseValidator: Sendable {
         try inspect(data, draft: draft, settings: settings).suggestions
     }
     public func inspect(_ data: Data, draft: String, settings: SuggestionSettings) throws -> Report {
-        guard data.count <= 32_768,
+        guard data.count <= 65_536,
               let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               Set(object.keys).isSubset(of: ["suggestions", "assessment"]),
               let rows = object["suggestions"] as? [[String: Any]], rows.count <= SuggestionSettings.suggestionCountRange.upperBound else { throw SuggestionError.invalidResponse }
@@ -45,7 +45,7 @@ public struct ResponseValidator: Sendable {
         var seen = Set<String>()
         var punctuationOnly = 0, echoes = 0
         let suggestions = rows.compactMap { row -> Suggestion? in
-            guard Set(row.keys) == ["text", "register"], let raw = row["text"] as? String,
+            guard Set(row.keys).isSubset(of: ["text", "register", "segments"]), let raw = row["text"] as? String,
                   let registerName = row["register"] as? String, let register = Register(rawValue: registerName) else { return nil }
             let text = Self.keepingDraftEnding(TextNormalization.nfkc(raw), draft: original)
             guard Self.ignoringPunctuation(text) != Self.ignoringPunctuation(original) else {
@@ -67,7 +67,9 @@ public struct ResponseValidator: Sendable {
             guard emoji.allSatisfy({ original.unicodeScalars.contains($0) }), seen.insert(text).inserted else { return nil }
             // NFKC turns Chinese full-width punctuation (，：；) into ASCII; checks use it, display keeps the model's punctuation.
             let display = settings.language.pack.keepPunctuation == true ? Self.keepingDraftEnding(raw.precomposedStringWithCanonicalMapping, draft: draft) : text
-            return Suggestion(text: display, register: register)
+            let segments = settings.highlightChanges ? AIHighlights.validate(row["segments"], raw: raw, candidate: display,
+                                                                             preservePunctuation: settings.language.pack.keepPunctuation == true) : nil
+            return Suggestion(text: display, register: register, segments: segments)
         }.prefix(settings.suggestionLimit).map { $0 }
         // Keep model ranking within each register and use the same order for display, cache and acceptance.
         let grouped = Register.allCases.flatMap { register in suggestions.filter { $0.register == register } }

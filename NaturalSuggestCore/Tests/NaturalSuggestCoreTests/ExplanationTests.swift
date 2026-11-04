@@ -32,8 +32,8 @@ private actor CapturingTransport: HTTPTransport {
 }
 
 struct ExplanationPromptTests {
-    @Test func explanationPromptCarriesBothSentencesAsDataInTheInterfaceLanguage() throws {
-        var settings = SuggestionSettings(); settings.interfaceLanguage = .english
+    @Test func explanationPromptUsesItsIndependentLanguage() throws {
+        var settings = SuggestionSettings(); settings.interfaceLanguage = .japanese; settings.explanationLanguage = .english
         let prompt = try PromptBuilder().explanation(draft: "今何にしていますか", suggestion: Suggestion(text: "今何してる？", register: .casual), settings: settings)
         #expect(prompt.reply == .explanation)
         #expect(prompt.system.contains("short entry in English"))
@@ -45,7 +45,7 @@ struct ExplanationPromptTests {
         #expect(payload["register"] == "casual")
         #expect(payload["explanation_language"] == "English")
         #expect(payload["draft_assessment"] == nil)
-        settings.interfaceLanguage = .chinese
+        settings.explanationLanguage = .chinese
         let chinese = try PromptBuilder().explanation(draft: "a b", suggestion: .init(text: "c d", register: .polite), assessment: .natural, settings: settings)
         #expect(chinese.system.contains("short entry in Simplified Chinese"))
         // The example answers are in the reader's language, and the model learns whether the draft was already correct.
@@ -55,7 +55,7 @@ struct ExplanationPromptTests {
     }
     @Test func explanationExamplesAreValidAnswers() throws {
         for language in [InterfaceLanguage.chinese, .english, .japanese] {
-            var settings = SuggestionSettings(); settings.interfaceLanguage = language
+            var settings = SuggestionSettings(); settings.explanationLanguage = language
             let system = try PromptBuilder().explanation(draft: "a b", suggestion: .init(text: "c d", register: .casual), settings: settings).system
             let answers = system.split(separator: "\n").filter { $0.hasPrefix("Result: ") }.map { String($0.dropFirst(8)) }
             #expect(answers.count == 2)

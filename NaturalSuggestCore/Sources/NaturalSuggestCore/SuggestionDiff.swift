@@ -1,8 +1,9 @@
 import Foundation
 
-public struct SuggestionSpan: Equatable, Sendable {
+public struct SuggestionSpan: Codable, Equatable, Hashable, Sendable {
     public let text: String
     public let changed: Bool
+    public init(text: String, changed: Bool) { self.text = text; self.changed = changed }
 }
 /// Compare spaced-script words and other graphemes locally. No draft storage or additional model request.
 public enum SuggestionDiff {

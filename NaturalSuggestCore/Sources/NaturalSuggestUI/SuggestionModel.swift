@@ -6,8 +6,8 @@ import NaturalSuggestCore
     @Published public var settings: SuggestionSettings {
         didSet {
             UIText.language = settings.interfaceLanguage
-            if settings.disabledSuggestionLanguages != oldValue.disabledSuggestionLanguages { engine?.cancel(clearCache: true) }
-            if settings.interfaceLanguage != oldValue.interfaceLanguage || settings.extraKeyboardLayouts != oldValue.extraKeyboardLayouts
+            if settings.disabledSuggestionLanguages != oldValue.disabledSuggestionLanguages || settings.explanationLanguage != oldValue.explanationLanguage { engine?.cancel(clearCache: true) }
+            if settings.interfaceLanguage != oldValue.interfaceLanguage || settings.explanationLanguage != oldValue.explanationLanguage || settings.extraKeyboardLayouts != oldValue.extraKeyboardLayouts
                 || settings.keyboardSwitchOrder != oldValue.keyboardSwitchOrder || settings.keyboardWordLearning != oldValue.keyboardWordLearning
                 || settings.pinKeyboardTabBar != oldValue.pinKeyboardTabBar
                 || settings.disabledSuggestionLanguages != oldValue.disabledSuggestionLanguages {
@@ -141,6 +141,7 @@ import NaturalSuggestCore
         guard let defaults else { return }
         var stored = defaults.data(forKey: "nk.settings").flatMap { try? JSONDecoder().decode(SuggestionSettings.self, from: $0) } ?? SuggestionSettings()
         stored.interfaceLanguage = settings.interfaceLanguage
+        stored.explanationLanguage = settings.explanationLanguage
         stored.extraKeyboardLayouts = settings.extraKeyboardLayouts
         stored.keyboardSwitchOrder = settings.keyboardSwitchOrder
         stored.keyboardWordLearning = settings.keyboardWordLearning
@@ -279,21 +280,21 @@ public struct SuggestionStrip: View {
                     Button(action: dismiss) {
                         Image(systemName: "xmark").font(.system(size: 11, weight: .medium))
                             .foregroundStyle(.secondary).frame(width: 26, height: 24).contentShape(Rectangle())
-                    }.buttonStyle(.plain).help(language.closeTitle + " (Esc)").accessibilityLabel(language.closeTitle)
+                    }.buttonStyle(.plain).help(UIText.t("关闭") + " (Esc)").accessibilityLabel(UIText.t("关闭"))
                 }.padding(.horizontal, 4).padding(.top, 2)
               }
               ScrollView(.vertical) {
               VStack(alignment: .leading, spacing: 5) {
                 ForEach(Array(suggestions.prefix(SuggestionSettings.suggestionCountRange.upperBound).enumerated()), id: \.offset) { index, suggestion in
                     if index == 0 || suggestions[index - 1].register != suggestion.register {
-                        Text(language.registerTitle(suggestion.register))
+                        Text(suggestion.register.interfaceTitle)
                             .font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
                             .padding(.horizontal, 12).padding(.top, 6)
                     }
                     Button { accept(index) } label: {
                         HStack(alignment: .top, spacing: 8) {
                             Text("\(index + 1)").monospacedDigit().foregroundStyle(.secondary).frame(width: 22)
-                            HighlightedSuggestion.text(suggestion.text, original: original, enabled: highlightChanges)
+                            HighlightedSuggestion.text(suggestion.text, original: original, enabled: highlightChanges, segments: suggestion.segments)
                                 .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }.font(.system(size: 15)).padding(8).contentShape(Rectangle())
@@ -307,9 +308,9 @@ public struct SuggestionStrip: View {
 }
 
 public enum HighlightedSuggestion {
-    public static func text(_ candidate: String, original: String, enabled: Bool = true) -> Text {
-        guard enabled else { return Text(candidate).foregroundColor(.primary) }
-        return SuggestionDiff.spans(original: original, candidate: candidate).reduce(Text("")) { text, span in
+    public static func text(_ candidate: String, original: String, enabled: Bool = true, segments: [SuggestionSpan]? = nil) -> Text {
+        guard enabled, let segments, segments.map(\.text).joined().utf8.elementsEqual(candidate.utf8) else { return Text(candidate).foregroundColor(.primary) }
+        return segments.reduce(Text("")) { text, span in
             text + Text(span.text).foregroundColor(span.changed ? .accentColor : .primary)
         }
     }

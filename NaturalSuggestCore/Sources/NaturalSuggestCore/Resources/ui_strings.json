@@ -1853,5 +1853,13 @@
  "已识别为%@，这种语言的建议已关闭；可在设置的“语言”中开启。": {
   "en": "Detected as %@; suggestions for this language are off. Turn them on under Languages in Settings.",
   "ja": "%@と判定しましたが、この言語の提案はオフです。設定の「言語」でオンにできます。"
- }
+ },
+  "AI解释语言": {
+    "en": "AI explanation language",
+    "ja": "AIの解説言語"
+  },
+  "仅控制修改原因的解释语言；润色句子保持原文语言。": {
+    "en": "Controls explanations only. Rewrites stay in the original language.",
+    "ja": "変更理由の解説言語を設定します。推敲文は原文の言語を保ちます。"
+  }
 }
