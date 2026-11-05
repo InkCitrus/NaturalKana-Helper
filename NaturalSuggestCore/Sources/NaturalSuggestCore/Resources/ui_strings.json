@@ -1,4 +1,8 @@
 {
+ "请先选中要检查的那一句，再按 %@。": {
+  "en": "Select the sentence to check, then press %@.",
+  "ja": "確認したい文を選択してから、%@ を押してください。"
+ },
  "一次只能检查一行，请缩小选区。": {
   "en": "Check one line at a time. Select a smaller range.",
   "ja": "一度にチェックできるのは1行までです。選択範囲を狭めてください。"

@@ -30,6 +30,7 @@ import NaturalSuggestUI
 
     /// Where the checked sentence came from, which decides how a suggestion is put back.
     private enum Source {
+        case native(FocusedField, NativeTextSelection?, NativeTextSelection?) // native clipboard and opaque DOM markers only
         case field(FocusedField, NSRange)   // read and replaced through Accessibility
         case selection(FocusedField?, NSRange?)        // selected text only; replaced by typing over the selection
         case copied(FocusedField?)           // copied with ⌘C; replaced by pasting over the selection
@@ -211,9 +212,10 @@ import NaturalSuggestUI
         if field?.isSecure == true || IsSecureEventInputEnabled() {
             panel.show(notice: UIText.t("这是密码输入框，不会检查。"), near: nil); return
         }
+        let usesNativeSelection = app?.bundleIdentifier == "abnerworks.Typora"
         if selectAll {
             guard let app else { return }
-            if let field, let value = field.value, !value.isEmpty,
+            if !usesNativeSelection, let field, let value = field.value, !value.isEmpty,
                field.select(NSRange(location: 0, length: value.utf16.count)), field.selectedText == value {
                 // Accessibility can select exactly this input field.
             } else {
@@ -233,10 +235,34 @@ import NaturalSuggestUI
             if copy == nil { copy = .some(await Keystrokes.copySelection(in: app?.processIdentifier)) }
             return copy ?? nil
         }
-        if let field, let value = field.value, let selection = field.selectedRange {
+        if usesNativeSelection, let app, let field {
+            // Even AXSelectedText is wrong in Typora after math or tables: only the app's
+            // native copy is authoritative. Save opaque markers to survive panel focus.
+            var marker = NativeTextSelection.current(in: field)
+            let initial = marker
+            let hadSelection = marker?.text.map { !$0.isEmpty } ?? (field.selectedRange.map { $0.length > 0 } ?? false)
+            var copied: String?
+            if hadSelection || selectAll {
+                copied = await Keystrokes.copySelection(in: app.processIdentifier)
+            } else {
+                guard let sentence = marker?.sentence(), let expected = sentence.text, sentence.select() else {
+                    panel.show(notice: UIText.t("请先选中要检查的那一句，再按 %@。", shortcut), near: nil); return
+                }
+                copied = await Keystrokes.copySelection(in: app.processIdentifier)
+                guard copied == expected else {
+                    if field.isFocused { _ = initial?.select() }
+                    panel.show(notice: UIText.t("请先选中要检查的那一句，再按 %@。", shortcut), near: sentence.bounds); return
+                }
+                marker = sentence
+            }
+            if let copied, !copied.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                found = (copied, .native(field, marker, hadSelection ? nil : initial), marker?.bounds ?? anchor(nil, nil))
+            }
+        }
+        if !usesNativeSelection, let field, let value = field.value, let selection = field.selectedRange {
             fieldHasText = !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             let length = (value as NSString).length
-            let inBounds = selection.location != NSNotFound && selection.location >= 0 && selection.length >= 0 && selection.length <= length - selection.location
+            let inBounds = selection.location != NSNotFound && selection.location >= 0 && selection.location <= length && selection.length >= 0 && selection.length <= length - selection.location
             var agrees = selection.length == 0
             if !agrees, inBounds {
                 var reported = field.selectedText
@@ -257,10 +283,10 @@ import NaturalSuggestUI
                 }
             }
         }
-        if found == nil, let field, let selected = field.selectedText, !selected.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if !usesNativeSelection, found == nil, let field, let selected = field.selectedText, !selected.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             found = (selected, .selection(field, trustedSelection), anchor(field, field.selectedRange))
         }
-        if found == nil, let copied = await copySelection(), !copied.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if !usesNativeSelection, found == nil, let copied = await copySelection(), !copied.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             found = (copied, .copied(field), anchor(field, field?.selectedRange))
         }
         guard let found else {
@@ -310,7 +336,11 @@ import NaturalSuggestUI
     private func dismiss(restoreFocus: Bool = true) {
         operation?.cancel()
         panel.close(); model.dismiss()
-        if restoreFocus { session?.app?.activate() }
+        if restoreFocus {
+            session?.app?.activate()
+            if let session, case .native(let field, _, let initial) = session.source,
+               field.isFocused, NativeTextSelection.current(in: field)?.text == session.selected { _ = initial?.select() }
+        }
         session = nil
     }
 
@@ -327,6 +357,16 @@ import NaturalSuggestUI
         }
         guard !Task.isCancelled, Keystrokes.canEdit(app.processIdentifier) else { return }
         switch session.source {
+        case .native(let field, let marker, _):
+            guard field.isFocused else { replacementFailed(text); return }
+            // Prefer the selection still present. Restore an opaque marker only in the
+            // same field and only when its text still matches the original snapshot.
+            var selected = await Keystrokes.copySelection(in: app.processIdentifier)
+            if selected != session.selected, let marker, marker.text == session.selected, marker.select() {
+                selected = await Keystrokes.copySelection(in: app.processIdentifier)
+            }
+            guard selected == session.selected, field.isFocused else { replacementFailed(text); return }
+            _ = await Keystrokes.paste(session.lead + text + session.trail, in: app.processIdentifier)
         case .field(let field, let range):
             guard field.isFocused, let value = field.value, NSMaxRange(range) <= value.utf16.count,
                   (value as NSString).substring(with: range) == original else { replacementFailed(text); return }
