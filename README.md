@@ -4,7 +4,7 @@
 
 独立维护的 macOS AI 润色小助手，基于 [NaturalKana](https://github.com/cyber917/NaturalKana) 的菜单栏小助手衍生。配合现有输入法使用：写完一句话，按快捷键查看建议，点击采用。
 
-当前版本：**1.8.1（构建 18）**，已验证 Apple Silicon Mac。在私有仓库 [InkCitrus/NaturalKana-Helper](https://github.com/InkCitrus/NaturalKana-Helper) 中独立维护。
+当前版本：**1.8.2（构建 19）**，已验证 Apple Silicon Mac。在私有仓库 [InkCitrus/NaturalKana-Helper](https://github.com/InkCitrus/NaturalKana-Helper) 中独立维护。
 
 ## 功能
 
@@ -68,13 +68,13 @@ zsh tools/open_standalone_permissions.command
 | 查看修改原因 | 点击候选旁的 ? 或按 Option + 对应数字 |
 | 关闭建议 | Esc |
 
-每次检查限一行、最多 200 字。部分应用需要先手动选句。系统分句器对俄语 `г.` 等歧义缩写可能拆句；法语的保守语言门控可能过滤部分短句，详见[已知边界](docs/STANDALONE_HELPER.md#behavior)。
+Typora 使用原生选区取句，替换前再次核对原文；公式或表格内无法可靠取句时，请手动选中要润色的文字。CotEditor 使用普通文本编辑路径。每次检查限一行、最多 200 字。部分应用需要先手动选句。系统分句器对俄语 `г.` 等歧义缩写可能拆句；法语的保守语言门控可能过滤部分短句，详见[已知边界](docs/STANDALONE_HELPER.md#behavior)。
 
 ## 维护与验证
 
 `main` 是本衍生项目唯一的维护分支，完整历史都在其中；`origin` 指向自己的私有仓库，`upstream` 跟踪原项目。通用修复和独立产品适配分别提交。详见[维护方式](docs/MAINTENANCE.md)。
 
-1.8.1 已通过 **257 项测试、52 个测试组**；1.4 的本地独立属性测试覆盖 **29,216 个案例**。测试接口和语言门控的样本通过，不代表任意文本都能正确改写。
+1.8.2 已通过 **264 项测试、53 个测试组**；1.4 的本地独立属性测试覆盖 **29,216 个案例**。测试接口和语言门控的样本通过，不代表任意文本都能正确改写。
 
 ## 来源与隐私
 

@@ -4,7 +4,7 @@
 
 An independently maintained macOS AI polishing helper derived from [NaturalKana](https://github.com/cyber917/NaturalKana). Use your existing input method, write a sentence, and press a shortcut to view and apply suggestions.
 
-Current version: **1.8.1 (build 18)**, verified on Apple Silicon. Independently maintained in the private [InkCitrus/NaturalKana-Helper](https://github.com/InkCitrus/NaturalKana-Helper) repository.
+Current version: **1.8.2 (build 19)**, verified on Apple Silicon. Independently maintained in the private [InkCitrus/NaturalKana-Helper](https://github.com/InkCitrus/NaturalKana-Helper) repository.
 
 ## Features
 
@@ -66,13 +66,15 @@ It reveals the installed app in Finder and tries to open the corresponding priva
 | Explain a suggestion | Click its ? or press Option + its number |
 | Dismiss suggestions | Esc |
 
+Typora uses native selections and verifies the copied original before replacement. For ambiguous math/table content, select the prose explicitly. CotEditor uses the standard text-field path.
+
 Each checked sentence or selection must be one line and at most 200 characters. Some apps require an explicit selection. Ambiguous Russian abbreviations such as `г.` can require manual selection, and conservative French language gates may reject some short phrases.
 
 ## Maintenance and verification
 
 `main` is this derivative's only maintenance branch and holds its full history. `origin` points to the private derivative repository and `upstream` tracks NaturalKana. Generic fixes and standalone adaptation are kept in separate commits. See [maintenance notes](docs/MAINTENANCE.md).
 
-Version 1.8.1 passed **257 tests in 52 suites**; version 1.4 also passed **29,216 cases** in independent local property harnesses. These checks do not guarantee correct rewriting of arbitrary input.
+Version 1.8.2 passed **264 tests in 53 suites**; version 1.4 also passed **29,216 cases** in independent local property harnesses. These checks do not guarantee correct rewriting of arbitrary input.
 
 ## Provenance, privacy, and licenses
 

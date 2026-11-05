@@ -102,6 +102,16 @@ env DEVELOPER_DIR=/Library/Developer/CommandLineTools \
   -c release --arch arm64
 ```
 
-Version 1.8.1 was verified with 257 tests in 52 suites. For version 1.4, independent local property harnesses additionally exercised 29,216 cases. Live checks used only the app's built-in sample sentences and its configured provider; no API key is stored in this repository.
+Version 1.8.2 was verified with 264 tests in 53 suites. For version 1.4, independent local property harnesses additionally exercised 29,216 cases. Live checks use synthetic editor documents or built-in sample sentences and the configured provider; no API key is stored in this repository.
 
 The AppKit hosting-size regression runs separately from main-actor debounce/cancellation tests: use `--skip SuggestionCardLayoutTests` for the core suite, then `--filter SuggestionCardLayoutTests` for the layout suite with the same build arguments. CI runs both groups.
+
+### Typora and CotEditor
+
+Typora can report offsets and selected text that refer to a different paragraph after rendered math or tables. The helper therefore ignores its document-wide AX offsets and AXSelectedText. It copies explicit selections natively. With a caret, it reads the native paragraph and caret prefix through opaque DOM text markers, chooses a sentence locally, and traverses native markers without moving the visible caret. It selects only the final range and verifies a native copy before making a request. Unsupported markers, ambiguous rendering, or a copy mismatch require explicit selection. No sequence of arrow keys is used. Cancel restores the original native caret when the selection has not changed. Typora’s Cmd-L alone is insufficient: it can split `variable.(Non-randomness)` into a parenthetical fragment.
+
+Adopting a suggestion checks the native copy again. Opaque DOM markers may restore a selection only when their text still matches; raw AX offsets and automatic Select All recovery are never used in this path. A changed selection is copied instead of replaced. Ambiguous formatting, multiline table rows, or mismatching native copies require an explicit prose selection. The clipboard is restored after internal copy/paste operations.
+
+CotEditor retains the standard Accessibility text-field path. The regression suite covers English/Japanese sentence boundaries, attached parenthetical notes, trailing paragraph separators, mixed Unicode graphemes, copy mismatches and table-row rejection. Live validation is recorded separately from automated tests.
+
+Replay with [the synthetic editor fixture](fixtures/editor-regression.md). In Typora 1.14.15, the shortcut at the end of the English test sentence replaced only that sentence. The preceding sentence, tables, and formulas remained intact, and the user confirmed the caret no longer jumped. In CotEditor 7.1.3, live English and Japanese checks both replaced only the last sentence.
