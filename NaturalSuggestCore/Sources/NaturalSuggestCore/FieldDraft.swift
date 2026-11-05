@@ -42,6 +42,7 @@ public struct FieldDraft: Equatable, Sendable {
                 sentences.append(NSRange(token, in: line)); return true
             }
             sentences = attachingClosingDelimiters(in: line, to: sentences)
+            sentences = attachingParentheticals(in: line, to: sentences)
             let caret = selection.location - start
             var sentence: NSRange?
             for tokenRange in sentences {
@@ -54,15 +55,62 @@ public struct FieldDraft: Equatable, Sendable {
             range = NSRange(location: start + sentence.location, length: sentence.length)
         }
         let raw = source.substring(with: range)
-        guard !raw.contains(where: \.isNewline) else { return .failure(.multiline) }
         let leading = raw.prefix(while: \.isWhitespace).utf16.count
         let trailing = raw.reversed().prefix(while: \.isWhitespace).reduce(0) { $0 + $1.utf16.count }
         guard leading + trailing < range.length else { return .failure(.empty) }
         let trimmed = NSRange(location: range.location + leading, length: range.length - leading - trailing)
         let text = source.substring(with: trimmed)
+        guard !text.contains(where: \.isNewline) else { return .failure(.multiline) }
         // DraftSnapshot keeps the last 200 characters; replacing a longer sentence would drop its beginning.
         guard text.count <= 200 else { return .failure(.tooLong) }
         return .success(FieldDraft(text: text, range: trimmed))
+    }
+
+    /// A note such as “variable.(Non-randomness)” belongs to the preceding sentence.
+    /// Do not send an unmatched opening bracket or only its contents to the model.
+    private static func attachingParentheticals(in line: String, to tokens: [NSRange]) -> [NSRange] {
+        let source = line as NSString
+        let pairs: [UInt16: UInt16] = [0x29: 0x28, 0x5D: 0x5B, 0x7D: 0x7B, 0xFF09: 0xFF08, 0x3011: 0x3010]
+        let openers = Set(pairs.values)
+        var stack: [(UInt16, Int)] = [], spans: [NSRange] = []
+        for offset in 0..<source.length {
+            let char = source.character(at: offset)
+            if openers.contains(char) { stack.append((char, offset)) }
+            else if let opener = pairs[char], stack.last?.0 == opener, let start = stack.popLast()?.1 {
+                spans.append(NSRange(location: start, length: offset - start + 1))
+            }
+        }
+        // NLTokenizer can keep “(note) Next sentence.” in one token. The preceding
+        // full stop still ends the sentence after its attached postscript.
+        let cuts = spans.compactMap { span -> Int? in
+            var before = span.location
+            while before > 0, let scalar = Unicode.Scalar(source.character(at: before - 1)), CharacterSet.whitespaces.contains(scalar) { before -= 1 }
+            guard before > 0, [UInt16(0x2E), 0x21, 0x3F, 0x3002, 0xFF01, 0xFF1F].contains(source.character(at: before - 1)) else { return nil }
+            var end = NSMaxRange(span)
+            while end < source.length, let scalar = Unicode.Scalar(source.character(at: end)), CharacterSet.whitespaces.contains(scalar) { end += 1 }
+            return end
+        }.sorted()
+        var split: [NSRange] = []
+        for token in tokens {
+            var start = token.location
+            for cut in cuts where cut > start && cut < NSMaxRange(token) {
+                split.append(NSRange(location: start, length: cut - start)); start = cut
+            }
+            split.append(NSRange(location: start, length: NSMaxRange(token) - start))
+        }
+        var result: [NSRange] = []
+        for token in split {
+            guard var previous = result.last else { result.append(token); continue }
+            let boundary = token.location
+            let crossesBracket = spans.contains { $0.location < boundary && NSMaxRange($0) > boundary }
+            let trimmed = source.substring(with: token).trimmingCharacters(in: .whitespaces)
+            let startsBracket = trimmed.utf16.first.map(openers.contains) ?? false
+            if crossesBracket || startsBracket {
+                previous.length = NSMaxRange(token) - previous.location
+                result[result.count - 1] = previous
+            } else { result.append(token) }
+        }
+        return result
     }
 
     /// Sentence tokenization can put a spaced closing guillemet at the start of the next sentence.
