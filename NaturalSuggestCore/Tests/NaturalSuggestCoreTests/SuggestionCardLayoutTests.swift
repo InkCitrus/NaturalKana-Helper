@@ -43,5 +43,90 @@ import NaturalSuggestUI
         #expect(host.fittingSize.height <= 280)
         #expect((host.documentView?.frame.height ?? 0) > host.contentSize.height)
     }
+    @Test func naturalDraftWithoutSuggestionsStillShowsReadingCardAndIntentEntry() {
+        let card = SuggestionCard(status: .natural, suggestions: [], language: .japanese, original: "写真が欲しいですか？",
+                                  draftReading: "对方通常会理解为「你想要照片吗？」",
+                                  accept: { _ in }, explain: { _ in }, dismiss: {},
+                                  submitIntent: { _ in })
+        let host = PanelContentView(rootView: card, maximumHeight: 640)
+        host.setFrameSize(host.fittingSize); host.layoutSubtreeIfNeeded()
+        // Full card width and enough vertical room for header + reading + "我想表达…" entry + footer.
+        #expect(host.fittingSize.width >= 470)
+        #expect(host.fittingSize.height > 110)
+        #expect(host.fittingSize.height < 260)
+    }
+    @Test func intentDifferenceAndRewritesStayBoundedAndScrollWhenLong() {
+        let rewrites = [
+            Suggestion(text: "写真撮ろうか？", register: .casual),
+            Suggestion(text: "写真を撮りましょうか？", register: .polite)
+        ]
+        let report = ResponseValidator.IntentReport(
+            match: .mismatch,
+            difference: String(repeating: "原句问的是对方是否想要照片，想表达主动帮忙拍照需要换用「撮る」。", count: 12),
+            suggestions: rewrites,
+            receivedCount: 2
+        )
+        let card = SuggestionCard(status: .natural, suggestions: rewrites, language: .japanese, original: "写真が欲しいですか？",
+                                  draftReading: "对方通常会理解为「你想要照片吗？」",
+                                  intentState: .ready(intent: "要不要我帮你拍照片？", report: report),
+                                  showingIntentSuggestions: true, canReturnToOriginal: false,
+                                  accept: { _ in }, explain: { _ in }, dismiss: {},
+                                  submitIntent: { _ in }, clearIntent: {})
+        let host = PanelContentView(rootView: card, maximumHeight: 280)
+        host.setFrameSize(host.fittingSize); host.layoutSubtreeIfNeeded()
+        #expect(host.fittingSize.height <= 280)
+        #expect((host.documentView?.frame.height ?? 0) > host.contentSize.height)
+    }
+    @Test func panelContentViewNotifiesWhenIntentResultsExpandTheCard() async throws {
+        @MainActor final class LiveState: ObservableObject {
+            @Published var suggestions: [Suggestion] = []
+            @Published var intentState: IntentCheckState = .idle
+            @Published var showingIntent = false
+        }
+        struct LiveHost: View {
+            @ObservedObject var state: LiveState
+            var body: some View {
+                SuggestionCard(status: .natural, suggestions: state.suggestions, language: .japanese, original: "写真が欲しいですか？",
+                               draftReading: "对方通常会理解为「你想要照片吗？」",
+                               intentState: state.intentState, showingIntentSuggestions: state.showingIntent,
+                               accept: { _ in }, explain: { _ in }, dismiss: {},
+                               submitIntent: { _ in }, clearIntent: {})
+            }
+        }
+        let state = LiveState()
+        let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        var resizeCalls = 0
+        var host: PanelContentView<LiveHost>!
+        host = PanelContentView(rootView: LiveHost(state: state), maximumHeight: 640) {
+            resizeCalls += 1
+            let size = host.fittingSize
+            panel.setFrame(NSRect(origin: .zero, size: size), display: false)
+        }
+        panel.contentView = host
+        let initialSize = host.fittingSize
+        panel.setFrame(NSRect(origin: .zero, size: initialSize), display: false)
+        host.layoutSubtreeIfNeeded()
+
+        state.intentState = .loading("你想要拍照吗")
+        try await Task.sleep(for: .milliseconds(80))
+        let loadingHeight = panel.frame.height
+
+        let rewrites = [
+            Suggestion(text: "写真撮りたい?", register: .casual),
+            Suggestion(text: "写真を撮りたいですか?", register: .polite)
+        ]
+        state.suggestions = rewrites
+        state.showingIntent = true
+        state.intentState = .ready(intent: "你想要拍照吗", report: .init(
+            match: .mismatch,
+            difference: "「欲しい」问的是要不要得到照片；想问对方是否想拍照，应改用「撮る」。",
+            suggestions: rewrites,
+            receivedCount: 2
+        ))
+        try await Task.sleep(for: .milliseconds(120))
+        #expect(resizeCalls >= 2)
+        #expect(panel.frame.height > loadingHeight + 80)
+        #expect(abs(panel.frame.height - host.fittingSize.height) <= 1)
+    }
 }
 #endif

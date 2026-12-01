@@ -1858,12 +1858,64 @@
   "en": "Detected as %@; suggestions for this language are off. Turn them on under Languages in Settings.",
   "ja": "%@と判定しましたが、この言語の提案はオフです。設定の「言語」でオンにできます。"
  },
-  "AI解释语言": {
-    "en": "AI explanation language",
-    "ja": "AIの解説言語"
-  },
-  "仅控制修改原因的解释语言；润色句子保持原文语言。": {
-    "en": "Controls explanations only. Rewrites stay in the original language.",
-    "ja": "変更理由の解説言語を設定します。推敲文は原文の言語を保ちます。"
-  }
+ "AI解释语言": {
+  "en": "AI explanation language",
+  "ja": "AIの解説言語"
+ },
+ "仅控制修改原因的解释语言；润色句子保持原文语言。": {
+  "en": "Controls explanations only. Rewrites stay in the original language.",
+  "ja": "変更理由の解説言語を設定します。推敲文は原文の言語を保ちます。"
+ },
+ "按原意改写": {
+  "en": "Rewritten for your intent",
+  "ja": "意図に合わせた書き換え"
+ },
+ "返回原建议": {
+  "en": "Back to original",
+  "ja": "元の候補に戻る"
+ },
+ "原句语法通顺，也可以换个语气：": {
+  "en": "The grammar is natural. Other tones:",
+  "ja": "文法は自然です。別の言い方："
+ },
+ "原句语法通顺": {
+  "en": "The grammar is natural",
+  "ja": "文法は自然です"
+ },
+ "我想表达…": {
+  "en": "What I meant…",
+  "ja": "伝えたいこと…"
+ },
+ "补充原意以核对差别": {
+  "en": "Clarify intent to compare",
+  "ja": "意図を補って違いを確認"
+ },
+ "用中文等熟悉的语言填写你想表达的意思…": {
+  "en": "Describe what you meant in any language…",
+  "ja": "伝えたい意味を日本語や中国語などで入力…"
+ },
+ "核对": {
+  "en": "Check",
+  "ja": "確認"
+ },
+ "收起": {
+  "en": "Collapse",
+  "ja": "閉じる"
+ },
+ "正在核对原意…": {
+  "en": "Comparing with your intent…",
+  "ja": "意図と照合中…"
+ },
+ "未能核对这段原意，请直接描述你想表达的意思": {
+  "en": "Could not compare this intent. Describe directly what you want to say.",
+  "ja": "この意図は照合できませんでした。伝えたい内容をそのまま書いてください。"
+ },
+ "Esc 关闭": {
+  "en": "Esc to close",
+  "ja": "Esc で閉じる"
+ },
+ "控制原句释义、原意核对与修改原因的语言；润色句子保持原文语言。": {
+  "en": "Controls reader meaning, intent checks, and explanations. Rewrites stay in the original language.",
+  "ja": "伝わり方・意図の確認・変更理由の言語を設定します。推敲文は原文の言語を保ちます。"
+ }
 }

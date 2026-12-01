@@ -307,7 +307,7 @@ import NaturalSuggestUI
         panel.show(model: model, original: text, near: anchor, accept: { [weak self] index in
                        self?.runOperation { [weak self] in await self?.accept(index) }
                    },
-                   explain: { [weak self] index in self?.model.explain(index) },
+                   explain: { [weak self] index in self?.model.explainActive(index) },
                    dismiss: { [weak self] in self?.dismiss() },
                    dismissOnOutsideClick: { [weak self] in self?.dismiss(restoreFocus: false) })
         model.update(snapshot, explicit: true)
@@ -345,14 +345,19 @@ import NaturalSuggestUI
     }
 
     private func accept(_ index: Int) async {
-        guard let session, let text = model.accept(index, snapshot: session.snapshot) else { dismiss(); return }
+        guard let session, let text = model.acceptActive(index, snapshot: session.snapshot) else { dismiss(); return }
         self.session = nil
         panel.close()
         let original = session.snapshot.text
         guard let app = session.app, !app.isTerminated else { return }
         app.activate()
+        let targetField: FocusedField? = switch session.source {
+        case .native(let field, _, _), .field(let field, _): field
+        case .selection(let field, _), .copied(let field): field
+        }
         for _ in 0..<20 {
-            if NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier { break }
+            if NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier,
+               targetField?.isFocused != false { break }
             try? await Task.sleep(for: .milliseconds(25))
         }
         guard !Task.isCancelled, Keystrokes.canEdit(app.processIdentifier) else { return }
@@ -415,9 +420,38 @@ import NaturalSuggestUI
         var onKey: ((NSEvent) -> Bool)?
         var onCancel: (() -> Void)?
         override var canBecomeKey: Bool { true }
-        override func keyDown(with event: NSEvent) { if onKey?(event) != true { super.keyDown(with: event) } }
-        // Esc arrives here when the SwiftUI content does not handle it.
-        override func cancelOperation(_ sender: Any?) { onCancel?() }
+        var isEditingText: Bool { (firstResponder as? NSTextView)?.isEditable == true }
+        var isComposingText: Bool { (firstResponder as? NSTextView)?.hasMarkedText() == true }
+        override func keyDown(with event: NSEvent) {
+            if !isEditingText, onKey?(event) == true { return }
+            super.keyDown(with: event)
+        }
+        // Esc exits inline text editing first (never interrupts IME composition), then closes the panel.
+        override func cancelOperation(_ sender: Any?) {
+            if isComposingText { return }
+            if isEditingText { makeFirstResponder(nil); return }
+            onCancel?()
+        }
+        // Accessory apps without an Edit menu still need standard ⌘A/⌘C/⌘V/⌘X/⌘Z inside inline text fields.
+        override func performKeyEquivalent(with event: NSEvent) -> Bool {
+            guard isEditingText, let key = event.charactersIgnoringModifiers?.lowercased() else {
+                return super.performKeyEquivalent(with: event)
+            }
+            let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+            if flags == [.command] {
+                switch key {
+                case "a": if NSApp.sendAction(#selector(NSText.selectAll(_:)), to: nil, from: self) { return true }
+                case "c": if NSApp.sendAction(#selector(NSText.copy(_:)), to: nil, from: self) { return true }
+                case "v": if NSApp.sendAction(#selector(NSText.paste(_:)), to: nil, from: self) { return true }
+                case "x": if NSApp.sendAction(#selector(NSText.cut(_:)), to: nil, from: self) { return true }
+                case "z": if let undo = firstResponder?.undoManager, undo.canUndo { undo.undo(); return true }
+                default: break
+                }
+            } else if flags == [.command, .shift], key == "z", let undo = firstResponder?.undoManager, undo.canRedo {
+                undo.redo(); return true
+            }
+            return super.performKeyEquivalent(with: event)
+        }
     }
     private let window: KeyPanel = {
         let panel = KeyPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
@@ -483,7 +517,7 @@ import NaturalSuggestUI
         outsideClick = dismissOnOutsideClick
         window.onKey = { event in
             if event.keyCode == UInt16(kVK_Escape) { dismiss(); return true }
-            if let digit = event.charactersIgnoringModifiers.flatMap(Int.init), (1...9).contains(digit), digit <= model.suggestions.count {
+            if let digit = event.charactersIgnoringModifiers.flatMap(Int.init), (1...9).contains(digit), digit <= model.activeSuggestions.count {
                 // ⌥ + number asks why; the number alone uses the suggestion.
                 if event.modifierFlags.contains(.option) { explain(digit - 1) } else { accept(digit - 1) }
                 return true
@@ -492,7 +526,15 @@ import NaturalSuggestUI
         }
         present(near: anchor) { _, width in
             HelperPanelView(model: model, original: original, dragHandle: dragHandle, width: width,
-                            accept: accept, explain: explain, dismiss: dismiss)
+                            accept: accept, explain: explain, dismiss: dismiss,
+                            onLayoutChange: { [weak self] in
+                                guard let self, self.window.isVisible else { return }
+                                self.fit()
+                            },
+                            onEndEditing: { [weak self] in
+                                guard let self, self.window.isVisible else { return }
+                                self.window.makeFirstResponder(nil)
+                            })
         }
     }
     /// A short message that closes by itself.
@@ -518,7 +560,11 @@ import NaturalSuggestUI
         guard globalClickMonitor == nil, localClickMonitor == nil else { return }
         let clicks: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
         globalClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: clicks) { [weak self] _ in
-            MainActor.assumeIsolated { self?.outsideClick?() }
+            MainActor.assumeIsolated {
+                // Clicking a system IME candidate popup while composing in the intent box must not dismiss the card.
+                guard let self, !self.window.isComposingText else { return }
+                self.outsideClick?()
+            }
         }
         localClickMonitor = NSEvent.addLocalMonitorForEvents(matching: clicks) { [weak self] event in
             MainActor.assumeIsolated {
@@ -535,7 +581,10 @@ import NaturalSuggestUI
         let placement = PanelPlacement(anchor: anchor, screen: screen, height: PanelPlacement.reservedHeight)
         self.placement = placement
         let maximumHeight = min(640, placement.availableHeight(anchor: anchor, screen: screen))
-        window.contentView = PanelContentView(rootView: content(maximumHeight, min(480, screen.width)), maximumHeight: maximumHeight)
+        window.contentView = PanelContentView(rootView: content(maximumHeight, min(480, screen.width)), maximumHeight: maximumHeight) { [weak self] in
+            guard let self, self.window.isVisible else { return }
+            self.fit()
+        }
         fit()
         window.makeKeyAndOrderFront(nil)
         watchOutsideClicks()
@@ -564,11 +613,17 @@ private struct HelperPanelView: View {
     let accept: (Int) -> Void
     let explain: (Int) -> Void
     let dismiss: () -> Void
+    let onLayoutChange: () -> Void
+    let onEndEditing: () -> Void
     var body: some View {
-        SuggestionCard(status: model.status, suggestions: model.suggestions, language: model.suggestionLanguage, original: original,
+        SuggestionCard(status: model.status, suggestions: model.activeSuggestions, language: model.suggestionLanguage, original: original,
                        highlightChanges: model.settings.highlightChanges, draftIsNatural: model.draftIsNatural,
-                       explanations: model.explanations, explainedIndex: model.explainedIndex, dragHandle: dragHandle,
-                       width: width, accept: accept, explain: explain, dismiss: dismiss)
+                       draftReading: model.draftReading, explanations: model.explanations, explainedIndex: model.explainedIndex,
+                       intentState: model.intentState, showingIntentSuggestions: model.isShowingIntentSuggestions,
+                       canReturnToOriginal: model.isShowingIntentSuggestions && !model.suggestions.isEmpty,
+                       dragHandle: dragHandle, width: width, accept: accept, explain: explain, dismiss: dismiss,
+                       submitIntent: { model.checkIntent($0) }, clearIntent: { model.clearIntent() },
+                       onLayoutChange: onLayoutChange, onEndEditing: onEndEditing)
     }
 }
 

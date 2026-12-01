@@ -32,6 +32,13 @@ public struct LRUCache<Key: Hashable, Value> {
 public enum ExplanationState: Equatable, Sendable {
     case loading, ready(String), failed(Diagnostics)
 }
+/// Result of comparing the draft against the user's stated intended meaning.
+public enum IntentCheckState: Equatable, Sendable {
+    case idle
+    case loading(String)
+    case ready(intent: String, report: ResponseValidator.IntentReport)
+    case failed(intent: String, status: Diagnostics)
+}
 @MainActor public final class SuggestionEngine {
     public private(set) var suggestions: [Suggestion] = []
     public private(set) var explanations: [String: ExplanationState] = [:]
@@ -42,6 +49,11 @@ public enum ExplanationState: Equatable, Sendable {
     public private(set) var receivedCandidateCount: Int?
     /// The model's verdict on the draft behind the shown suggestions; natural means they are only other-register versions.
     public private(set) var draftAssessment: ResponseValidator.Assessment?
+    /// One-sentence common reading of the original draft as written, returned in the same request.
+    public private(set) var draftReading: String?
+    /// On-demand check comparing the original draft against a user-supplied intended meaning.
+    public private(set) var intentState: IntentCheckState = .idle
+    public var onIntentChange: ((IntentCheckState) -> Void)?
     /// Languages this host can check; with auto language, drafts are detected among them.
     public var languages = SuggestionLanguage.available
     /// Language of the current suggestions (the detected one when auto language is on).
@@ -53,10 +65,12 @@ public enum ExplanationState: Equatable, Sendable {
     private var current: DraftSnapshot?
     private var currentSettings: String?
     private var acceptedSnapshot: DraftSnapshot?
-    /// Resolved settings of the shown suggestions, reused for their explanations.
+    /// Resolved settings of the shown suggestions, reused for their explanations and intent checks.
     private var acceptedSettings: SuggestionSettings?
     private var explanationTasks: [Task<Void, Never>] = []
     private var explanationCache = LRUCache<String, String>()
+    private var intentTask: Task<Void, Never>?
+    private var intentCache = LRUCache<String, ResponseValidator.IntentReport>()
     private var dismissedSnapshot: DraftSnapshot?
     private var dismissedSettings: String?
     private var lastRequest = ContinuousClock.now - .seconds(10)
@@ -71,11 +85,13 @@ public enum ExplanationState: Equatable, Sendable {
         self.profile = profile; self.budget = budget; self.prompt = prompt; self.lexicon = lexicon
     }
     public func cancel(clearCache: Bool = false) {
-        requestSeconds = nil; cacheHit = false; receivedCandidateCount = nil; draftAssessment = nil
+        requestSeconds = nil; cacheHit = false; receivedCandidateCount = nil; draftAssessment = nil; draftReading = nil
         generation += 1; task?.cancel(); task = nil; current = nil; currentSettings = nil; acceptedSnapshot = nil; acceptedSettings = nil
         explanationTasks.forEach { $0.cancel() }; explanationTasks = []
+        intentTask?.cancel(); intentTask = nil
         if !explanations.isEmpty { explanations = [:]; onExplanationChange?([:]) }
-        if clearCache { cache.clear(); explanationCache.clear(); dismissedSnapshot = nil; dismissedSettings = nil }; publish([], .idle)
+        if intentState != .idle { intentState = .idle; onIntentChange?(.idle) }
+        if clearCache { cache.clear(); explanationCache.clear(); intentCache.clear(); dismissedSnapshot = nil; dismissedSettings = nil }; publish([], .idle)
     }
     public func dismiss() {
         dismissedSettings = currentSettings ?? dismissedSettings
@@ -109,7 +125,7 @@ public enum ExplanationState: Equatable, Sendable {
         let version = generation
         let key = TextNormalization.nfkc(snapshot.text) + fingerprint + prompt.version
         if let cached = cache.get(key) {
-            cacheHit = true; acceptedSnapshot = snapshot; acceptedSettings = settings; draftAssessment = cached.assessment
+            cacheHit = true; acceptedSnapshot = snapshot; acceptedSettings = settings; draftAssessment = cached.assessment; draftReading = cached.reading
             publish(cached.suggestions, cached.diagnostics); return
         }
         publish([], .waiting)
@@ -136,7 +152,7 @@ public enum ExplanationState: Equatable, Sendable {
                 let items = report.suggestions
                 // Explicitly natural drafts can be reused without another request. Unknown empty results cannot.
                 if !items.isEmpty || report.assessment == .natural { cache.put(key, report) }
-                acceptedSnapshot = snapshot; acceptedSettings = settings; draftAssessment = report.assessment
+                acceptedSnapshot = snapshot; acceptedSettings = settings; draftAssessment = report.assessment; draftReading = report.reading
                 publish(items, report.diagnostics)
             } catch is CancellationError { /* New text must never revive old suggestions. */ }
             catch {
@@ -147,8 +163,16 @@ public enum ExplanationState: Equatable, Sendable {
     }
     /// Explains one shown suggestion. Nothing is sent until the user asks; a repeated question is answered from the cache.
     public func explain(index: Int, provider: any SuggestionProvider) {
-        guard let settings = acceptedSettings, let draft = acceptedSnapshot?.text, suggestions.indices.contains(index) else { return }
-        let suggestion = suggestions[index], assessment = draftAssessment
+        guard suggestions.indices.contains(index) else { return }
+        explainSuggestion(suggestions[index], assessment: draftAssessment, provider: provider)
+    }
+    /// Explains one suggestion produced by an intent check.
+    public func explainIntentSuggestion(index: Int, provider: any SuggestionProvider) {
+        guard case .ready(_, let report) = intentState, report.suggestions.indices.contains(index) else { return }
+        explainSuggestion(report.suggestions[index], assessment: report.match == .match ? .natural : .rewrite, provider: provider)
+    }
+    private func explainSuggestion(_ suggestion: Suggestion, assessment: ResponseValidator.Assessment?, provider: any SuggestionProvider) {
+        guard let settings = acceptedSettings, let draft = acceptedSnapshot?.text else { return }
         // Loading or answered: nothing to do. A failed explanation may be retried.
         switch explanations[suggestion.text] {
         case .loading?, .ready?: return
@@ -177,10 +201,51 @@ public enum ExplanationState: Equatable, Sendable {
             }
         })
     }
+    /// Compares the checked draft against a user-supplied intended meaning. Sent only on demand and cached per draft+intent.
+    public func checkIntent(_ rawIntent: String, provider: any SuggestionProvider) {
+        guard let settings = acceptedSettings, let draft = acceptedSnapshot?.text else { return }
+        let intent = rawIntent.components(separatedBy: .newlines)
+            .map { String(String.UnicodeScalarView($0.unicodeScalars.filter { !CharacterSet.controlCharacters.contains($0) })).trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }.joined(separator: " ")
+        let bounded = String(intent.prefix(200))
+        guard !bounded.isEmpty else { return }
+        intentTask?.cancel(); intentTask = nil
+        let key = [TextNormalization.nfkc(draft), TextNormalization.nfkc(bounded), settings.fingerprint, prompt.version].joined(separator: "\u{1F}")
+        if let cached = intentCache.get(key) { setIntent(.ready(intent: bounded, report: cached)); return }
+        guard budget.reserve(1, limit: settings.dailyCap) else { setIntent(.failed(intent: bounded, status: .quota)); return }
+        setIntent(.loading(bounded))
+        let version = generation
+        intentTask = Task { [weak self] in
+            guard let self else { return }
+            do {
+                let request = try prompt.intentCheck(draft: draft, intent: bounded, settings: settings, lexicon: lexicon, personalEntries: personalEntries)
+                let response = try await provider.suggest(request, quality: settings.qualityMode)
+                try Task.checkCancellation()
+                guard generation == version else { return }
+                let report = try ResponseValidator().intentCheck(response.json, draft: draft, intent: bounded, settings: settings)
+                if report.match == .match || !report.suggestions.isEmpty { intentCache.put(key, report) }
+                setIntent(.ready(intent: bounded, report: report))
+            } catch is CancellationError { /* A new check or updated intent discards old results. */ }
+            catch {
+                guard generation == version, !Task.isCancelled else { return }
+                setIntent(.failed(intent: bounded, status: Diagnostics(error: error)))
+            }
+        }
+    }
+    public func clearIntent() {
+        intentTask?.cancel(); intentTask = nil
+        if intentState != .idle { setIntent(.idle) }
+    }
+    private func setIntent(_ state: IntentCheckState) { intentState = state; onIntentChange?(state) }
     private func setExplanation(_ state: ExplanationState, for text: String) { explanations[text] = state; onExplanationChange?(explanations) }
     public var suggestionDraft: String { acceptedSnapshot?.text ?? "" }
     public func accept(index: Int, current snapshot: DraftSnapshot) -> String? {
         guard snapshot == acceptedSnapshot, !snapshot.secure, suggestions.indices.contains(index) else { cancel(); return nil }
         let text = suggestions[index].text; cancel(); return text
+    }
+    public func acceptIntentSuggestion(index: Int, current snapshot: DraftSnapshot) -> String? {
+        guard snapshot == acceptedSnapshot, !snapshot.secure,
+              case .ready(_, let report) = intentState, report.suggestions.indices.contains(index) else { cancel(); return nil }
+        let text = report.suggestions[index].text; cancel(); return text
     }
 }
