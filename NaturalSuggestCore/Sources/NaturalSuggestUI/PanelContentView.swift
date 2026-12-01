@@ -5,15 +5,20 @@ import SwiftUI
 /// Size to the card's actual intrinsic height. Scroll only when it cannot fit beside the sentence.
 /// A native viewport avoids feeding provisional SwiftUI geometry back into its own height.
 @MainActor public final class PanelContentView<Content: View>: NSScrollView {
-    private let hosting: NSHostingView<Content>
+    private let hosting: ObservingHostingView<Content>
     private let document = TopAlignedDocument()
     private let maximumHeight: CGFloat
+    public var onPreferredSizeChange: (() -> Void)?
+    private var pendingSizeCheck = false
+    private var lastReportedSize = NSSize.zero
 
-    public init(rootView: Content, maximumHeight: CGFloat) {
-        hosting = NSHostingView(rootView: rootView)
+    public init(rootView: Content, maximumHeight: CGFloat, onPreferredSizeChange: (() -> Void)? = nil) {
+        hosting = ObservingHostingView(rootView: rootView)
         self.maximumHeight = maximumHeight
+        self.onPreferredSizeChange = onPreferredSizeChange
         super.init(frame: .zero)
         hosting.sizingOptions = [.intrinsicContentSize]
+        hosting.onIntrinsicSizeChange = { [weak self] in self?.scheduleSizeCheck() }
         drawsBackground = false; borderType = .noBorder
         hasVerticalScroller = true; autohidesScrollers = true; scrollerStyle = .overlay
         hasHorizontalScroller = false; horizontalScrollElasticity = .none; verticalScrollElasticity = .none
@@ -31,6 +36,36 @@ import SwiftUI
         let natural = hosting.fittingSize
         document.setFrameSize(NSSize(width: max(contentSize.width, natural.width), height: max(contentSize.height, natural.height)))
         hosting.setFrameSize(natural)
+        scheduleSizeCheck()
+    }
+    private func scheduleSizeCheck() {
+        guard onPreferredSizeChange != nil, !pendingSizeCheck else { return }
+        pendingSizeCheck = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.pendingSizeCheck = false
+            let desired = self.fittingSize
+            let differsFromFrame = abs(desired.width - self.frame.width) > 0.5 || abs(desired.height - self.frame.height) > 0.5
+            let differsFromLast = abs(desired.width - self.lastReportedSize.width) > 0.5 || abs(desired.height - self.lastReportedSize.height) > 0.5
+            guard differsFromFrame && differsFromLast else {
+                if !differsFromFrame { self.lastReportedSize = desired }
+                return
+            }
+            self.lastReportedSize = desired
+            self.onPreferredSizeChange?()
+        }
+    }
+}
+
+private final class ObservingHostingView<Content: View>: NSHostingView<Content> {
+    var onIntrinsicSizeChange: (() -> Void)?
+    override func invalidateIntrinsicContentSize() {
+        super.invalidateIntrinsicContentSize()
+        onIntrinsicSizeChange?()
+    }
+    override func layout() {
+        super.layout()
+        onIntrinsicSizeChange?()
     }
 }
 

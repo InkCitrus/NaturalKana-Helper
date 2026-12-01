@@ -5,11 +5,14 @@ public struct ResponseValidator: Sendable {
     /// Punctuation is not checked: a candidate never adds a final mark the draft lacks,
     /// and one that differs from the draft only in punctuation is not a suggestion.
     static let sentenceFinalMarks: Set<Character> = ["。", "．", ".", "！", "!", "？", "?", "…", "‥"]
+    static func strippingSentenceFinalMarks(_ text: String) -> String {
+        var slice = Substring(text.trimmingCharacters(in: .whitespaces))
+        while let end = slice.last, sentenceFinalMarks.contains(end) { slice = slice.dropLast() }
+        return slice.trimmingCharacters(in: .whitespaces)
+    }
     static func keepingDraftEnding(_ candidate: String, draft: String) -> String {
         guard let last = draft.trimmingCharacters(in: .whitespaces).last, !sentenceFinalMarks.contains(last) else { return candidate }
-        var text = Substring(candidate.trimmingCharacters(in: .whitespaces))
-        while let end = text.last, sentenceFinalMarks.contains(end) { text = text.dropLast() }
-        return text.trimmingCharacters(in: .whitespaces)
+        return strippingSentenceFinalMarks(candidate)
     }
     static func ignoringPunctuation(_ text: String) -> String { String(text.filter { !$0.isPunctuation }) }
     public enum Assessment: String, Sendable { case natural, rewrite, unsupported }
@@ -17,6 +20,11 @@ public struct ResponseValidator: Sendable {
         public let suggestions: [Suggestion]
         public let receivedCount: Int
         public let assessment: Assessment?
+        /// One-sentence common reading of the original draft as written, in the AI explanation language.
+        public let reading: String?
+        public init(suggestions: [Suggestion], receivedCount: Int, assessment: Assessment?, reading: String? = nil) {
+            self.suggestions = suggestions; self.receivedCount = receivedCount; self.assessment = assessment; self.reading = reading
+        }
         public var diagnostics: Diagnostics {
             if !suggestions.isEmpty { return .ready }
             // A correct draft stays natural even if all of its optional other-register versions were rejected.
@@ -26,13 +34,23 @@ public struct ResponseValidator: Sendable {
             return .noSuggestions
         }
     }
+    public enum IntentMatch: String, Equatable, Sendable { case match, mismatch, unsupported }
+    public struct IntentReport: Equatable, Sendable {
+        public let match: IntentMatch
+        public let difference: String
+        public let suggestions: [Suggestion]
+        public let receivedCount: Int
+        public init(match: IntentMatch, difference: String, suggestions: [Suggestion], receivedCount: Int) {
+            self.match = match; self.difference = difference; self.suggestions = suggestions; self.receivedCount = receivedCount
+        }
+    }
     public func validate(_ data: Data, draft: String, settings: SuggestionSettings) throws -> [Suggestion] {
         try inspect(data, draft: draft, settings: settings).suggestions
     }
     public func inspect(_ data: Data, draft: String, settings: SuggestionSettings) throws -> Report {
         guard data.count <= 65_536,
               let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              Set(object.keys).isSubset(of: ["suggestions", "assessment"]),
+              Set(object.keys).isSubset(of: ["suggestions", "assessment", "reading"]),
               let rows = object["suggestions"] as? [[String: Any]], rows.count <= SuggestionSettings.suggestionCountRange.upperBound else { throw SuggestionError.invalidResponse }
         let assessment: Assessment?
         if let value = object["assessment"] {
@@ -41,7 +59,36 @@ public struct ResponseValidator: Sendable {
                   known == .rewrite ? !rows.isEmpty : known == .natural || rows.isEmpty else { throw SuggestionError.invalidResponse }
             assessment = known
         } else { assessment = nil } // Legacy empty replies are unknown, never a green check.
+        let reading = assessment == .unsupported ? nil : Self.cleanReading(object["reading"])
+        let validated = validateRows(rows, draft: draft, extraContext: nil, settings: settings, assessment: assessment, isIntentRewrite: false)
+        // A rewrite that only touched punctuation means the draft needed nothing. Echoes of the draft prove nothing.
+        let onlyPunctuation = assessment == .rewrite && validated.punctuationOnly > 0 && validated.punctuationOnly + validated.echoes == rows.count
+        return Report(suggestions: validated.suggestions, receivedCount: rows.count, assessment: onlyPunctuation ? .natural : assessment, reading: reading)
+    }
+    /// Validates an intent-clarification response: compares the draft against the user's stated intent and
+    /// validates any target-language rewrites with the same safety and language checks.
+    public func intentCheck(_ data: Data, draft: String, intent: String, settings: SuggestionSettings) throws -> IntentReport {
+        guard data.count <= 65_536,
+              let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              Set(object.keys).isSubset(of: ["match", "difference", "suggestions"]),
+              let rawMatch = object["match"] as? String, let match = IntentMatch(rawValue: rawMatch),
+              let rows = object["suggestions"] as? [[String: Any]], rows.count <= SuggestionSettings.suggestionCountRange.upperBound else { throw SuggestionError.invalidResponse }
+        if match == .unsupported {
+            guard rows.isEmpty else { throw SuggestionError.invalidResponse }
+            return IntentReport(match: .unsupported, difference: "", suggestions: [], receivedCount: 0)
+        }
+        guard let rawDifference = object["difference"] as? String, let difference = Self.cleanNote(rawDifference, limit: 600) else { throw SuggestionError.invalidResponse }
+        if match == .mismatch, rows.isEmpty { throw SuggestionError.invalidResponse }
+        let validated = validateRows(rows, draft: draft, extraContext: intent, settings: settings,
+                                     assessment: match == .match ? .natural : .rewrite, isIntentRewrite: true)
+        return IntentReport(match: match, difference: difference, suggestions: validated.suggestions, receivedCount: rows.count)
+    }
+    private func validateRows(_ rows: [[String: Any]], draft: String, extraContext: String?, settings: SuggestionSettings,
+                              assessment: Assessment?, isIntentRewrite: Bool) -> (suggestions: [Suggestion], punctuationOnly: Int, echoes: Int) {
         let original = TextNormalization.nfkc(draft)
+        let extra = extraContext.map(TextNormalization.nfkc) ?? ""
+        let maxLength = isIntentRewrite ? min(300, max(80, max(3 * original.count, 3 * extra.count))) : 3 * original.count
+        let contextForCandidate = extra.isEmpty ? original : original + " " + extra
         var seen = Set<String>()
         var punctuationOnly = 0, echoes = 0
         let suggestions = rows.compactMap { row -> Suggestion? in
@@ -54,17 +101,18 @@ public struct ResponseValidator: Sendable {
             }
             guard !text.isEmpty, !text.contains(where: { $0.isNewline }),
                   !text.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) || CharacterSet.illegalCharacters.contains($0) }),
-                  text != original, text.count <= 3 * original.count,
-                  // Casual versions of a correct draft are shown only when asked for.
-                  assessment != .natural || register != .casual || settings.casualForCorrectDrafts,
-                  settings.language.acceptsCandidate(text, original: original),
+                  text != original, text.count <= maxLength,
+                  // Casual versions of a correct draft are shown only when asked for; intent rewrites follow register preference directly.
+                  isIntentRewrite || assessment != .natural || register != .casual || settings.casualForCorrectDrafts,
+                  settings.language.acceptsCandidate(text, original: contextForCandidate),
                   // Dialect rows are their own group: only the selected dialect, never filtered by casual/polite preference.
                   register.isDialect ? register == settings.activeDialect.register :
                     (settings.registerPreference != .friendsCasual || register == .casual) &&
                     (settings.registerPreference != .politeCasual || register == .polite) else { return nil }
             // Reject newly introduced emoji/symbols. Numeric emoji properties alone are not sufficient.
             let emoji = text.unicodeScalars.filter { $0.properties.isEmojiPresentation || $0.value == 0xFE0F }
-            guard emoji.allSatisfy({ original.unicodeScalars.contains($0) }), seen.insert(text).inserted else { return nil }
+            let dedupKey = Self.strippingSentenceFinalMarks(text)
+            guard emoji.allSatisfy({ contextForCandidate.unicodeScalars.contains($0) }), seen.insert(dedupKey).inserted else { return nil }
             // NFKC turns Chinese full-width punctuation (，：；) into ASCII; checks use it, display keeps the model's punctuation.
             let display = settings.language.pack.keepPunctuation == true ? Self.keepingDraftEnding(raw.precomposedStringWithCanonicalMapping, draft: draft) : text
             let segments = settings.highlightChanges ? AIHighlights.validate(row["segments"], raw: raw, candidate: display,
@@ -73,19 +121,30 @@ public struct ResponseValidator: Sendable {
         }.prefix(settings.suggestionLimit).map { $0 }
         // Keep model ranking within each register and use the same order for display, cache and acceptance.
         let grouped = Register.allCases.flatMap { register in suggestions.filter { $0.register == register } }
-        // A rewrite that only touched punctuation means the draft needed nothing. Echoes of the draft prove nothing.
-        let onlyPunctuation = assessment == .rewrite && punctuationOnly > 0 && punctuationOnly + echoes == rows.count
-        return Report(suggestions: grouped, receivedCount: rows.count, assessment: onlyPunctuation ? .natural : assessment)
+        return (grouped, punctuationOnly, echoes)
+    }
+    /// One-line reader interpretation: invalid or empty values degrade cleanly to nil without dropping valid suggestions.
+    static func cleanReading(_ value: Any?, limit: Int = 240) -> String? {
+        guard let raw = value as? String else { return nil }
+        let cleaned = raw.components(separatedBy: .newlines)
+            .map { String(String.UnicodeScalarView($0.unicodeScalars.filter { !CharacterSet.controlCharacters.contains($0) })).trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }.joined(separator: " ")
+        guard !cleaned.isEmpty else { return nil }
+        return cleaned.count <= limit ? cleaned : String(cleaned.prefix(limit - 1)) + "…"
+    }
+    static func cleanNote(_ raw: String, limit: Int = 600) -> String? {
+        let text = raw.components(separatedBy: .newlines)
+            .map { String(String.UnicodeScalarView($0.unicodeScalars.filter { !CharacterSet.controlCharacters.contains($0) })).trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }.joined(separator: "\n")
+        guard !text.isEmpty else { return nil }
+        return text.count <= limit ? text : String(text.prefix(limit - 1)) + "…"
     }
     /// Plain text of an on-demand explanation: one string field, control characters removed, at most 600 characters.
     public func explanation(_ data: Data) throws -> String {
         guard data.count <= 8_192,
               let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              Set(object.keys) == ["explanation"], let raw = object["explanation"] as? String else { throw SuggestionError.invalidResponse }
-        let text = raw.components(separatedBy: .newlines)
-            .map { String(String.UnicodeScalarView($0.unicodeScalars.filter { !CharacterSet.controlCharacters.contains($0) })).trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }.joined(separator: "\n")
-        guard !text.isEmpty else { throw SuggestionError.invalidResponse }
-        return text.count <= 600 ? text : String(text.prefix(599)) + "…"
+              Set(object.keys) == ["explanation"], let raw = object["explanation"] as? String,
+              let text = Self.cleanNote(raw, limit: 600) else { throw SuggestionError.invalidResponse }
+        return text
     }
 }

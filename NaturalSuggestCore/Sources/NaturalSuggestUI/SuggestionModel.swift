@@ -34,6 +34,10 @@ import NaturalSuggestCore
     @Published public private(set) var explainedIndex: Int?
     /// The draft was already correct; the suggestions only offer another tone.
     @Published public private(set) var draftIsNatural = false
+    /// One-sentence common reading of the original draft as written.
+    @Published public private(set) var draftReading: String?
+    /// State of the optional "what I wanted to say" intent check.
+    @Published public private(set) var intentState: IntentCheckState = .idle
     private var personalData: Data?
     public var onStatusChange: ((Diagnostics) -> Void)?
     @Published public private(set) var sharingMessage = ""
@@ -67,6 +71,7 @@ import NaturalSuggestCore
             if items != suggestions { explainedIndex = nil }
             suggestions = items; status = state
             draftIsNatural = !items.isEmpty && engine?.draftAssessment == .natural
+            draftReading = engine?.draftReading
             suggestionDraft = engine?.suggestionDraft ?? ""
             timingText = engine?.cacheHit == true ? UIText.t("缓存命中，无需联网") : engine?.requestSeconds.map { String(format: UIText.t("本次联网耗时 %.2f 秒"), $0) } ?? ""
             onStatusChange?(state)
@@ -74,6 +79,12 @@ import NaturalSuggestCore
         engine?.onExplanationChange = { [weak self] states in
             self?.explanations = states
             if states.isEmpty { self?.explainedIndex = nil }
+        }
+        engine?.onIntentChange = { [weak self] state in
+            guard let self else { return }
+            if case .ready = state { explainedIndex = nil }
+            else if state == .idle { explainedIndex = nil }
+            intentState = state
         }
         reloadPersonalLexicon()
     }
@@ -183,10 +194,32 @@ import NaturalSuggestCore
     private func client(_ kind: ProviderKind) -> CompatibleProvider {
         CompatibleProvider(kind: kind, configuration: settings.configuration(for: kind), key: (try? keychain.read(kind.rawValue)) ?? "")
     }
+    /// True when the candidate list is currently displaying intent-based rewrites rather than initial polish suggestions.
+    public var isShowingIntentSuggestions: Bool {
+        if case .ready(_, let report) = intentState {
+            return report.match == .mismatch || !report.suggestions.isEmpty
+        }
+        return false
+    }
+    /// The candidates currently active on the card (intent rewrites when replacing initial candidates, otherwise initial suggestions).
+    public var activeSuggestions: [Suggestion] {
+        if case .ready(_, let report) = intentState, report.match == .mismatch || !report.suggestions.isEmpty {
+            return report.suggestions
+        }
+        return suggestions
+    }
     public func accept(_ index: Int, snapshot: DraftSnapshot) -> String? {
         reload()
         guard settings.enabled, settings.consent, !settings.blockedApps.contains(snapshot.appID) else { cancel(); return nil }
         return engine?.accept(index: index, current: snapshot)
+    }
+    /// Accepts whichever candidate list is currently active on the card, keeping the exact snapshot verification flow.
+    public func acceptActive(_ index: Int, snapshot: DraftSnapshot) -> String? {
+        reload()
+        guard settings.enabled, settings.consent, !settings.blockedApps.contains(snapshot.appID) else { cancel(); return nil }
+        return isShowingIntentSuggestions
+            ? engine?.acceptIntentSuggestion(index: index, current: snapshot)
+            : engine?.accept(index: index, current: snapshot)
     }
     /// Shows or hides why a suggestion was made. Only the first question costs a request; quality mode asks one provider.
     public func explain(_ index: Int) {
@@ -195,6 +228,26 @@ import NaturalSuggestCore
         guard settings.enabled, settings.consent, suggestions.indices.contains(index) else { return }
         explainedIndex = index
         engine?.explain(index: index, provider: client(settings.provider))
+    }
+    /// Shows or hides an explanation for the currently active candidate list (initial or intent rewrite).
+    public func explainActive(_ index: Int) {
+        guard explainedIndex != index else { explainedIndex = nil; return }
+        reload()
+        guard settings.enabled, settings.consent, activeSuggestions.indices.contains(index) else { return }
+        explainedIndex = index
+        if isShowingIntentSuggestions { engine?.explainIntentSuggestion(index: index, provider: client(settings.provider)) }
+        else { engine?.explain(index: index, provider: client(settings.provider)) }
+    }
+    /// Compares the checked draft against the user's intended meaning on demand; quality mode asks the primary provider once.
+    public func checkIntent(_ intent: String) {
+        reload()
+        guard settings.enabled, settings.consent else { return }
+        engine?.checkIntent(intent, provider: client(settings.provider))
+    }
+    /// Returns to the initial polish suggestions without re-requesting.
+    public func clearIntent() {
+        explainedIndex = nil
+        engine?.clearIntent()
     }
     private static func sharingError(_ error: any Error) -> String {
         if let error = error as? SharingFailure { return error.message }

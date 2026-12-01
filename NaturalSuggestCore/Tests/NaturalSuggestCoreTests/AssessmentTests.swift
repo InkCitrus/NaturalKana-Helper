@@ -104,7 +104,7 @@ private actor AssessmentProvider: SuggestionProvider {
     }
     @Test func schemaAndPromptRequireAnAssessmentWithoutAnotherCall() throws {
         let schema = CompatibleProvider.schema(maximumSuggestions: 5)
-        #expect(schema["required"] as? [String] == ["assessment", "suggestions"])
+        #expect(schema["required"] as? [String] == ["assessment", "reading", "suggestions"])
         let system = try PromptBuilder().system
         #expect(system.contains(#""assessment":"natural""#))
         #expect(system.contains(#""assessment":"unsupported""#))
