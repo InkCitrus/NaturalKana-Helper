@@ -1,88 +1,58 @@
 # NaturalKana Helper
 
-[中文](README.md) · [Build and usage](docs/STANDALONE_HELPER.md) · [Maintenance](docs/MAINTENANCE.md) · [Changelog](CHANGELOG.md)
+[中文](README.md) · [Detailed Guide](docs/STANDALONE_HELPER.md) · [Changelog](CHANGELOG.md) · [Maintenance](docs/MAINTENANCE.md)
 
-An independently maintained macOS AI polishing helper derived from [NaturalKana](https://github.com/cyber917/NaturalKana). Use your existing input method, write a sentence, and press a shortcut to view and apply suggestions.
+A lightweight macOS menu-bar AI phrasing helper that works alongside whatever input method you already use. Finish a sentence, press a shortcut to see how a native speaker would read it and how to phrase it more naturally, then apply it in place with a click or number key.
 
-Current version: **1.9 (build 20)**, verified on Apple Silicon. Independently maintained in the private [InkCitrus/NaturalKana-Helper](https://github.com/InkCitrus/NaturalKana-Helper) repository.
+Current version: **1.9** (Apple Silicon Mac). Independently maintained from the menu-bar helper in [NaturalKana](https://github.com/cyber917/NaturalKana).
 
-## Features
+## What It Does
 
-- Check the selection, or the sentence around the caret when nothing is selected. At the field's end, check its last sentence.
-- Apply a suggestion only to its recorded range after checking that the original text still matches.
-- Japanese, English, Chinese, Korean, French, and Russian, with separate online language switches.
-- Reader interpretation & intent check: each check returns a concise one-sentence gloss of how a typical reader would understand the original draft (in the configured AI explanation language), even when no rewrites are offered. An optional **What I meant…** entry lets you describe your intended meaning in a familiar language, highlights the exact gap, and offers target-language rewrites using the same verified replacement flow.
-- Correct sentences are marked as grammatically natural and still get more polite or formal versions, such as Japanese 丁寧語 or written-style English. Casual versions of polite sentences are off by default; turn on **Casual versions of correct sentences** in settings.
-- On-demand explanations: click **?** next to a suggestion or press Option + its number to get a short reason, in the independently selected explanation language. Nothing is requested unless you ask, so ordinary checks use no extra tokens.
-- Punctuation is not checked: suggestions never add a final period or question mark the draft lacks, and punctuation changes are not highlighted.
-- AI-supplied change fragments arrive with each rewrite. Validated fragments highlight whole changed expressions; missing or malformed annotations use plain text without an extra request.
-- A standalone settings window, configurable shortcuts, and macOS Keychain storage.
+- **Sentence-level check & safe replacement**: Checks your selection, or the sentence at the cursor when nothing is selected (including the last sentence at the end of a field). Verifies the original text before replacing, with native selection support for Typora and standard editors.
+- **See how it actually reads**: Every check includes a short one-sentence gloss of how a typical reader would understand your original sentence—even when the grammar is already natural and no rewrite is offered—so a grammatically fine sentence won't hide an unintended meaning.
+- **"What I meant…" intent check**: When the reading doesn't match what you wanted to say, open **What I meant…** on the card and describe your intent in Chinese, English, or any language you're comfortable with. The helper points out the exact gap and offers rewrites in the original sentence's language, using the same verified replacement flow.
+- **Alternative tones for correct sentences**: When your sentence is already grammatically natural, the card marks it as such and offers more polite or formal alternatives (such as Japanese 丁寧語 or written-style English). Casual variants for polite drafts can be turned on in Settings.
+- **On-demand explanations**: Click `?` or press `Option + number` to see a concise reason behind a rewrite. Nothing is sent unless you ask, and the AI explanation language can be chosen independently of the app interface language.
+- **Six languages & whole-word highlights**: Supports Japanese, English, Chinese, Korean, French, and Russian with auto-detection and per-language toggles. Highlights whole changed expressions and leaves punctuation alone.
+- **Standalone settings**: Works with OpenAI, DeepSeek, Qwen, Gemini, Claude, Kimi, or local/LAN servers, with API keys stored in macOS Keychain.
 
-The six built-in sample sentences were checked with DeepSeek. Other provider integrations are inherited from upstream. This derivative maintains the standalone macOS helper; upstream keyboard, input-method, and Windows sources remain available as reference.
+## Shortcuts
 
-## Build and use
+| Action | Default shortcut |
+| --- | --- |
+| Check selection or sentence at cursor | `Control + Option + J` |
+| Select all and check | `Control + Option + Shift + J` |
+| Apply a suggestion | Click it or press `1–9` |
+| Explain a suggestion | Click `?` or press `Option + number` |
+| Close card | `Esc` |
 
-Verified environment: Command Line Tools **Swift 6.4**, **macOS 26.5 SDK**, **arm64**. Before the first build, create a Code Signing certificate as described in [fixed local signing](docs/STANDALONE_HELPER.md#fixed-local-signing), then pin its SHA-1 fingerprint:
+## Download & Build
 
-```sh
-python3 tools/standalone_signing.py --configure <40-character-SHA1-fingerprint>
-```
+### Option 1: Download from GitHub Actions / Releases
 
-For subsequent builds, run from the repository root:
+Every push to `main` and every `v*` tag automatically builds `NaturalKana Helper.app`:
+
+- Grab the latest zip from **Actions → Build Standalone Helper**, or download a tagged version from **Releases**.
+- Unzip and move `NaturalKana Helper.app` into `~/Applications` or `/Applications`.
+
+> CI builds use ad-hoc signing, so macOS may ask you to re-enable Accessibility / Device Control permission after updating. If you update frequently and want permissions to stick across builds, build locally with your own signing certificate below.
+
+### Option 2: Build locally
+
+Pin a local code-signing certificate once (see [fixed local signing](docs/STANDALONE_HELPER.md#fixed-local-signing)), then run:
 
 ```sh
 bash tools/build_standalone_helper.sh
 ```
 
-Output: `.build-local/standalone/NaturalKana Helper.app`. Install it at a fixed Applications location, then remove the staging copy. See [standalone documentation](docs/STANDALONE_HELPER.md) for build parameters, system permissions, and test commands.
+The built app lands at `.build-local/standalone/NaturalKana Helper.app`; move it to `~/Applications` to install.
 
-The Git-ignored `Config/LocalSigning.json` stores only the certificate fingerprint; the private key stays in Keychain. Builds reuse that exact identity and stop if it is unavailable, with no automatic ad hoc fallback. On first use, verify that `codesign` is requesting your signing key before choosing **Always Allow** to avoid repeated approval for that key.
+## First Run
 
-After changing signers, reading the saved provider API key may require a separate Keychain password confirmation. If the requester is **NaturalKana Helper** and the item is **NaturalKana.provider**, it is this app's saved provider credential. Enter the Keychain password on your Mac and choose **Always Allow**; **Allow** covers only that access. This permission is separate from the signing key and system text-control permission, and the password prompt may not offer Touch ID. See [Apple's Keychain permission guide](https://support.apple.com/guide/keychain-access/kyca1243/mac).
+1. The helper lives in the menu bar (no Dock icon). Click the speech-bubble icon to open **Settings**, add your provider endpoint and API key, and turn on suggestions.
+2. Grant text-control access in **System Settings → Privacy & Security → Accessibility** (or **Device Control and Data Access** on newer macOS). If permissions ever need a refresh after an update, run `zsh tools/open_standalone_permissions.command` or see [permission notes](docs/STANDALONE_HELPER.md#permissions-after-updates).
 
-The app lives in the menu bar and does not normally appear in the Dock. Open its settings, configure your own provider and API key, and enable suggestions. On the verified macOS 27 English interface, permission is under **System Settings → Privacy & Security → Device Control and Data Access**.
+## Privacy & Credits
 
-## Permission denied after an update
-
-An enabled switch can still refer to the previous build. Earlier builds used ad hoc signing, so an update changed the code identity. macOS also validates that identity, rather than relying only on the app name or path. Builds now default to a fixed local certificate to preserve identity across updates. The first transition from ad hoc signing still requires reauthorization; changing certificates, installation locations, or system policy may also require confirmation.
-
-1. Quit the helper and open **Device Control and Data Access** above; older macOS versions may call it **Accessibility**.
-2. Remove only the old **NaturalKana Helper.app** entry.
-3. Click `+`, add the app from its actual installed location (usually `~/Applications/NaturalKana Helper.app`), and enable it. Complete any Touch ID/password prompt yourself.
-4. Reopen the helper and test **Control + Option + J**.
-
-Double-click the [permission repair guide](tools/open_standalone_permissions.command), or run:
-
-```sh
-zsh tools/open_standalone_permissions.command
-```
-
-It reveals the installed app in Finder and tries to open the corresponding privacy pane. You still confirm access in System Settings. It does not reset TCC, re-sign, or launch the app. See [permissions after updates](docs/STANDALONE_HELPER.md#permissions-after-updates) for details and path options.
-
-| Action | Default shortcut |
-| --- | --- |
-| Check selection or caret sentence | Control + Option + J |
-| Select all and check | Control + Option + Shift + J |
-| Apply a suggestion | Click it or press its number |
-| Explain a suggestion | Click its ? or press Option + its number |
-| Dismiss suggestions | Esc |
-
-Typora uses native selections and verifies the copied original before replacement. For ambiguous math/table content, select the prose explicitly. CotEditor uses the standard text-field path.
-
-Each checked sentence or selection must be one line and at most 200 characters. Some apps require an explicit selection. Ambiguous Russian abbreviations such as `г.` can require manual selection, and conservative French language gates may reject some short phrases.
-
-## Maintenance and verification
-
-`main` is this derivative's only maintenance branch and holds its full history. `origin` points to the private derivative repository and `upstream` tracks NaturalKana. Generic fixes and standalone adaptation are kept in separate commits. See [maintenance notes](docs/MAINTENANCE.md).
-
-Version 1.9 passed **273 tests in 56 suites**; version 1.4 also passed **29,216 cases** in independent local property harnesses. These checks do not guarantee correct rewriting of arbitrary input.
-
-## Provenance, privacy, and licenses
-
-The adaptation baseline is NaturalKana commit `9edd364d502d8344d581d7602efc8ec98a199491`; original Git history is retained. See [upstream provenance](docs/UPSTREAM.md) for source links and reference documentation.
-
-Online checks send the current sentence, expression preferences, and matching vocabulary directly to the configured provider. User API keys stay in macOS Keychain and are not included in source or tests.
-
-[LICENSE](LICENSE), [third-party notices](THIRD_PARTY_NOTICES.md), and [licenses/](licenses/) are retained. NaturalKana derives from azooKey and azooKey-Desktop; their code, dictionaries, models, and data retain their respective licenses.
-
-Settings → General separates the interface language from the AI explanation language. Explanation language controls reader meanings, intent checks, and explanations; rewrites stay in the original language. The suggestion list scrolls within the available screen space to keep the original sentence visible.
+- Checks send only the current sentence (up to 200 characters), your phrasing preferences, and any matching lexicon entries directly to the provider you configure. API keys stay in macOS Keychain.
+- Derived from [NaturalKana](https://github.com/cyber917/NaturalKana) (built on azooKey and azooKey-Desktop). Original git history and licenses are preserved in [LICENSE](LICENSE), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), and [UPSTREAM.md](docs/UPSTREAM.md).

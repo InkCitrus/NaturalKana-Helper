@@ -6,14 +6,22 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 sign_identity="$(python3 "$root/tools/standalone_signing.py")"
 export DEVELOPER_DIR="${DEVELOPER_DIR:-$(xcode-select -p)}"
 sdk="${NATURALKANA_SDK:-$DEVELOPER_DIR/SDKs/MacOSX26.5.sdk}"
-if [[ ! -d "$sdk" ]]; then sdk="$(xcrun --show-sdk-path)"; fi
+use_custom_sdk=0
+if [[ -d "$sdk" ]]; then
+  use_custom_sdk=1
+else
+  sdk="$(xcrun --show-sdk-path)"
+fi
 scratch="$root/.build-local/standalone-build"
 cache="$root/.build-local"
 export CLANG_MODULE_CACHE_PATH="$cache/modules26"
 export SWIFTPM_MODULECACHE_OVERRIDE="$cache/modules26"
-args=(--disable-sandbox --build-system swiftbuild --sdk "$sdk" --package-path "$root/NaturalSuggestCore"
+args=(--disable-sandbox --package-path "$root/NaturalSuggestCore"
       --scratch-path "$scratch" --cache-path "$cache/cache" --config-path "$cache/config"
       --security-path "$cache/security" -c release --arch arm64)
+if [[ "$use_custom_sdk" -eq 1 ]]; then
+  args+=(--build-system swiftbuild --sdk "$sdk")
+fi
 swift build "${args[@]}" --product NaturalKanaHelper
 bin="$(swift build "${args[@]}" --show-bin-path)"
 app="${NATURALKANA_HELPER_OUT:-$root/.build-local/standalone}/NaturalKana Helper.app"
