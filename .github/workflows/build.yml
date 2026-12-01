@@ -1,0 +1,73 @@
+name: Build Standalone Helper
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    outputs:
+      version: ${{ steps.package.outputs.version }}
+      build_number: ${{ steps.package.outputs.build_number }}
+      artifact_name: ${{ steps.package.outputs.artifact_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build standalone macOS app (ad-hoc signed)
+        env:
+          NATURALKANA_SIGN_IDENTITY: '-'
+        run: bash tools/build_standalone_helper.sh
+
+      - name: Package app bundle and checksum
+        id: package
+        run: |
+          app=".build-local/standalone/NaturalKana Helper.app"
+          version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")"
+          build_number="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Contents/Info.plist")"
+          artifact="NaturalKana-Helper-v${version}-build${build_number}-macos-arm64"
+          mkdir -p dist
+          ditto -c -k --sequesterRsrc --keepParent "$app" "dist/${artifact}.zip"
+          (cd dist && shasum -a 256 "${artifact}.zip" > "${artifact}.zip.sha256")
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "build_number=${build_number}" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=${artifact}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload macOS app artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.package.outputs.artifact_name }}
+          path: |
+            dist/*.zip
+            dist/*.sha256
+          retention-days: 30
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.artifact_name }}
+          path: dist
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" dist/* --clobber
+          else
+            gh release create "$tag" dist/* \
+              --title "NaturalKana Helper ${tag}" \
+              --generate-notes
+          fi
