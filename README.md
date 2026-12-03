@@ -4,7 +4,7 @@
 
 一个轻量的 macOS 菜单栏 AI 润色小助手，配合你平时用的任何输入法工作。写完一句话按快捷键，就能看到母语者会怎么理解这句话、怎么说更自然，点一下或按数字键即可原位替换。
 
-当前版本：**1.9**（Apple Silicon Mac）。基于 [NaturalKana](https://github.com/cyber917/NaturalKana) 的菜单栏小助手独立维护。
+当前版本：**1.9.1**（Apple Silicon Mac）。基于 [NaturalKana](https://github.com/cyber917/NaturalKana) 的菜单栏小助手独立维护。
 
 ## 主要功能
 

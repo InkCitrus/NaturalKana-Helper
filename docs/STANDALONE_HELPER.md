@@ -103,7 +103,7 @@ env DEVELOPER_DIR=/Library/Developer/CommandLineTools \
   -c release --arch arm64
 ```
 
-Version 1.9 was verified with 273 tests in 56 suites. For version 1.4, independent local property harnesses additionally exercised 29,216 cases. Live checks use synthetic editor documents or built-in sample sentences and the configured provider; no API key is stored in this repository.
+Version 1.9.1 was verified with 274 tests in 56 suites. For version 1.4, independent local property harnesses additionally exercised 29,216 cases. Live checks use synthetic editor documents or built-in sample sentences and the configured provider; no API key is stored in this repository.
 
 The AppKit hosting-size regression runs separately from main-actor debounce/cancellation tests: use `--skip SuggestionCardLayoutTests` for the core suite, then `--filter SuggestionCardLayoutTests` for the layout suite with the same build arguments. CI runs both groups.
 
