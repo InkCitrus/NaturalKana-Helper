@@ -151,6 +151,8 @@ struct IntentCheckPromptSchemaAndValidatorTests {
         let prompt = try PromptBuilder().intentCheck(draft: "写真が欲しいですか？", intent: "要不要我帮你拍照片？", settings: settings)
         #expect(prompt.reply == .intentCheck)
         #expect(prompt.includeHighlights)
+        #expect(prompt.system.contains("REVISE draft, DO NOT translate intent from scratch"))
+        #expect(prompt.system.contains("NEVER copy illustrative examples"))
         #expect(prompt.system.contains("Write difference in Simplified Chinese"))
         #expect(prompt.system.contains("Do NOT repeat the full draft sentence verbatim"))
         #expect(prompt.system.contains("Output Japanese sentences only"))

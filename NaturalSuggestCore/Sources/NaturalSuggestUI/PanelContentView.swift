@@ -23,7 +23,7 @@ import SwiftUI
         hasVerticalScroller = true; autohidesScrollers = true; scrollerStyle = .overlay
         hasHorizontalScroller = false; horizontalScrollElasticity = .none; verticalScrollElasticity = .none
         document.addSubview(hosting); documentView = document
-        wantsLayer = true; layer?.cornerRadius = 12; layer?.masksToBounds = true
+        wantsLayer = true; layer?.cornerRadius = 14; layer?.masksToBounds = true
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 

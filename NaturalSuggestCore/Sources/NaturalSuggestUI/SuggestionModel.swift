@@ -42,6 +42,11 @@ import NaturalSuggestCore
     public var onStatusChange: ((Diagnostics) -> Void)?
     @Published public private(set) var sharingMessage = ""
     private let defaults: UserDefaults?
+    /// Process-local in-memory API key cache so each check/explanation/intent call does not re-query the login Keychain.
+    /// Invalidated whenever any settings view writes or deletes a key (tracked via a non-secret revision token in defaults).
+    private static var cachedKeys: [String: String] = [:]
+    private static var cachedKeyRevision: String?
+    private static let keyRevisionDefaultsKey = "nk.keyRevision"
     private var keychain: KeychainStore {
         get throws {
             #if os(iOS)
@@ -139,9 +144,16 @@ import NaturalSuggestCore
     @discardableResult public func save(openAIKey: String = "", qwenKey: String = "", providerKeys: [ProviderKind: String] = [:]) -> Bool {
         do {
             guard let defaults else { throw SharingFailure.defaultsUnavailable }
-            if !openAIKey.isEmpty { try keychain.write(openAIKey, account: ProviderKind.openAI.rawValue) }
-            if !qwenKey.isEmpty { try keychain.write(qwenKey, account: ProviderKind.qwen.rawValue) }
-            for (kind, key) in providerKeys where !key.isEmpty { try keychain.write(key, account: kind.rawValue) }
+            var updatedKeys: [String: String] = [:]
+            if !openAIKey.isEmpty { try keychain.write(openAIKey, account: ProviderKind.openAI.rawValue); updatedKeys[ProviderKind.openAI.rawValue] = openAIKey }
+            if !qwenKey.isEmpty { try keychain.write(qwenKey, account: ProviderKind.qwen.rawValue); updatedKeys[ProviderKind.qwen.rawValue] = qwenKey }
+            for (kind, key) in providerKeys where !key.isEmpty { try keychain.write(key, account: kind.rawValue); updatedKeys[kind.rawValue] = key }
+            if !updatedKeys.isEmpty {
+                let revision = UUID().uuidString
+                defaults.set(revision, forKey: Self.keyRevisionDefaultsKey)
+                Self.cachedKeyRevision = revision
+                for (account, key) in updatedKeys { Self.cachedKeys[account] = key }
+            }
             defaults.set(try JSONEncoder().encode(settings), forKey: "nk.settings")
             engine?.cancel(clearCache: true); settingsMessage = UIText.t("已保存。密钥保存在系统钥匙串。")
             return true
@@ -164,7 +176,14 @@ import NaturalSuggestCore
         update(DraftSnapshot(text: settings.language.testDraft, fieldID: "settings-test"), explicit: true)
     }
     public func deleteKey(_ kind: ProviderKind) {
-        do { try keychain.write("", account: kind.rawValue); engine?.cancel(clearCache: true); settingsMessage = UIText.t("密钥已删除。") }
+        do {
+            try keychain.write("", account: kind.rawValue)
+            Self.cachedKeys.removeValue(forKey: kind.rawValue)
+            let revision = UUID().uuidString
+            defaults?.set(revision, forKey: Self.keyRevisionDefaultsKey)
+            Self.cachedKeyRevision = revision
+            engine?.cancel(clearCache: true); settingsMessage = UIText.t("密钥已删除。")
+        }
         catch { settingsMessage = UIText.t("无法删除密钥。") }
     }
     public func cancel() { engine?.cancel(clearCache: true) }
@@ -191,8 +210,19 @@ import NaturalSuggestCore
         if let keyboardLanguage { effective.language = keyboardLanguage; effective.autoLanguage = false }
         engine.update(snapshot, settings: effective, provider: provider, explicit: explicit)
     }
+    private func readKey(_ kind: ProviderKind) -> String {
+        let revision = defaults?.string(forKey: Self.keyRevisionDefaultsKey)
+        if revision != Self.cachedKeyRevision {
+            Self.cachedKeys.removeAll()
+            Self.cachedKeyRevision = revision
+        }
+        if let cached = Self.cachedKeys[kind.rawValue] { return cached }
+        guard let key = try? keychain.read(kind.rawValue), !key.isEmpty else { return "" }
+        Self.cachedKeys[kind.rawValue] = key
+        return key
+    }
     private func client(_ kind: ProviderKind) -> CompatibleProvider {
-        CompatibleProvider(kind: kind, configuration: settings.configuration(for: kind), key: (try? keychain.read(kind.rawValue)) ?? "")
+        CompatibleProvider(kind: kind, configuration: settings.configuration(for: kind), key: readKey(kind))
     }
     /// True when the candidate list is currently displaying intent-based rewrites rather than initial polish suggestions.
     public var isShowingIntentSuggestions: Bool {
@@ -361,8 +391,19 @@ public struct SuggestionStrip: View {
 }
 
 public enum HighlightedSuggestion {
+    /// Highlights changed words only when there is unchanged content to contrast against;
+    /// an entirely changed sentence stays primary text instead of turning into a wall of solid accent blue.
+    public static func shouldHighlight(_ segments: [SuggestionSpan]) -> Bool {
+        var changedCount = 0, unchangedCount = 0
+        for span in segments {
+            let count = span.text.filter { !$0.isWhitespace && !$0.isPunctuation }.count
+            if span.changed { changedCount += count } else { unchangedCount += count }
+        }
+        return changedCount > 0 && unchangedCount > 0
+    }
     public static func text(_ candidate: String, original: String, enabled: Bool = true, segments: [SuggestionSpan]? = nil) -> Text {
-        guard enabled, let segments, segments.map(\.text).joined().utf8.elementsEqual(candidate.utf8) else { return Text(candidate).foregroundColor(.primary) }
+        guard enabled, let segments, segments.map(\.text).joined().utf8.elementsEqual(candidate.utf8),
+              shouldHighlight(segments) else { return Text(candidate).foregroundColor(.primary) }
         return segments.reduce(Text("")) { text, span in
             text + Text(span.text).foregroundColor(span.changed ? .accentColor : .primary)
         }

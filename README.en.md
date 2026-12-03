@@ -4,7 +4,7 @@
 
 A lightweight macOS menu-bar AI phrasing helper that works alongside whatever input method you already use. Finish a sentence, press a shortcut to see how a native speaker would read it and how to phrase it more naturally, then apply it in place with a click or number key.
 
-Current version: **1.9** (Apple Silicon Mac). Independently maintained from the menu-bar helper in [NaturalKana](https://github.com/cyber917/NaturalKana).
+Current version: **1.9.1** (Apple Silicon Mac). Independently maintained from the menu-bar helper in [NaturalKana](https://github.com/cyber917/NaturalKana).
 
 ## What It Does
 

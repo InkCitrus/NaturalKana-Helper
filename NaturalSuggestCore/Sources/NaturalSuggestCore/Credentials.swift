@@ -39,6 +39,17 @@ public struct KeychainStore: Sendable {
             guard status == errSecSuccess || status == errSecItemNotFound else { throw KeychainFailure(status) }
             return
         }
+        // Standalone macOS login keychain items keep their original creator's ACL across SecItemUpdate.
+        // Recreating the item when no shared access group is used binds ownership cleanly to the current signer.
+        if accessGroup == nil {
+            let deleted = SecItemDelete(attributes as CFDictionary)
+            guard deleted == errSecSuccess || deleted == errSecItemNotFound else { throw KeychainFailure(deleted) }
+            var new = attributes; new[kSecValueData as String] = Data(key.utf8)
+            new[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            let added = SecItemAdd(new as CFDictionary, nil)
+            guard added == errSecSuccess else { throw KeychainFailure(added) }
+            return
+        }
         let update: [String: Any] = [kSecValueData as String: Data(key.utf8)]
         let status = SecItemUpdate(attributes as CFDictionary, update as CFDictionary)
         if status == errSecItemNotFound {

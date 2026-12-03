@@ -128,5 +128,19 @@ import NaturalSuggestUI
         #expect(panel.frame.height > loadingHeight + 80)
         #expect(abs(panel.frame.height - host.fittingSize.height) <= 1)
     }
+    @Test func fullRewriteDoesNotTurnEntireCandidateSolidBlue() {
+        let partial: [SuggestionSpan] = [
+            .init(text: "The reliability is high, ", changed: false),
+            .init(text: "but there is a positive bias", changed: true),
+            .init(text: ".", changed: false)
+        ]
+        #expect(HighlightedSuggestion.shouldHighlight(partial))
+
+        let allChanged: [SuggestionSpan] = [
+            .init(text: "It's consistent overall, around 1049 to 1051", changed: true),
+            .init(text: ".", changed: false)
+        ]
+        #expect(!HighlightedSuggestion.shouldHighlight(allChanged))
+    }
 }
 #endif
