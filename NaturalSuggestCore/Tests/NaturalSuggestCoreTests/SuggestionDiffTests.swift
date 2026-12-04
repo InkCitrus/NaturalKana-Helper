@@ -96,6 +96,29 @@ struct SuggestionDiffTests {
         #expect(SuggestionDiff.spans(original: "same", candidate: "same") == [SuggestionSpan(text: "same", changed: false)])
         #expect(SuggestionDiff.spans(original: "hello", candidate: "").isEmpty)
     }
+
+    @Test func semanticFallbackKeepsJapaneseInflectionsAndEnglishWordMatchesWhole() {
+        let jp = SuggestionDiff.semanticSpans(original: "今日は雨が降るがする", candidate: "今日は雨が降りそうな気がする", language: .japanese)
+        #expect(jp == [
+            SuggestionSpan(text: "今日は雨が", changed: false),
+            SuggestionSpan(text: "降りそうな気", changed: true),
+            SuggestionSpan(text: "がする", changed: false)
+        ])
+
+        for word in ["怖い", "恐ろしい"] {
+            let spans = SuggestionDiff.semanticSpans(original: "この映画はとても恐怖", candidate: "この映画はとても" + word, language: .japanese)
+            #expect(spans == [SuggestionSpan(text: "この映画はとても", changed: false), SuggestionSpan(text: word, changed: true)])
+        }
+
+        let en = SuggestionDiff.semanticSpans(
+            original: "The reliability is high, while there is a bias towards positivity.",
+            candidate: "The reliability is high, while there is a positive bias.",
+            language: .english
+        )
+        #expect(en.map(\.text).joined() == "The reliability is high, while there is a positive bias.")
+        #expect(en.filter(\.changed).map(\.text) == ["positive"])
+        #expect(en.contains { !$0.changed && $0.text.contains("bias") })
+    }
 }
 
 struct PunctuationIsNotCheckedTests {

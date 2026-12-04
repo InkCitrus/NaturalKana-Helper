@@ -141,6 +141,32 @@ import NaturalSuggestUI
             .init(text: ".", changed: false)
         ]
         #expect(!HighlightedSuggestion.shouldHighlight(allChanged))
+        #expect(HighlightedSuggestion.resolvedSpans(
+            "It's consistent overall, but the readings come out a bit high—around 1049 to 1051 rather than the expected 1000.",
+            original: "The reliability is high, while there is a bias towards positivity.",
+            segments: nil,
+            language: .english
+        ) == nil)
+    }
+    @Test func missingOrDegenerateAISegmentsFallBackToSemanticWordDiff() {
+        let draft = "今日は雨が降るがする"
+        let candidate = "今日は雨が降りそうな気がする"
+        let expected: [SuggestionSpan] = [
+            .init(text: "今日は雨が", changed: false),
+            .init(text: "降りそうな気", changed: true),
+            .init(text: "がする", changed: false)
+        ]
+        #expect(HighlightedSuggestion.resolvedSpans(candidate, original: draft, segments: nil, language: .japanese) == expected)
+        #expect(HighlightedSuggestion.resolvedSpans(candidate, original: draft, segments: [.init(text: candidate, changed: true)], language: .japanese) == expected)
+        #expect(HighlightedSuggestion.resolvedSpans(candidate, original: draft, segments: [.init(text: candidate, changed: false)], language: .japanese) == expected)
+
+        // Valid informative AI segments still take precedence over local diff.
+        let aiPreferred: [SuggestionSpan] = [
+            .init(text: "今日は雨が降る", changed: false),
+            .init(text: "気がする", changed: true)
+        ]
+        #expect(HighlightedSuggestion.resolvedSpans("今日は雨が降る気がする", original: draft, segments: aiPreferred, language: .japanese) == aiPreferred)
+        #expect(HighlightedSuggestion.resolvedSpans(candidate, original: draft, enabled: false, segments: nil, language: .japanese) == nil)
     }
 }
 #endif

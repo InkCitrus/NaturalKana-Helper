@@ -53,4 +53,36 @@ struct NativeParagraphDraftTests {
         #expect(plan.draft.range.length == last.utf16.count)
         #expect(plan.draft.text == last)
     }
+    @Test func softBreakBoundaryRecoveryHandlesSkippedFirstAndLastCharactersSafely() {
+        // Typora `<span>\n</span>` soft-break off-by-one: single skipped character in the same AX element.
+        #expect(NativeParagraphDraft.shouldRecoverLeadingBoundary(
+            paragraphText: "iving the control group a placebo can even out the difference.",
+            skipped: "G", sameElement: true
+        ))
+        #expect(NativeParagraphDraft.shouldRecoverLeadingBoundary(
+            paragraphText: "日は雨が降る気がする。", skipped: "今", sameElement: true
+        ))
+        #expect(NativeParagraphDraft.shouldRecoverLeadingBoundary(
+            paragraphText: "\u{FFFD}\u{200D}👩‍👧‍👦 Family waits here.", skipped: "\u{FFFD}", sameElement: true
+        ))
+        // Do not cross into a different element (such as inline rendered math) or expand past a newline/multi-char run.
+        #expect(!NativeParagraphDraft.shouldRecoverLeadingBoundary(paragraphText: " is positive.", skipped: "x", sameElement: false))
+        #expect(!NativeParagraphDraft.shouldRecoverLeadingBoundary(paragraphText: " After math.", skipped: "[MATH]", sameElement: true))
+        #expect(!NativeParagraphDraft.shouldRecoverLeadingBoundary(paragraphText: "\nGiving...", skipped: "G", sameElement: true))
+        #expect(!NativeParagraphDraft.shouldRecoverLeadingBoundary(paragraphText: "Giving...", skipped: "\n", sameElement: true))
+
+        // Trailing single character before a soft break (`.\n`, `す\n`), without crossing into inline math (`""`) or normal paragraph end (`"\n"`).
+        #expect(NativeParagraphDraft.shouldRecoverTrailingBoundary(
+            paragraphText: "First line ends with period", trailingLineText: ".\n", nextStepText: ".", sameElement: true
+        ))
+        #expect(NativeParagraphDraft.shouldRecoverTrailingBoundary(
+            paragraphText: "最初の行は日本語で", trailingLineText: "す\n", nextStepText: "す", sameElement: true
+        ))
+        #expect(!NativeParagraphDraft.shouldRecoverTrailingBoundary(
+            paragraphText: "Before inline math ", trailingLineText: "", nextStepText: "x", sameElement: true
+        ))
+        #expect(!NativeParagraphDraft.shouldRecoverTrailingBoundary(
+            paragraphText: "Normal paragraph end.", trailingLineText: "\n", nextStepText: "\n", sameElement: false
+        ))
+    }
 }

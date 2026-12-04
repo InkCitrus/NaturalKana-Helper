@@ -83,8 +83,15 @@ import NaturalSuggestCore
             Self.log.notice("Native paragraph marker unavailable"); return nil
         }
         let paragraph = Self(field: field, owners: owners, range: paragraphRange)
-        let lower = start(paragraphRange).takeRetainedValue(), upper = end(paragraphRange).takeRetainedValue()
-        guard let prefixRange = Markers.range(lower, caret), let whole = paragraph.text,
+        let rawParagraphText = paragraph.text
+        var lower = start(paragraphRange).takeRetainedValue(), upper = end(paragraphRange).takeRetainedValue()
+        // WebKit's AXParagraphTextMarkerRangeForTextMarker can land one unit inside a Typora soft break
+        // (`<span>\n</span>`), dropping the first character after it or the last character before it.
+        if let recovered = recoveredStart(from: lower, paragraphText: rawParagraphText) { lower = recovered }
+        if let recovered = recoveredEnd(from: upper, paragraphText: rawParagraphText) { upper = recovered }
+        guard let normalizedRange = Markers.range(lower, upper),
+              let prefixRange = Markers.range(lower, caret),
+              let whole = Self(field: field, owners: owners, range: normalizedRange).text,
               let prefix = Self(field: field, owners: owners, range: prefixRange).text,
               whole.utf16.starts(with: prefix.utf16),
               let plan = NativeParagraphDraft.make(paragraph: whole, prefix: prefix) else {
@@ -121,6 +128,39 @@ import NaturalSuggestCore
         }
         let result = Self(field: field, owners: owners, range: selection)
         return result.text == plan.draft.text ? result : nil
+    }
+    private func sameElement(_ first: CFTypeRef, _ second: CFTypeRef) -> Bool {
+        guard let a = parameter("AXUIElementForTextMarker", first),
+              let b = parameter("AXUIElementForTextMarker", second) else { return false }
+        return CFEqual(a, b)
+    }
+    private func recoveredStart(from lower: CFTypeRef, paragraphText: String?) -> CFTypeRef? {
+        guard let start = Markers.start, let rangeType = Markers.rangeType,
+              let lineRange = parameter("AXLineTextMarkerRangeForTextMarker", lower),
+              CFGetTypeID(lineRange) == rangeType() else { return nil }
+        let lineStart = start(lineRange).takeRetainedValue()
+        guard !CFEqual(lineStart, lower),
+              let gapRange = Markers.range(lineStart, lower),
+              let skipped = Self(field: field, owners: owners, range: gapRange).text,
+              NativeParagraphDraft.shouldRecoverLeadingBoundary(paragraphText: paragraphText, skipped: skipped,
+                                                                sameElement: sameElement(lineStart, lower)) else { return nil }
+        return lineStart
+    }
+    private func recoveredEnd(from upper: CFTypeRef, paragraphText: String?) -> CFTypeRef? {
+        guard let end = Markers.end, let rangeType = Markers.rangeType, let markerType = Markers.markerType,
+              let lineRange = parameter("AXLineTextMarkerRangeForTextMarker", upper),
+              CFGetTypeID(lineRange) == rangeType() else { return nil }
+        let lineEnd = end(lineRange).takeRetainedValue()
+        guard !CFEqual(upper, lineEnd),
+              let lineGap = Markers.range(upper, lineEnd),
+              let trailingLineText = Self(field: field, owners: owners, range: lineGap).text,
+              let next = parameter("AXNextTextMarkerForTextMarker", upper),
+              CFGetTypeID(next) == markerType(), !CFEqual(next, upper),
+              let nextGap = Markers.range(upper, next),
+              let nextStepText = Self(field: field, owners: owners, range: nextGap).text,
+              NativeParagraphDraft.shouldRecoverTrailingBoundary(paragraphText: paragraphText, trailingLineText: trailingLineText,
+                                                                 nextStepText: nextStepText, sameElement: sameElement(upper, next)) else { return nil }
+        return next
     }
 }
 #endif

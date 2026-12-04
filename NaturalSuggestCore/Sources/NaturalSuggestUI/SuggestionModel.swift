@@ -377,7 +377,7 @@ public struct SuggestionStrip: View {
                     Button { accept(index) } label: {
                         HStack(alignment: .top, spacing: 8) {
                             Text("\(index + 1)").monospacedDigit().foregroundStyle(.secondary).frame(width: 22)
-                            HighlightedSuggestion.text(suggestion.text, original: original, enabled: highlightChanges, segments: suggestion.segments)
+                            HighlightedSuggestion.text(suggestion.text, original: original, enabled: highlightChanges, segments: suggestion.segments, language: language)
                                 .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }.font(.system(size: 15)).padding(8).contentShape(Rectangle())
@@ -391,20 +391,35 @@ public struct SuggestionStrip: View {
 }
 
 public enum HighlightedSuggestion {
-    /// Highlights changed words only when there is unchanged content to contrast against;
-    /// an entirely changed sentence stays primary text instead of turning into a wall of solid accent blue.
+    /// Highlights changed words only when there is meaningful unchanged content to contrast against;
+    /// an entirely (or almost entirely) rewritten sentence stays primary text instead of turning into a wall of solid accent blue.
     public static func shouldHighlight(_ segments: [SuggestionSpan]) -> Bool {
         var changedCount = 0, unchangedCount = 0
         for span in segments {
             let count = span.text.filter { !$0.isWhitespace && !$0.isPunctuation }.count
             if span.changed { changedCount += count } else { unchangedCount += count }
         }
-        return changedCount > 0 && unchangedCount > 0
+        return changedCount > 0 && unchangedCount > 0 && unchangedCount * 10 >= (changedCount + unchangedCount)
     }
-    public static func text(_ candidate: String, original: String, enabled: Bool = true, segments: [SuggestionSpan]? = nil) -> Text {
-        guard enabled, let segments, segments.map(\.text).joined().utf8.elementsEqual(candidate.utf8),
-              shouldHighlight(segments) else { return Text(candidate).foregroundColor(.primary) }
-        return segments.reduce(Text("")) { text, span in
+    /// Resolves spans for display: prefers valid, informative AI segments, and falls back to a local word-aware diff
+    /// when model annotations are missing, malformed, or degenerate (all changed / all unchanged).
+    public static func resolvedSpans(_ candidate: String, original: String, enabled: Bool = true,
+                                     segments: [SuggestionSpan]? = nil, language: SuggestionLanguage? = nil) -> [SuggestionSpan]? {
+        guard enabled else { return nil }
+        if let segments, segments.map(\.text).joined().utf8.elementsEqual(candidate.utf8), shouldHighlight(segments) {
+            return segments
+        }
+        guard !original.isEmpty else { return nil }
+        let fallback = SuggestionDiff.semanticSpans(original: original, candidate: candidate, language: language)
+        guard fallback.map(\.text).joined().utf8.elementsEqual(candidate.utf8), shouldHighlight(fallback) else { return nil }
+        return fallback
+    }
+    public static func text(_ candidate: String, original: String, enabled: Bool = true,
+                            segments: [SuggestionSpan]? = nil, language: SuggestionLanguage? = nil) -> Text {
+        guard let spans = resolvedSpans(candidate, original: original, enabled: enabled, segments: segments, language: language) else {
+            return Text(candidate).foregroundColor(.primary)
+        }
+        return spans.reduce(Text("")) { text, span in
             text + Text(span.text).foregroundColor(span.changed ? .accentColor : .primary)
         }
     }
