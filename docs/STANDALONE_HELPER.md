@@ -75,7 +75,7 @@ Settings → General offers separate interface and AI explanation language choic
 - The panel picks its side once per popup, reserving room for a typical card: below the sentence, or above it near the bottom of the screen. The waiting pill and the card share the edge next to the sentence and the left edge, so the panel does not jump when suggestions arrive. Only a move the helper did not make itself counts as a user drag and is remembered; the helper's own repositioning, including pixel rounding, never changes the saved offset.
 - Punctuation is not checked. A candidate never ends with a final mark (。！？.!?…) the draft lacks, punctuation differences are never highlighted, and candidates that differ only in punctuation are dropped; when a rewrite contained only such candidates, the draft counts as needing no change.
 - Suggested replacements use the exact original UTF-16 range and verify that its text has not changed.
-- AI returns semantic change segments in the same response as each rewrite. The app verifies exact reconstruction, normalization and composed-character boundaries before coloring. Missing or malformed annotations use plain text; no local character diff or extra model request supplies the colors. Punctuation and whitespace stay uncolored.
+- AI returns semantic change segments in the same response as each rewrite. The app verifies exact reconstruction, normalization and composed-character boundaries before coloring. When model annotations are missing, malformed, or degenerate, the display falls back to a local word-aware `NLTokenizer` diff (without sending an extra model request) while keeping genuine full-sentence rewrites uncolored. Punctuation and whitespace stay uncolored.
 - The helper exposes all six bundled language packs: Japanese, English, Chinese, Korean, French, and Russian.
 
 Automatic segmentation uses macOS NaturalLanguage. Ambiguous abbreviations such as Russian `г.` can require an explicit selection. Language gates are conservative; some short French phrases without the pack's expected signals can be rejected. Language validation does not prove meaning equivalence or grammatical quality.
@@ -103,7 +103,7 @@ env DEVELOPER_DIR=/Library/Developer/CommandLineTools \
   -c release --arch arm64
 ```
 
-Version 1.9.1 was verified with 274 tests in 56 suites. For version 1.4, independent local property harnesses additionally exercised 29,216 cases. Live checks use synthetic editor documents or built-in sample sentences and the configured provider; no API key is stored in this repository.
+Version 1.9.2 was verified with 277 tests in 56 suites. For version 1.4, independent local property harnesses additionally exercised 29,216 cases. Live checks use synthetic editor documents or built-in sample sentences and the configured provider; no API key is stored in this repository.
 
 The AppKit hosting-size regression runs separately from main-actor debounce/cancellation tests: use `--skip SuggestionCardLayoutTests` for the core suite, then `--filter SuggestionCardLayoutTests` for the layout suite with the same build arguments. CI runs both groups.
 

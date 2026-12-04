@@ -401,7 +401,7 @@ public struct SuggestionCard: View {
                 Button { accept(index) } label: {
                     HStack(alignment: .top, spacing: 10) {
                         KeyCap(number: index + 1, active: active).padding(.top, 1)
-                        HighlightedSuggestion.text(suggestion.text, original: original, enabled: highlightChanges, segments: suggestion.segments)
+                        HighlightedSuggestion.text(suggestion.text, original: original, enabled: highlightChanges, segments: suggestion.segments, language: language)
                             .font(.system(size: 14.5))
                             .lineSpacing(2.5)
                             .multilineTextAlignment(.leading)

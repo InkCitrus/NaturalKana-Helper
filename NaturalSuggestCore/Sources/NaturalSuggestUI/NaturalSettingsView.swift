@@ -267,7 +267,7 @@ public struct NaturalSettingsView: View {
                 Text(model.statusText).font(.caption).foregroundStyle(.secondary)
                 if !model.timingText.isEmpty { Text(model.timingText).font(.caption).foregroundStyle(.secondary) }
                 if let reading = model.draftReading, !reading.isEmpty { Text(reading).font(.caption).foregroundStyle(.secondary).textSelection(.enabled) }
-                ForEach(Array(model.suggestions.enumerated()), id: \.offset) { _, item in HighlightedSuggestion.text(item.text, original: model.suggestionDraft, enabled: model.settings.highlightChanges, segments: item.segments).textSelection(.enabled) }
+                ForEach(Array(model.suggestions.enumerated()), id: \.offset) { _, item in HighlightedSuggestion.text(item.text, original: model.suggestionDraft, enabled: model.settings.highlightChanges, segments: item.segments, language: model.suggestionLanguage).textSelection(.enabled) }
             } footer: {
                 Text(UIText.t("密钥保存在设备钥匙串。测试连接会发送一条固定例句。"))
             }
@@ -358,7 +358,7 @@ public struct NaturalSettingsView: View {
                 if model.status != .idle { Text(model.statusText).font(.caption).foregroundStyle(.secondary) }
                 if !model.timingText.isEmpty { Text(model.timingText).font(.caption).foregroundStyle(.secondary) }
                 if let reading = model.draftReading, !reading.isEmpty { Text(reading).font(.caption).foregroundStyle(.secondary).textSelection(.enabled) }
-                ForEach(Array(model.suggestions.enumerated()), id: \.offset) { _, item in HighlightedSuggestion.text(item.text, original: model.suggestionDraft, enabled: model.settings.highlightChanges, segments: item.segments).textSelection(.enabled) }
+                ForEach(Array(model.suggestions.enumerated()), id: \.offset) { _, item in HighlightedSuggestion.text(item.text, original: model.suggestionDraft, enabled: model.settings.highlightChanges, segments: item.segments, language: model.suggestionLanguage).textSelection(.enabled) }
             } footer: {
                 footnote(UIText.t("密钥保存在设备钥匙串。测试连接会发送一条固定例句。"))
             }

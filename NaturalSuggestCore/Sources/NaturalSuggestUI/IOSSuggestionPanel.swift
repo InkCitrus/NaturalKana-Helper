@@ -36,7 +36,7 @@ public struct IOSSuggestionPanel: View {
             .padding(.horizontal, 14).frame(height: 34)
             ScrollView(.vertical) {
                 if suggestions.indices.contains(selection) {
-                    HighlightedSuggestion.text(suggestions[selection].text, original: original, enabled: highlightChanges, segments: suggestions[selection].segments).font(.system(size: 17))
+                    HighlightedSuggestion.text(suggestions[selection].text, original: original, enabled: highlightChanges, segments: suggestions[selection].segments, language: language).font(.system(size: 17))
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, minHeight: 52, alignment: .topLeading)
