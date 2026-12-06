@@ -22,8 +22,11 @@ public struct HelperShortcut: Codable, Equatable, Sendable {
         return Self.keys.contains { $0.code == keyCode } && modifiers & ~allowed == 0
             && modifiers & (Self.command | Self.control | Self.option) != 0
     }
+    public var keyLabel: String? {
+        Self.keys.first { $0.code == keyCode }?.label
+    }
     public var label: String {
         [(Self.control,"⌃"),(Self.option,"⌥"),(Self.shift,"⇧"),(Self.command,"⌘")]
-            .filter { modifiers & $0.0 != 0 }.map(\.1).joined() + (Self.keys.first { $0.code == keyCode }?.label ?? "?")
+            .filter { modifiers & $0.0 != 0 }.map(\.1).joined() + (keyLabel ?? "?")
     }
 }

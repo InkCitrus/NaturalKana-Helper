@@ -1,4 +1,14 @@
 import Foundation
+#if canImport(OSLog)
+import OSLog
+#endif
+
+private func logInvalidResponse(_ reason: StaticString) {
+    #if canImport(OSLog)
+    Logger(subsystem: "NaturalKana.NaturalSuggestCore", category: "ResponseValidation")
+        .notice("Rejected provider response: \(reason, privacy: .public)")
+    #endif
+}
 
 public protocol HTTPTransport: Sendable { func send(_ request: URLRequest) async throws -> (Data, Int) }
 private final class NoRedirects: NSObject, URLSessionTaskDelegate, Sendable {
@@ -124,29 +134,60 @@ public struct CompatibleProvider: SuggestionProvider {
             if [400, 422].contains(code) && (errorCode == "unsupported_parameter" || ["temperature", "response_format", "max_tokens", "max_completion_tokens", "enable_thinking"].contains(parameter)) { throw SuggestionError.unsupportedParameter }
             throw SuggestionError.httpStatus(code)
         }
-        guard let object else { throw SuggestionError.invalidResponse }
+        guard let object else { logInvalidResponse("non_json_envelope"); throw SuggestionError.invalidResponse }
         let content: String
         let usage = object["usage"] as? [String: Any] ?? [:]
         if native {
-            if object["stop_reason"] as? String == "max_tokens" { throw SuggestionError.truncated }
-            if object["stop_reason"] as? String == "refusal" { throw SuggestionError.refused }
-            guard object["stop_reason"] as? String == "end_turn", let blocks = object["content"] as? [[String: Any]] else { throw SuggestionError.invalidResponse }
+            let stopReason = (object["stop_reason"] as? String)?.lowercased()
+            if stopReason == "max_tokens" { throw SuggestionError.truncated }
+            if stopReason == "refusal" { throw SuggestionError.refused }
+            guard stopReason == "end_turn", let blocks = object["content"] as? [[String: Any]] else {
+                logInvalidResponse("anthropic_stop_reason"); throw SuggestionError.invalidResponse
+            }
             content = blocks.filter { $0["type"] as? String == "text" }.compactMap { $0["text"] as? String }.joined()
         } else {
             guard let choices = object["choices"] as? [[String: Any]], let choice = choices.first,
-                  let message = choice["message"] as? [String: Any] else { throw SuggestionError.invalidResponse }
-            if choice["finish_reason"] as? String == "length" { throw SuggestionError.truncated }
-            if choice["finish_reason"] as? String == "content_filter" ||
-                (message["refusal"] != nil && !(message["refusal"] is NSNull)) { throw SuggestionError.refused }
-            guard choice["finish_reason"] as? String == "stop", let text = message["content"] as? String else { throw SuggestionError.invalidResponse }
+                  let message = choice["message"] as? [String: Any] else {
+                logInvalidResponse("missing_choice"); throw SuggestionError.invalidResponse
+            }
+            let finishReason = (choice["finish_reason"] as? String)?.lowercased()
+            if finishReason == "length" { throw SuggestionError.truncated }
+            let hasRefusal = if let refusal = message["refusal"], !(refusal is NSNull) {
+                (refusal as? String)?.isEmpty != true
+            } else { false }
+            if finishReason == "content_filter" || hasRefusal { throw SuggestionError.refused }
+            guard finishReason == "stop", let text = message["content"] as? String else {
+                logInvalidResponse("chat_finish_reason"); throw SuggestionError.invalidResponse
+            }
             content = text
         }
-        // Accept a single JSON code fence, never extract JSON from explanatory prose.
-        var json = content.trimmingCharacters(in: .whitespacesAndNewlines)
-        if json.hasPrefix("```json\n"), json.hasSuffix("\n```") { json = String(json.dropFirst(8).dropLast(4)) }
-        else if json.hasPrefix("```\n"), json.hasSuffix("\n```") { json = String(json.dropFirst(4).dropLast(4)) }
+        let json = Self.unwrapJSONContent(content)
         return ProviderResult(json: Data(json.utf8), inputTokens: usage[native ? "input_tokens" : "prompt_tokens"] as? Int ?? 0,
                               outputTokens: usage[native ? "output_tokens" : "completion_tokens"] as? Int ?? 0)
+    }
+
+    /// Accepts a single outer Markdown JSON code fence (including CRLF, uppercase `JSON`, trailing fence spaces,
+    /// or single-line fences) and strips a leading BOM, while never extracting JSON from surrounding prose.
+    static func unwrapJSONContent(_ content: String) -> String {
+        var json = content.trimmingCharacters(in: .whitespacesAndNewlines)
+        if json.hasPrefix("\u{FEFF}") { json.removeFirst() }
+        guard json.hasPrefix("```"), json.hasSuffix("```"), json.count >= 6 else { return json }
+        let inner = json.dropFirst(3).dropLast(3)
+        guard !inner.contains("```") else { return json }
+        var body = inner
+        if let newline = body.firstIndex(where: \.isNewline) {
+            let tag = body[..<newline].trimmingCharacters(in: .whitespaces).lowercased()
+            guard tag.isEmpty || tag == "json" else { return json }
+            body = body[body.index(after: newline)...]
+        } else {
+            let trimmed = body.drop(while: \.isWhitespace)
+            if trimmed.lowercased().hasPrefix("json") {
+                let after = trimmed.dropFirst(4)
+                guard after.first?.isWhitespace == true else { return json }
+                body = after
+            }
+        }
+        return String(body).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
 public struct OpenAIProvider: SuggestionProvider {

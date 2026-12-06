@@ -326,6 +326,17 @@ public enum Diagnostics: Equatable, Sendable {
         }
     }
 
+    public var isRetryable: Bool {
+        switch self {
+        case .network, .timeout, .invalidResponse, .truncated, .unavailable, .noSuggestions, .rejectedSuggestions:
+            true
+        case .httpStatus(let code):
+            code == 429 || code >= 500
+        default:
+            false
+        }
+    }
+
     // Only fixed messages and numeric HTTP status are exposed; never echo provider bodies or keys.
     public var message: String {
         switch self {

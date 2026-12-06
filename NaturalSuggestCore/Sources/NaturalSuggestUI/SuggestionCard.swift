@@ -20,6 +20,7 @@ public struct SuggestionCard: View {
     public let accept: (Int) -> Void
     public let explain: (Int) -> Void
     public let dismiss: () -> Void
+    public let retry: (() -> Void)?
     public let submitIntent: ((String) -> Void)?
     public let clearIntent: (() -> Void)?
     public let onLayoutChange: (() -> Void)?
@@ -28,6 +29,7 @@ public struct SuggestionCard: View {
     @State private var hovered: Int?
     @State private var closeHovered = false
     @State private var returnHovered = false
+    @State private var retryHovered = false
     @State private var intentPromptHovered = false
     @State private var intentExpanded = false
     @State private var intentInput = ""
@@ -38,6 +40,7 @@ public struct SuggestionCard: View {
                 intentState: IntentCheckState = .idle, showingIntentSuggestions: Bool = false, canReturnToOriginal: Bool = false,
                 dragHandle: AnyView? = nil, width: CGFloat = 480,
                 accept: @escaping (Int) -> Void, explain: @escaping (Int) -> Void, dismiss: @escaping () -> Void,
+                retry: (() -> Void)? = nil,
                 submitIntent: ((String) -> Void)? = nil, clearIntent: (() -> Void)? = nil,
                 onLayoutChange: (() -> Void)? = nil, onEndEditing: (() -> Void)? = nil) {
         self.status = status; self.suggestions = suggestions; self.language = language; self.original = original
@@ -45,7 +48,7 @@ public struct SuggestionCard: View {
         self.explanations = explanations; self.explainedIndex = explainedIndex
         self.intentState = intentState; self.showingIntentSuggestions = showingIntentSuggestions; self.canReturnToOriginal = canReturnToOriginal
         self.dragHandle = dragHandle
-        self.accept = accept; self.explain = explain; self.dismiss = dismiss
+        self.accept = accept; self.explain = explain; self.dismiss = dismiss; self.retry = retry
         self.submitIntent = submitIntent; self.clearIntent = clearIntent
         self.onLayoutChange = onLayoutChange; self.onEndEditing = onEndEditing
         self.width = width
@@ -146,6 +149,19 @@ public struct SuggestionCard: View {
         .accessibilityLabel(UIText.t("关闭"))
     }
 
+    private func retryButton(_ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(UIText.t("重试"))
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundStyle(Color.accentColor)
+                .padding(.horizontal, 8).padding(.vertical, 3)
+                .background(Capsule().fill(Color.accentColor.opacity(retryHovered ? 0.17 : 0.1)))
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .onHover { retryHovered = $0 }
+    }
+
     /// Waiting and errors without a reading: as wide as the message, at most one card wide.
     private var statusPill: some View {
         HStack(spacing: 6) {
@@ -153,6 +169,7 @@ public struct SuggestionCard: View {
             SuggestionStatusIndicator(status: status == .idle ? .requesting : status)
             Text(status == .idle || status == .waiting ? UIText.t("正在获取建议…") : status.message)
                 .font(.callout).fixedSize(horizontal: false, vertical: true)
+            if status.isRetryable, let retry { retryButton(retry) }
             closeButton
         }
         .padding(.vertical, 5).padding(.leading, 4).padding(.trailing, 6)
@@ -190,6 +207,10 @@ public struct SuggestionCard: View {
                     SuggestionStatusIndicator(status: status)
                     Text(status.message).font(.callout).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+                    if status.isRetryable, let retry {
+                        Spacer(minLength: 8)
+                        retryButton(retry)
+                    }
                 }
                 .padding(.horizontal, 14).padding(.vertical, 10)
             }

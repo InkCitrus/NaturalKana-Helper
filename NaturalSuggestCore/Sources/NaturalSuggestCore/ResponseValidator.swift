@@ -1,6 +1,16 @@
 import Foundation
+#if canImport(OSLog)
+import OSLog
+#endif
 
 public struct ResponseValidator: Sendable {
+    private static func fail(_ reason: StaticString) -> SuggestionError {
+        #if canImport(OSLog)
+        Logger(subsystem: "NaturalKana.NaturalSuggestCore", category: "ResponseValidation")
+            .notice("Validation failed: \(reason, privacy: .public)")
+        #endif
+        return .invalidResponse
+    }
     public init() {}
     /// Punctuation is not checked: a candidate never adds a final mark the draft lacks,
     /// and one that differs from the draft only in punctuation is not a suggestion.
@@ -49,16 +59,29 @@ public struct ResponseValidator: Sendable {
     }
     public func inspect(_ data: Data, draft: String, settings: SuggestionSettings) throws -> Report {
         guard data.count <= 65_536,
-              let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              Set(object.keys).isSubset(of: ["suggestions", "assessment", "reading"]),
-              let rows = object["suggestions"] as? [[String: Any]], rows.count <= SuggestionSettings.suggestionCountRange.upperBound else { throw SuggestionError.invalidResponse }
+              let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { throw Self.fail("json_decode") }
+        guard Set(object.keys).isSubset(of: ["suggestions", "assessment", "reading"]) else { throw Self.fail("root_keys") }
         let assessment: Assessment?
         if let value = object["assessment"] {
-            // natural may list polite or dialect versions of a correct draft; unsupported never lists candidates.
-            guard let raw = value as? String, let known = Assessment(rawValue: raw),
-                  known == .rewrite ? !rows.isEmpty : known == .natural || rows.isEmpty else { throw SuggestionError.invalidResponse }
+            guard let raw = value as? String, let known = Assessment(rawValue: raw.trimmingCharacters(in: .whitespaces).lowercased()) else {
+                throw Self.fail("assessment_value")
+            }
             assessment = known
         } else { assessment = nil } // Legacy empty replies are unknown, never a green check.
+        let rows: [[String: Any]]
+        if let rawRows = object["suggestions"] {
+            guard let list = rawRows as? [[String: Any]] else { throw Self.fail("suggestions_type") }
+            guard list.count <= SuggestionSettings.suggestionCountRange.upperBound else { throw Self.fail("rows_overflow") }
+            rows = list
+        } else if assessment == .natural || assessment == .unsupported {
+            rows = []
+        } else {
+            throw Self.fail("missing_suggestions")
+        }
+        if let known = assessment {
+            // natural may list polite or dialect versions of a correct draft; unsupported never lists candidates.
+            guard known == .rewrite ? !rows.isEmpty : known == .natural || rows.isEmpty else { throw Self.fail("assessment_mismatch") }
+        }
         let reading = assessment == .unsupported ? nil : Self.cleanReading(object["reading"])
         let validated = validateRows(rows, draft: draft, extraContext: nil, settings: settings, assessment: assessment, isIntentRewrite: false)
         // A rewrite that only touched punctuation means the draft needed nothing. Echoes of the draft prove nothing.
@@ -69,16 +92,26 @@ public struct ResponseValidator: Sendable {
     /// validates any target-language rewrites with the same safety and language checks.
     public func intentCheck(_ data: Data, draft: String, intent: String, settings: SuggestionSettings) throws -> IntentReport {
         guard data.count <= 65_536,
-              let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              Set(object.keys).isSubset(of: ["match", "difference", "suggestions"]),
-              let rawMatch = object["match"] as? String, let match = IntentMatch(rawValue: rawMatch),
-              let rows = object["suggestions"] as? [[String: Any]], rows.count <= SuggestionSettings.suggestionCountRange.upperBound else { throw SuggestionError.invalidResponse }
+              let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { throw Self.fail("intent_json_decode") }
+        guard Set(object.keys).isSubset(of: ["match", "difference", "suggestions"]),
+              let rawMatch = object["match"] as? String,
+              let match = IntentMatch(rawValue: rawMatch.trimmingCharacters(in: .whitespaces).lowercased()) else { throw Self.fail("intent_root_or_match") }
+        let rows: [[String: Any]]
+        if let rawRows = object["suggestions"] {
+            guard let list = rawRows as? [[String: Any]] else { throw Self.fail("intent_suggestions_type") }
+            guard list.count <= SuggestionSettings.suggestionCountRange.upperBound else { throw Self.fail("intent_rows_overflow") }
+            rows = list
+        } else if match == .match || match == .unsupported {
+            rows = []
+        } else {
+            throw Self.fail("intent_missing_suggestions")
+        }
         if match == .unsupported {
-            guard rows.isEmpty else { throw SuggestionError.invalidResponse }
+            guard rows.isEmpty else { throw Self.fail("intent_unsupported_rows") }
             return IntentReport(match: .unsupported, difference: "", suggestions: [], receivedCount: 0)
         }
-        guard let rawDifference = object["difference"] as? String, let difference = Self.cleanNote(rawDifference, limit: 600) else { throw SuggestionError.invalidResponse }
-        if match == .mismatch, rows.isEmpty { throw SuggestionError.invalidResponse }
+        guard let rawDifference = object["difference"] as? String, let difference = Self.cleanNote(rawDifference, limit: 600) else { throw Self.fail("intent_difference") }
+        if match == .mismatch, rows.isEmpty { throw Self.fail("intent_mismatch_empty") }
         let validated = validateRows(rows, draft: draft, extraContext: intent, settings: settings,
                                      assessment: match == .match ? .natural : .rewrite, isIntentRewrite: true)
         return IntentReport(match: match, difference: difference, suggestions: validated.suggestions, receivedCount: rows.count)

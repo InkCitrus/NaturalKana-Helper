@@ -27,6 +27,7 @@ import NaturalSuggestUI
     private let panel = HelperPanel()
     private var session: Session?
     private var changes: AnyCancellable?
+    private var checkingUpdates = false
 
     /// Where the checked sentence came from, which decides how a suggestion is put back.
     private enum Source {
@@ -70,27 +71,72 @@ import NaturalSuggestUI
 
     // MARK: - Menu (rebuilt each time so it follows the interface language)
 
+    private func applyShortcut(_ shortcut: HelperShortcut, to item: NSMenuItem) {
+        guard let key = shortcut.keyLabel?.lowercased() else { return }
+        item.keyEquivalent = key
+        var mask: NSEvent.ModifierFlags = []
+        if shortcut.modifiers & HelperShortcut.control != 0 { mask.insert(.control) }
+        if shortcut.modifiers & HelperShortcut.option != 0 { mask.insert(.option) }
+        if shortcut.modifiers & HelperShortcut.shift != 0 { mask.insert(.shift) }
+        if shortcut.modifiers & HelperShortcut.command != 0 { mask.insert(.command) }
+        item.keyEquivalentModifierMask = mask
+    }
+
     func menuNeedsUpdate(_ menu: NSMenu) {
         model.reload()
         menu.removeAllItems()
-        menu.addItem(.init(title: UIText.t("检查当前句子") + "  " + checkShortcut.label, action: #selector(checkFromMenu), keyEquivalent: ""))
-        menu.addItem(.init(title: UIText.t("全选输入框并检查") + "  " + selectShortcut.label, action: #selector(selectFromMenu), keyEquivalent: ""))
+
+        // Section 1: Checking actions with native right-aligned shortcuts.
+        let checkItem = NSMenuItem(title: UIText.t("检查当前句子"), action: #selector(checkFromMenu), keyEquivalent: "")
+        applyShortcut(checkShortcut, to: checkItem)
+        menu.addItem(checkItem)
+        let selectItem = NSMenuItem(title: UIText.t("全选输入框并检查"), action: #selector(selectFromMenu), keyEquivalent: "")
+        applyShortcut(selectShortcut, to: selectItem)
+        menu.addItem(selectItem)
         if hotkey == nil || selectHotkey == nil {
-            menu.addItem(.init(title: UIText.t("快捷键 %@ 被其他软件占用了，只能从这里检查。", hotkey == nil ? checkShortcut.label : selectShortcut.label), action: nil, keyEquivalent: ""))
+            let warning = NSMenuItem(title: UIText.t("快捷键 %@ 被其他软件占用了，只能从这里检查。", hotkey == nil ? checkShortcut.label : selectShortcut.label),
+                                     action: nil, keyEquivalent: "")
+            warning.isEnabled = false
+            menu.addItem(warning)
         }
+
         menu.addItem(.separator())
+
+        // Section 2: Permissions & preferences.
         if !AXIsProcessTrusted() {
             menu.addItem(.init(title: UIText.t("允许“辅助功能”权限…"), action: #selector(requestAccessibility), keyEquivalent: ""))
         }
-        menu.addItem(.init(title: UIText.t("快捷键…"), action: #selector(openShortcutSettings), keyEquivalent: ""))
         menu.addItem(.init(title: UIText.t("设置…"), action: #selector(openSettings), keyEquivalent: ","))
+        menu.addItem(.init(title: UIText.t("快捷键…"), action: #selector(openShortcutSettings), keyEquivalent: ""))
         let login = NSMenuItem(title: UIText.t("登录时自动启动"), action: #selector(toggleLogin), keyEquivalent: "")
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(login)
-        menu.addItem(.init(title: UIText.t("使用说明"), action: #selector(openHelp), keyEquivalent: ""))
+
         menu.addItem(.separator())
+
+        // Section 3: Help submenu, updates, and About panel.
+        let helpMenu = NSMenu(title: UIText.t("帮助"))
+        helpMenu.addItem(.init(title: UIText.t("使用指南"), action: #selector(openHelp), keyEquivalent: ""))
+        helpMenu.addItem(.init(title: UIText.t("更新日志"), action: #selector(openChangelog), keyEquivalent: ""))
+        helpMenu.addItem(.init(title: UIText.t("反馈问题…"), action: #selector(openIssues), keyEquivalent: ""))
+        helpMenu.addItem(.separator())
+        helpMenu.addItem(.init(title: UIText.t("打开“辅助功能”设置…"), action: #selector(openAccessibilitySettings), keyEquivalent: ""))
+        for subitem in helpMenu.items where subitem.action != nil { subitem.target = self }
+        let helpItem = NSMenuItem(title: UIText.t("帮助"), action: nil, keyEquivalent: "")
+        helpItem.submenu = helpMenu
+        menu.addItem(helpItem)
+
+        let updateItem = NSMenuItem(title: checkingUpdates ? UIText.t("正在检查更新…") : UIText.t("检查更新…"),
+                                    action: checkingUpdates ? nil : #selector(checkForUpdates), keyEquivalent: "")
+        updateItem.isEnabled = !checkingUpdates
+        menu.addItem(updateItem)
+        menu.addItem(.init(title: UIText.t("关于 NaturalKana Helper"), action: #selector(openAbout), keyEquivalent: ""))
+
+        menu.addItem(.separator())
+
+        // Section 4: Quit.
         menu.addItem(.init(title: UIText.t("退出"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
-        for item in menu.items where item.action != #selector(NSApplication.terminate(_:)) { item.target = self }
+        for item in menu.items where item.action != nil && item.action != #selector(NSApplication.terminate(_:)) { item.target = self }
     }
     private func runOperation(_ action: @escaping @MainActor () async -> Void) {
         let previous = operation
@@ -192,8 +238,93 @@ import NaturalSuggestUI
             if SMAppService.mainApp.status == .enabled { try SMAppService.mainApp.unregister() } else { try SMAppService.mainApp.register() }
         } catch { panel.show(notice: UIText.t("无法更改登录项，请在“系统设置 → 通用 → 登录项”里手动添加。"), near: nil) }
     }
+    private var appVersion: String {
+        (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "1.9"
+    }
+    private var appBuild: String {
+        (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String) ?? "1"
+    }
     @objc private func openHelp() {
-        if let url = URL(string: "https://github.com/cyber917/NaturalKana/blob/main/docs/USAGE.md#mac-菜单栏小助手") { NSWorkspace.shared.open(url) }
+        model.reload()
+        NSWorkspace.shared.open(UpdateChecker.documentationURL(for: model.settings.interfaceLanguage))
+    }
+    @objc private func openChangelog() {
+        NSWorkspace.shared.open(UpdateChecker.changelogURL)
+    }
+    @objc private func openIssues() {
+        NSWorkspace.shared.open(UpdateChecker.issuesURL)
+    }
+    @objc private func openAccessibilitySettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"),
+           NSWorkspace.shared.open(url) { return }
+        requestAccessibility()
+    }
+    @objc private func openAbout() {
+        model.reload()
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = .center
+        paragraph.lineSpacing = 3
+        let baseAttrs: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 11.5),
+            .foregroundColor: NSColor.secondaryLabelColor,
+            .paragraphStyle: paragraph
+        ]
+        let linkAttrs: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 11.5, weight: .medium),
+            .link: UpdateChecker.repositoryURL,
+            .paragraphStyle: paragraph
+        ]
+        let credits = NSMutableAttributedString(string: UIText.t("轻量级 macOS 菜单栏 AI 润色小助手") + "\n", attributes: baseAttrs)
+        credits.append(NSAttributedString(string: "github.com/InkCitrus/NaturalKana-Helper\n", attributes: linkAttrs))
+        credits.append(NSAttributedString(string: "MIT License · Derived from NaturalKana / azooKey", attributes: baseAttrs))
+        NSApp.activate(ignoringOtherApps: true)
+        NSApp.orderFrontStandardAboutPanel(options: [
+            .applicationName: "NaturalKana Helper",
+            .applicationVersion: appVersion,
+            .version: appBuild,
+            .credits: credits
+        ])
+    }
+    @objc private func checkForUpdates() {
+        guard !checkingUpdates else { return }
+        model.reload()
+        checkingUpdates = true
+        let currentVersion = appVersion
+        let currentBuild = appBuild
+        Task { [weak self] in
+            guard let self else { return }
+            defer { self.checkingUpdates = false }
+            let alert = NSAlert()
+            alert.alertStyle = .informational
+            do {
+                switch try await UpdateChecker().check(currentVersion: currentVersion) {
+                case .updateAvailable(let current, let latest):
+                    alert.messageText = UIText.t("发现新版本 %@", latest.tag)
+                    var info = UIText.t("当前版本：%@（构建 %@）", current, currentBuild) + "\n" + UIText.t("最新版本：%@", latest.tag)
+                    if !latest.notes.isEmpty { info += "\n\n" + latest.notes }
+                    alert.informativeText = info
+                    alert.addButton(withTitle: UIText.t("前往下载"))
+                    alert.addButton(withTitle: UIText.t("稍后"))
+                    NSApp.activate(ignoringOtherApps: true)
+                    if alert.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(latest.url) }
+                case .upToDate(let current, let latest):
+                    alert.messageText = UIText.t("已是最新版本")
+                    alert.informativeText = UIText.t("当前版本 %@（构建 %@）已是最新正式版。", current, currentBuild)
+                    alert.addButton(withTitle: UIText.t("好"))
+                    alert.addButton(withTitle: UIText.t("查看发布页"))
+                    NSApp.activate(ignoringOtherApps: true)
+                    if alert.runModal() == .alertSecondButtonReturn { NSWorkspace.shared.open(latest.url) }
+                }
+            } catch {
+                alert.alertStyle = .warning
+                alert.messageText = UIText.t("检查更新失败")
+                alert.informativeText = UIText.t("无法连接 GitHub 获取最新版本，请检查网络后重试，或直接打开发布页查看。")
+                alert.addButton(withTitle: UIText.t("打开发布页"))
+                alert.addButton(withTitle: UIText.t("关闭"))
+                NSApp.activate(ignoringOtherApps: true)
+                if alert.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(UpdateChecker.releasesPageURL) }
+            }
+        }
     }
 
     // MARK: - Checking
@@ -309,8 +440,14 @@ import NaturalSuggestUI
                    },
                    explain: { [weak self] index in self?.model.explainActive(index) },
                    dismiss: { [weak self] in self?.dismiss() },
+                   retry: { [weak self] in self?.retryCurrent() },
                    dismissOnOutsideClick: { [weak self] in self?.dismiss(restoreFocus: false) })
         model.update(snapshot, explicit: true)
+    }
+
+    private func retryCurrent() {
+        guard let session else { return }
+        model.update(session.snapshot, explicit: true)
     }
 
     /// Where the panel goes for text in `field`: the text's own rectangle when Accessibility reports a plausible one,
@@ -511,7 +648,7 @@ import NaturalSuggestUI
     }
 
     func show(model: SuggestionModel, original: String, near anchor: NSRect?, accept: @escaping (Int) -> Void, explain: @escaping (Int) -> Void,
-              dismiss: @escaping () -> Void, dismissOnOutsideClick: @escaping () -> Void) {
+              dismiss: @escaping () -> Void, retry: @escaping () -> Void, dismissOnOutsideClick: @escaping () -> Void) {
         hideTask?.cancel()
         window.onCancel = dismiss
         outsideClick = dismissOnOutsideClick
@@ -526,7 +663,7 @@ import NaturalSuggestUI
         }
         present(near: anchor) { _, width in
             HelperPanelView(model: model, original: original, dragHandle: dragHandle, width: width,
-                            accept: accept, explain: explain, dismiss: dismiss,
+                            accept: accept, explain: explain, dismiss: dismiss, retry: retry,
                             onLayoutChange: { [weak self] in
                                 guard let self, self.window.isVisible else { return }
                                 self.fit()
@@ -613,6 +750,7 @@ private struct HelperPanelView: View {
     let accept: (Int) -> Void
     let explain: (Int) -> Void
     let dismiss: () -> Void
+    let retry: () -> Void
     let onLayoutChange: () -> Void
     let onEndEditing: () -> Void
     var body: some View {
@@ -621,7 +759,7 @@ private struct HelperPanelView: View {
                        draftReading: model.draftReading, explanations: model.explanations, explainedIndex: model.explainedIndex,
                        intentState: model.intentState, showingIntentSuggestions: model.isShowingIntentSuggestions,
                        canReturnToOriginal: model.isShowingIntentSuggestions && !model.suggestions.isEmpty,
-                       dragHandle: dragHandle, width: width, accept: accept, explain: explain, dismiss: dismiss,
+                       dragHandle: dragHandle, width: width, accept: accept, explain: explain, dismiss: dismiss, retry: retry,
                        submitIntent: { model.checkIntent($0) }, clearIntent: { model.clearIntent() },
                        onLayoutChange: onLayoutChange, onEndEditing: onEndEditing)
     }

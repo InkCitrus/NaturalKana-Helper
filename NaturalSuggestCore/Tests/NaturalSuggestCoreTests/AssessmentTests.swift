@@ -23,8 +23,10 @@ private actor AssessmentProvider: SuggestionProvider {
     }
     @Test func onlyAnExplicitNaturalAssessmentGetsACheck() throws {
         #expect(try report(#"{"assessment":"natural","suggestions":[]}"#).diagnostics == .natural)
+        #expect(try report(#"{"assessment":"Natural","reading":"原句通顺"}"#).diagnostics == .natural)
         #expect(try report(#"{"suggestions":[]}"#).diagnostics == .noSuggestions)
         #expect(try report(#"{"assessment":"unsupported","suggestions":[]}"#).diagnostics == .unsupportedDraft)
+        #expect(try report(#"{"assessment":"unsupported"}"#).diagnostics == .unsupportedDraft)
     }
     @Test func contradictoryAndUnknownAssessmentsFailClosed() {
         for json in [

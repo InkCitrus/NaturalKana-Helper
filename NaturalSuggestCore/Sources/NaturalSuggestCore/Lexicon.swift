@@ -76,7 +76,7 @@ public struct PromptBuilder: Sendable {
     public let version: String
     /// One system prompt for every language (evaluation runs); nil uses each language pack's prompt.txt.
     private let override: String?
-    public init(version: String = "v5-draft-anchored-intent", override: String? = nil) throws {
+    public init(version: String = "v6-contextual-intent", override: String? = nil) throws {
         guard override != nil || !LanguagePack.bundled.isEmpty else { throw SuggestionError.configuration }
         self.version = version; self.override = override
     }
@@ -186,6 +186,7 @@ public struct PromptBuilder: Sendable {
         Core rule — REVISE draft, DO NOT translate intent from scratch:
         - Every suggestion must stay anchored to draft: keep draft's core sentence structure, abstraction level, topic, scope and already-accurate clauses, changing ONLY the words or phrasing in draft that fail to convey the clarified meaning.
         - Users often clarify a concept or nuance with an illustrative example or background explanation (e.g. "比如说…", "比如…", "例如…", "for example…", "例えば…", or sample numbers). Extract the intended concept/nuance to fix the wrong wording in draft—NEVER copy illustrative examples, background commentary or sample numbers from intent into suggestions unless the writer explicitly wants that concrete detail inserted into the sentence itself.
+        - Combine logical and contextual clues from draft (causal clauses, domain context, and the learner's attempted wording) with intent to choose precise, directional, domain-natural phrasing rather than a vague generic word: for example, if draft says excluding poor outcomes gives "a better estimate" and intent clarifies the estimate becomes unreliable because bad cases were dropped, infer the upward bias and prefer precise wording like "overestimate the effect" or "get an inflated estimate" instead of only generic "inaccurate".
         Compare what draft actually conveys as written against the meaning clarified by intent:
         - match="mismatch": draft conveys a different meaning, concept, subject/voice, nuance or speech act. Explain in difference which wording in draft causes the misunderstanding and what target-language phrasing expresses the intended concept (never complain that draft omitted illustrative example details from intent). Return 1 to maximum_suggestions distinct natural \(settings.language.promptName) revisions based on draft.
         - match="match": draft already conveys the intended meaning accurately. Confirm this concisely in difference, and return suggestions:[] unless draft still needs phrasing repair in \(settings.language.promptName) while keeping the same meaning.
