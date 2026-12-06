@@ -153,6 +153,8 @@ struct IntentCheckPromptSchemaAndValidatorTests {
         #expect(prompt.includeHighlights)
         #expect(prompt.system.contains("REVISE draft, DO NOT translate intent from scratch"))
         #expect(prompt.system.contains("NEVER copy illustrative examples"))
+        #expect(prompt.system.contains("Combine logical and contextual clues from draft"))
+        #expect(prompt.system.contains("overestimate the effect"))
         #expect(prompt.system.contains("Write difference in Simplified Chinese"))
         #expect(prompt.system.contains("Do NOT repeat the full draft sentence verbatim"))
         #expect(prompt.system.contains("Output Japanese sentences only"))

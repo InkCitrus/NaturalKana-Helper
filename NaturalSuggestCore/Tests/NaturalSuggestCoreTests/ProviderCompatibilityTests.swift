@@ -112,6 +112,41 @@ struct ProviderCompatibilityTests {
             } catch { #expect(Diagnostics(error: error) == expected); #expect(!Diagnostics(error: error).message.contains("SECRET")) }
         }
     }
+    @Test func harmlessJSONFencesCaseInsensitiveFinishAndRetryableFlags() async throws {
+        let validFences = [
+            "```JSON\r\n{\"suggestions\":[]}\r\n```",
+            "```json   \n{\"suggestions\":[]}\n```",
+            "```json {\"suggestions\":[]}```",
+            "\u{FEFF}{\"suggestions\":[]}"
+        ]
+        for wrapped in validFences {
+            let unwrapped = CompatibleProvider.unwrapJSONContent(wrapped)
+            #expect(unwrapped == "{\"suggestions\":[]}")
+        }
+        // Prose around a fence or multiple fences must never be extracted.
+        let prose = "Sure!\n```json\n{\"suggestions\":[]}\n```"
+        #expect(CompatibleProvider.unwrapJSONContent(prose) == prose)
+        let doubleFence = "```json\n{\"a\":1}\n```\n```json\n{\"b\":2}\n```"
+        #expect(CompatibleProvider.unwrapJSONContent(doubleFence) == doubleFence)
+
+        actor UpperFinishTransport: HTTPTransport {
+            func send(_ request: URLRequest) async throws -> (Data, Int) {
+                let body: [String: Any] = ["choices": [["finish_reason": "STOP", "message": ["content": "```JSON\r\n{\"suggestions\":[]}\r\n```", "refusal": ""]]]]
+                return (try JSONSerialization.data(withJSONObject: body), 200)
+            }
+        }
+        let result = try await CompatibleProvider(kind: .deepSeek, configuration: .init(baseURL: "https://example.com/v1", fastModel: "deepseek-flash"),
+                                                  key: "fixture", transport: UpperFinishTransport()).suggest(Prompt(system: "s", user: "u"))
+        #expect(String(decoding: result.json, as: UTF8.self) == "{\"suggestions\":[]}")
+
+        #expect(Diagnostics.invalidResponse.isRetryable)
+        #expect(Diagnostics.timeout.isRetryable)
+        #expect(Diagnostics.network.isRetryable)
+        #expect(Diagnostics.httpStatus(503).isRetryable)
+        #expect(!Diagnostics.missingKey.isRetryable)
+        #expect(!Diagnostics.httpStatus(401).isRetryable)
+        #expect(!Diagnostics.refused.isRetryable)
+    }
 }
 struct MixedDraftAndDiffTests {
     @Test func mixedWordsPassWhileForeignAndInstructionsStayBlocked() throws {

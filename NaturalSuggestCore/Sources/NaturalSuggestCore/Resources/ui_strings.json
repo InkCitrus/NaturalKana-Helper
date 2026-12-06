@@ -1917,5 +1917,85 @@
  "控制原句释义、原意核对与修改原因的语言；润色句子保持原文语言。": {
   "en": "Controls reader meaning, intent checks, and explanations. Rewrites stay in the original language.",
   "ja": "伝わり方・意図の確認・変更理由の言語を設定します。推敲文は原文の言語を保ちます。"
+ },
+ "使用指南": {
+  "en": "User Guide",
+  "ja": "使い方ガイド"
+ },
+ "更新日志": {
+  "en": "Changelog",
+  "ja": "更新履歴"
+ },
+ "反馈问题…": {
+  "en": "Report an Issue…",
+  "ja": "問題を報告…"
+ },
+ "打开“辅助功能”设置…": {
+  "en": "Open Accessibility Settings…",
+  "ja": "「アクセシビリティ」設定を開く…"
+ },
+ "检查更新…": {
+  "en": "Check for Updates…",
+  "ja": "アップデートを確認…"
+ },
+ "正在检查更新…": {
+  "en": "Checking for Updates…",
+  "ja": "アップデートを確認中…"
+ },
+ "关于 NaturalKana Helper": {
+  "en": "About NaturalKana Helper",
+  "ja": "NaturalKana Helper について"
+ },
+ "发现新版本 %@": {
+  "en": "New Version Available (%@)",
+  "ja": "新しいバージョン %@ が利用可能です"
+ },
+ "当前版本：%@（构建 %@）": {
+  "en": "Current version: %@ (build %@)",
+  "ja": "現在のバージョン：%@（ビルド %@）"
+ },
+ "最新版本：%@": {
+  "en": "Latest version: %@",
+  "ja": "最新バージョン：%@"
+ },
+ "前往下载": {
+  "en": "Download Update",
+  "ja": "ダウンロードページを開く"
+ },
+ "稍后": {
+  "en": "Later",
+  "ja": "後で"
+ },
+ "已是最新版本": {
+  "en": "You’re Up to Date",
+  "ja": "最新バージョンです"
+ },
+ "当前版本 %@（构建 %@）已是最新正式版。": {
+  "en": "NaturalKana Helper %@ (build %@) is currently the newest version available.",
+  "ja": "現在のバージョン %@（ビルド %@）は最新の正式版です。"
+ },
+ "好": {
+  "en": "OK",
+  "ja": "OK"
+ },
+ "查看发布页": {
+  "en": "View Releases",
+  "ja": "リリースページを見る"
+ },
+ "检查更新失败": {
+  "en": "Update Check Failed",
+  "ja": "アップデートの確認に失敗しました"
+ },
+ "无法连接 GitHub 获取最新版本，请检查网络后重试，或直接打开发布页查看。": {
+  "en": "Couldn’t reach GitHub to check for updates. Check your connection and try again, or open the Releases page directly.",
+  "ja": "GitHub に接続して最新バージョンを確認できませんでした。ネットワークを確認して再試行するか、リリースページを直接開いてください。"
+ },
+ "打开发布页": {
+  "en": "Open Releases Page",
+  "ja": "リリースページを開く"
+ },
+ "轻量级 macOS 菜单栏 AI 润色小助手": {
+  "en": "A lightweight macOS menu-bar AI phrasing helper",
+  "ja": "軽量な macOS メニューバー用 AI 言い換えアシスタント"
  }
 }
