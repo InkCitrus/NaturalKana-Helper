@@ -168,5 +168,22 @@ import NaturalSuggestUI
         #expect(HighlightedSuggestion.resolvedSpans("今日は雨が降る気がする", original: draft, segments: aiPreferred, language: .japanese) == aiPreferred)
         #expect(HighlightedSuggestion.resolvedSpans(candidate, original: draft, enabled: false, segments: nil, language: .japanese) == nil)
     }
+    @Test func unsupportedDraftExpandsToCardWithIntentEntryWhenSubmitIntentProvided() {
+        let withIntent = SuggestionCard(status: .unsupportedDraft, suggestions: [], language: .english,
+                                        original: "two whiskers are each 55; 109",
+                                        accept: { _ in }, explain: { _ in }, dismiss: {},
+                                        submitIntent: { _ in }, clearIntent: {})
+        let cardHost = PanelContentView(rootView: withIntent, maximumHeight: 640)
+        cardHost.setFrameSize(cardHost.fittingSize); cardHost.layoutSubtreeIfNeeded()
+        #expect(cardHost.fittingSize.width == 480)
+        #expect(cardHost.fittingSize.height >= 90 && cardHost.fittingSize.height <= 180)
+
+        let withoutIntent = SuggestionCard(status: .unsupportedDraft, suggestions: [], language: .english,
+                                           original: "two whiskers are each 55; 109",
+                                           accept: { _ in }, explain: { _ in }, dismiss: {})
+        let pillHost = PanelContentView(rootView: withoutIntent, maximumHeight: 640)
+        pillHost.setFrameSize(pillHost.fittingSize); pillHost.layoutSubtreeIfNeeded()
+        #expect(pillHost.fittingSize.height < cardHost.fittingSize.height)
+    }
 }
 #endif

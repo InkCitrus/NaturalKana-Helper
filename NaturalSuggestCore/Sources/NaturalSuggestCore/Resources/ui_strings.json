@@ -1997,5 +1997,69 @@
  "轻量级 macOS 菜单栏 AI 润色小助手": {
   "en": "A lightweight macOS menu-bar AI phrasing helper",
   "ja": "軽量な macOS メニューバー用 AI 言い換えアシスタント"
+ },
+ "本地加密文件（免输密码）": {
+  "en": "Local encrypted file (no password prompts)",
+  "ja": "ローカル暗号化ファイル（パスワード不要）"
+ },
+ "系统钥匙串": {
+  "en": "macOS Keychain",
+  "ja": "システムキーチェーン"
+ },
+ "已保存。密钥已加密保存在本机。": {
+  "en": "Saved. Keys are encrypted and stored locally on this Mac.",
+  "ja": "保存しました。キーはこの端末に暗号化して保存されます。"
+ },
+ "已切换为本地加密存储并迁移密钥，后续更新免输密码。": {
+  "en": "Switched to local encrypted storage and migrated your keys. Future updates won’t ask for your password.",
+  "ja": "ローカル暗号化保存に切り替え、キーを移行しました。今後の更新ではパスワード入力が不要になります。"
+ },
+ "已切换为本地加密存储，后续更新免输密码。": {
+  "en": "Switched to local encrypted storage. Future updates won’t ask for your password.",
+  "ja": "ローカル暗号化保存に切り替えました。今後の更新ではパスワード入力が不要になります。"
+ },
+ "已切回系统钥匙串存储。": {
+  "en": "Switched back to macOS Keychain storage.",
+  "ja": "システムキーチェーン保存に切り替えました。"
+ },
+ "已切回系统钥匙串存储，本地加密文件已清除。": {
+  "en": "Switched back to macOS Keychain storage and removed the local encrypted file.",
+  "ja": "システムキーチェーン保存に切り替え、ローカル暗号化ファイルを削除しました。"
+ },
+ "本地密钥文件路径不安全，已拒绝读写。": {
+  "en": "Local key file path is unsafe; access was refused.",
+  "ja": "ローカルキーファイルのパスが安全ではないため、読み書きを拒否しました。"
+ },
+ "本地密钥加密失败，请重试或改用系统钥匙串。": {
+  "en": "Local key encryption failed. Try again or switch to macOS Keychain.",
+  "ja": "ローカルキーの暗号化に失敗しました。再試行するかシステムキーチェーンに切り替えてください。"
+ },
+ "本地密钥文件读写失败（错误 %@）。": {
+  "en": "Couldn’t read or write the local key file (error %@).",
+  "ja": "ローカルキーファイルの読み書きに失敗しました（エラー %@）。"
+ },
+ "密钥存储": {
+  "en": "Key storage",
+  "ja": "キーの保存先"
+ },
+ "密钥以 AES-GCM 加密保存在本机（0600 权限，排除备份），应用更新后无需重复输入系统密码。": {
+  "en": "Keys are AES-GCM encrypted locally (0600 permissions, excluded from backups) so app updates won’t repeatedly ask for your system password.",
+  "ja": "キーを端末内に AES-GCM で暗号化保存します（権限 0600・バックアップ対象外）。アプリ更新のたびにシステムパスワードを入力する必要がありません。"
+ },
+ "密钥保存在系统钥匙串；无开发者签名的版本在更新后可能需要重新输入系统密码。": {
+  "en": "Keys are stored in macOS Keychain; builds without an Apple Developer signature may ask for your system password after updates.",
+  "ja": "キーをシステムキーチェーンに保存します。Apple 開発者署名のないビルドでは更新後にシステムパスワードの入力を求められる場合があります。"
+ },
+ "密钥已加密保存在本机。测试连接会发送一条固定例句。": {
+  "en": "Keys are encrypted locally on this Mac. Test Connection sends one fixed sample sentence.",
+  "ja": "キーはこの端末に暗号化して保存されます。「接続テスト」は決まった例文を 1 つ送信します。"
+ },
+ "增强浏览器与 Electron 应用定位": {
+  "en": "Enhanced browser & Electron positioning",
+  "ja": "ブラウザー・Electron アプリの位置取得を強化"
+ },
+ "按快捷键时为 Chrome、Electron 等应用启用 AXManualAccessibility，以便获取文字位置与光标所在句；可能略微增加目标应用开销，或在 VS Code 系编辑器中触发屏幕阅读器提示。": {
+  "en": "Enables AXManualAccessibility for Chrome and Electron apps when pressing the shortcut so the panel follows the text and reads the sentence at the cursor. May add minor overhead or trigger a screen-reader notice in VS Code-based editors.",
+  "ja": "ショートカット実行時に Chrome や Electron アプリの AXManualAccessibility を有効化し、文字位置への追従やカーソル位置の文取得を行います。対象アプリの負荷が少し増えたり、VS Code 系エディターでスクリーンリーダー通知が出たりする場合があります。"
  }
 }

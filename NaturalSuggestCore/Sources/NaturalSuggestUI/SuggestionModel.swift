@@ -10,7 +10,8 @@ import NaturalSuggestCore
             if settings.interfaceLanguage != oldValue.interfaceLanguage || settings.explanationLanguage != oldValue.explanationLanguage || settings.extraKeyboardLayouts != oldValue.extraKeyboardLayouts
                 || settings.keyboardSwitchOrder != oldValue.keyboardSwitchOrder || settings.keyboardWordLearning != oldValue.keyboardWordLearning
                 || settings.pinKeyboardTabBar != oldValue.pinKeyboardTabBar
-                || settings.disabledSuggestionLanguages != oldValue.disabledSuggestionLanguages {
+                || settings.disabledSuggestionLanguages != oldValue.disabledSuggestionLanguages
+                || settings.enableManualAccessibility != oldValue.enableManualAccessibility {
                 storeImmediateSettings()
             }
         }
@@ -47,14 +48,41 @@ import NaturalSuggestCore
     private static var cachedKeys: [String: String] = [:]
     private static var cachedKeyRevision: String?
     private static let keyRevisionDefaultsKey = "nk.keyRevision"
-    private var keychain: KeychainStore {
+    private static let deletedLegacyKeysDefaultsKey = "nk.deletedLegacyKeys"
+    #if os(macOS)
+    private var localCredentialStore: LocalCredentialStore { LocalCredentialStore() }
+    public var supportsLocalCredentialStorage: Bool {
+        Bundle.main.object(forInfoDictionaryKey: "NaturalKanaStandalone") as? Bool == true
+    }
+    public var usesLocalEncryptedStorage: Bool {
+        supportsLocalCredentialStorage && settings.credentialStorage == .localEncrypted
+    }
+    #else
+    public var supportsLocalCredentialStorage: Bool { false }
+    public var usesLocalEncryptedStorage: Bool { false }
+    #endif
+    private func deletedLegacyAccounts() -> Set<String> {
+        Set(defaults?.stringArray(forKey: Self.deletedLegacyKeysDefaultsKey) ?? [])
+    }
+    private func markLegacyAccount(_ account: String, deleted: Bool) {
+        var set = deletedLegacyAccounts()
+        if deleted { set.insert(account) } else { set.remove(account) }
+        defaults?.set(Array(set).sorted(), forKey: Self.deletedLegacyKeysDefaultsKey)
+    }
+    private var keychainPair: (primary: KeychainStore, legacy: KeychainStore?) {
         get throws {
             #if os(iOS)
-            return KeychainStore(accessGroup: try SharedKeychain.accessGroup())
+            return (KeychainStore(accessGroup: try SharedKeychain.accessGroup()), nil)
             #else
-            return KeychainStore(accessGroup: Bundle.main.object(forInfoDictionaryKey: "NaturalKanaKeychainGroup") as? String)
+            if let group = Bundle.main.object(forInfoDictionaryKey: "NaturalKanaKeychainGroup") as? String {
+                return (KeychainStore(accessGroup: group), nil)
+            }
+            return KeychainStore.standaloneStores()
             #endif
         }
+    }
+    private var keychain: KeychainStore {
+        get throws { try keychainPair.primary }
     }
     private let engine: SuggestionEngine?
     public init() {
@@ -144,10 +172,26 @@ import NaturalSuggestCore
     @discardableResult public func save(openAIKey: String = "", qwenKey: String = "", providerKeys: [ProviderKind: String] = [:]) -> Bool {
         do {
             guard let defaults else { throw SharingFailure.defaultsUnavailable }
+            let useLocal = usesLocalEncryptedStorage
             var updatedKeys: [String: String] = [:]
-            if !openAIKey.isEmpty { try keychain.write(openAIKey, account: ProviderKind.openAI.rawValue); updatedKeys[ProviderKind.openAI.rawValue] = openAIKey }
-            if !qwenKey.isEmpty { try keychain.write(qwenKey, account: ProviderKind.qwen.rawValue); updatedKeys[ProviderKind.qwen.rawValue] = qwenKey }
-            for (kind, key) in providerKeys where !key.isEmpty { try keychain.write(key, account: kind.rawValue); updatedKeys[kind.rawValue] = key }
+            func writeKey(_ key: String, account: String) throws {
+                #if os(macOS)
+                if useLocal {
+                    try localCredentialStore.write(key, account: account)
+                    markLegacyAccount(account, deleted: false)
+                    updatedKeys[account] = key
+                    return
+                }
+                #endif
+                let stores = try keychainPair
+                try stores.primary.write(key, account: account)
+                if let legacy = stores.legacy { _ = try? legacy.write("", account: account) }
+                markLegacyAccount(account, deleted: false)
+                updatedKeys[account] = key
+            }
+            if !openAIKey.isEmpty { try writeKey(openAIKey, account: ProviderKind.openAI.rawValue) }
+            if !qwenKey.isEmpty { try writeKey(qwenKey, account: ProviderKind.qwen.rawValue) }
+            for (kind, key) in providerKeys where !key.isEmpty { try writeKey(key, account: kind.rawValue) }
             if !updatedKeys.isEmpty {
                 let revision = UUID().uuidString
                 defaults.set(revision, forKey: Self.keyRevisionDefaultsKey)
@@ -155,7 +199,10 @@ import NaturalSuggestCore
                 for (account, key) in updatedKeys { Self.cachedKeys[account] = key }
             }
             defaults.set(try JSONEncoder().encode(settings), forKey: "nk.settings")
-            engine?.cancel(clearCache: true); settingsMessage = UIText.t("已保存。密钥保存在系统钥匙串。")
+            engine?.cancel(clearCache: true)
+            settingsMessage = updatedKeys.isEmpty
+                ? UIText.t("已保存")
+                : (useLocal ? UIText.t("已保存。密钥已加密保存在本机。") : UIText.t("已保存。密钥保存在系统钥匙串。"))
             return true
         } catch { settingsMessage = Self.sharingError(error); return false }
     }
@@ -170,14 +217,83 @@ import NaturalSuggestCore
         stored.keyboardWordLearning = settings.keyboardWordLearning
         stored.pinKeyboardTabBar = settings.pinKeyboardTabBar
         stored.disabledSuggestionLanguages = settings.disabledSuggestionLanguages
+        stored.credentialStorage = settings.credentialStorage
+        stored.enableManualAccessibility = settings.enableManualAccessibility
         if let data = try? JSONEncoder().encode(stored) { defaults.set(data, forKey: "nk.settings") }
+    }
+    /// One-click credential storage switch for the standalone macOS helper; persists immediately and migrates keys.
+    public func switchCredentialStorage(to mode: CredentialStorageMode) {
+        guard supportsLocalCredentialStorage else { return }
+        let previous = settings.credentialStorage
+        settings.credentialStorage = mode
+        storeImmediateSettings()
+        guard mode != previous else { return }
+        #if os(macOS)
+        do {
+            switch mode {
+            case .localEncrypted:
+                var migrated = 0
+                let stores = try keychainPair
+                let accountsToCheck = Array(Set([settings.provider.rawValue, settings.comparisonProvider.rawValue] + ProviderKind.allCases.map(\.rawValue)))
+                for account in accountsToCheck where !deletedLegacyAccounts().contains(account) && !localCredentialStore.hasKey(account) {
+                    if stores.primary.availability(account) == errSecSuccess, let key = try? stores.primary.read(account), !key.isEmpty {
+                        try localCredentialStore.write(key, account: account)
+                        Self.cachedKeys[account] = key
+                        migrated += 1
+                    } else if let legacy = stores.legacy, legacy.availability(account) == errSecSuccess, let key = try? legacy.read(account), !key.isEmpty {
+                        try localCredentialStore.write(key, account: account)
+                        Self.cachedKeys[account] = key
+                        migrated += 1
+                    }
+                }
+                settingsMessage = migrated > 0
+                    ? UIText.t("已切换为本地加密存储并迁移密钥，后续更新免输密码。")
+                    : UIText.t("已切换为本地加密存储，后续更新免输密码。")
+            case .keychain:
+                let localKeys = (try? localCredentialStore.readAll()) ?? [:]
+                let stores = try keychainPair
+                for (account, key) in localKeys where !key.isEmpty {
+                    try stores.primary.write(key, account: account)
+                    markLegacyAccount(account, deleted: false)
+                    Self.cachedKeys[account] = key
+                }
+                try localCredentialStore.clearAll()
+                settingsMessage = localKeys.isEmpty
+                    ? UIText.t("已切回系统钥匙串存储。")
+                    : UIText.t("已切回系统钥匙串存储，本地加密文件已清除。")
+            }
+            let revision = UUID().uuidString
+            defaults?.set(revision, forKey: Self.keyRevisionDefaultsKey)
+            Self.cachedKeyRevision = revision
+        } catch {
+            settings.credentialStorage = previous
+            storeImmediateSettings()
+            settingsMessage = Self.sharingError(error)
+        }
+        #endif
     }
     public func testSuggestion() {
         update(DraftSnapshot(text: settings.language.testDraft, fieldID: "settings-test"), explicit: true)
     }
     public func deleteKey(_ kind: ProviderKind) {
         do {
-            try keychain.write("", account: kind.rawValue)
+            #if os(macOS)
+            if supportsLocalCredentialStorage {
+                try localCredentialStore.write("", account: kind.rawValue)
+            }
+            #endif
+            let stores = try keychainPair
+            if usesLocalEncryptedStorage {
+                // Best-effort cleanup of any legacy Keychain entry; if an older ad-hoc signer blocks deletion (-25244),
+                // record a non-secret tombstone so readKey will not resurrect the deleted legacy key.
+                let primaryDeleted = (try? stores.primary.write("", account: kind.rawValue)) != nil
+                let legacyDeleted = stores.legacy.map { (try? $0.write("", account: kind.rawValue)) != nil } ?? true
+                markLegacyAccount(kind.rawValue, deleted: !(primaryDeleted && legacyDeleted))
+            } else {
+                try stores.primary.write("", account: kind.rawValue)
+                if let legacy = stores.legacy { try legacy.write("", account: kind.rawValue) }
+                markLegacyAccount(kind.rawValue, deleted: false)
+            }
             Self.cachedKeys.removeValue(forKey: kind.rawValue)
             let revision = UUID().uuidString
             defaults?.set(revision, forKey: Self.keyRevisionDefaultsKey)
@@ -217,7 +333,36 @@ import NaturalSuggestCore
             Self.cachedKeyRevision = revision
         }
         if let cached = Self.cachedKeys[kind.rawValue] { return cached }
-        guard let key = try? keychain.read(kind.rawValue), !key.isEmpty else { return "" }
+        #if os(macOS)
+        if usesLocalEncryptedStorage {
+            if let key = try? localCredentialStore.read(kind.rawValue), !key.isEmpty {
+                Self.cachedKeys[kind.rawValue] = key
+                return key
+            }
+            guard !deletedLegacyAccounts().contains(kind.rawValue), let stores = try? keychainPair else { return "" }
+            // Migrate seamlessly on first read if an existing Keychain entry is present (uses metadata check first to avoid empty prompts).
+            var migratedKey: String?
+            if stores.primary.availability(kind.rawValue) == errSecSuccess, let key = try? stores.primary.read(kind.rawValue), !key.isEmpty {
+                migratedKey = key
+            } else if let legacy = stores.legacy, legacy.availability(kind.rawValue) == errSecSuccess, let key = try? legacy.read(kind.rawValue), !key.isEmpty {
+                migratedKey = key
+            }
+            guard let key = migratedKey else { return "" }
+            _ = try? localCredentialStore.write(key, account: kind.rawValue)
+            Self.cachedKeys[kind.rawValue] = key
+            return key
+        }
+        #endif
+        guard let stores = try? keychainPair else { return "" }
+        if let key = try? stores.primary.read(kind.rawValue), !key.isEmpty {
+            Self.cachedKeys[kind.rawValue] = key
+            return key
+        }
+        guard let legacy = stores.legacy, let key = try? legacy.read(kind.rawValue), !key.isEmpty else { return "" }
+        // One-time migration from legacy cdhash-bound item to the Team-ID-bound standalone service so future rebuilds stay password-free.
+        if (try? stores.primary.write(key, account: kind.rawValue)) != nil {
+            _ = try? legacy.write("", account: kind.rawValue)
+        }
         Self.cachedKeys[kind.rawValue] = key
         return key
     }
@@ -281,6 +426,15 @@ import NaturalSuggestCore
     }
     private static func sharingError(_ error: any Error) -> String {
         if let error = error as? SharingFailure { return error.message }
+        #if os(macOS)
+        if let error = error as? LocalCredentialError {
+            switch error {
+            case .insecurePath: return UIText.t("本地密钥文件路径不安全，已拒绝读写。")
+            case .encryptionFailed: return UIText.t("本地密钥加密失败，请重试或改用系统钥匙串。")
+            case .ioFailed(let code): return UIText.t("本地密钥文件读写失败（错误 %@）。", "\(code)")
+            }
+        }
+        #endif
         if let error = error as? KeychainFailure { return UIText.t("钥匙串不可用（%@）。请检查共享权限。", "\(error.status)") }
         return UIText.t("共享设置不可用，请检查签名。")
     }

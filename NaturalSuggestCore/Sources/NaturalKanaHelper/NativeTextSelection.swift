@@ -4,6 +4,7 @@ import ApplicationServices
 import Darwin
 import OSLog
 import NaturalSuggestCore
+import NaturalSuggestUI
 
 /// Opaque DOM positions. AXValue and AXSelectedTextRange are different text streams
 /// in Typora after rendered math; their numeric offsets must never be interchanged.
@@ -33,13 +34,17 @@ import NaturalSuggestCore
             create?(nil, start, end).takeRetainedValue()
         }
     }
-    static func current(in field: FocusedField) -> Self? {
-        // WebKit exposes marker operations on either the editable element or its web area.
-        // Stay within this field's ancestor chain; never search another window/document.
+    static func current(in field: FocusedField, logUnavailable: Bool = true) -> Self? {
+        // WebKit and Chromium/Electron expose marker operations on either the editable element or its enclosing AXWebArea.
+        // Stay within this field's ancestor chain up to AXWebArea/AXWindow; never search another window/document.
         var owners: [AXUIElement] = [], current: AXUIElement? = field.element
-        for _ in 0..<6 {
+        for _ in 0..<32 {
             guard let element = current else { break }
+            var roleRef: CFTypeRef?
+            let role = AXUIElementCopyAttributeValue(element, kAXRoleAttribute as CFString, &roleRef) == .success ? (roleRef as? String) : nil
+            if role == (kAXWindowRole as String) || role == (kAXApplicationRole as String) { break }
             owners.append(element)
+            if role == "AXWebArea" { break }
             var parent: CFTypeRef?
             guard AXUIElementCopyAttributeValue(element, kAXParentAttribute as CFString, &parent) == .success,
                   let parent, CFGetTypeID(parent) == AXUIElementGetTypeID() else { break }
@@ -51,7 +56,8 @@ import NaturalSuggestCore
             if AXUIElementCopyAttributeValue(owner, "AXSelectedTextMarkerRange" as CFString, &value) == .success,
                let value, CFGetTypeID(value) == typeID() { return Self(field: field, owners: owners, range: value) }
         }
-        log.notice("Text marker selection unavailable"); return nil
+        if logUnavailable { log.notice("Text marker selection unavailable") }
+        return nil
     }
     private func parameter(_ name: String, _ value: CFTypeRef) -> CFTypeRef? {
         for owner in owners {
@@ -61,11 +67,30 @@ import NaturalSuggestCore
         return nil
     }
     var text: String? { parameter("AXStringForTextMarkerRange", range) as? String }
-    var bounds: NSRect? {
-        guard let value = parameter("AXBoundsForTextMarkerRange", range), CFGetTypeID(value) == AXValueGetTypeID() else { return nil }
+    private func rawBounds(for markerRange: CFTypeRef) -> NSRect? {
+        guard let value = parameter("AXBoundsForTextMarkerRange", markerRange), CFGetTypeID(value) == AXValueGetTypeID() else { return nil }
         var rect = CGRect.zero
-        guard AXValueGetValue(value as! AXValue, .cgRect, &rect), rect.height > 0, rect.height < 200 else { return nil }
+        guard AXValueGetValue(value as! AXValue, .cgRect, &rect), rect.height > 0, rect.height < PanelPlacement.maxTextAnchorHeight else { return nil }
         return NSRect(x: rect.minX, y: (NSScreen.screens.first?.frame.height ?? 0) - rect.maxY, width: rect.width, height: rect.height)
+    }
+    var bounds: NSRect? {
+        if let rect = rawBounds(for: range) { return rect }
+        guard let startFn = Markers.start, let endFn = Markers.end, let markerType = Markers.markerType else { return nil }
+        let startMarker = startFn(range).takeRetainedValue()
+        // Fallback for wrapped multi-line selections (>= 200pt tall) or collapsed carets whose full range returns empty bounds.
+        if let next = parameter("AXNextTextMarkerForTextMarker", startMarker), CFGetTypeID(next) == markerType(), !CFEqual(next, startMarker),
+           let step = Markers.range(startMarker, next), let rect = rawBounds(for: step) {
+            return rect
+        }
+        let endMarker = endFn(range).takeRetainedValue()
+        if let prev = parameter("AXPreviousTextMarkerForTextMarker", endMarker), CFGetTypeID(prev) == markerType(), !CFEqual(prev, endMarker),
+           let step = Markers.range(prev, endMarker), let rect = rawBounds(for: step) {
+            return rect
+        }
+        if let collapsed = Markers.range(startMarker, startMarker), let rect = rawBounds(for: collapsed) {
+            return rect
+        }
+        return nil
     }
     func select() -> Bool {
         for owner in owners {
