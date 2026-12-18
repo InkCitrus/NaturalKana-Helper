@@ -4,7 +4,7 @@
 
 一个轻量的 macOS 菜单栏 AI 润色小助手，配合你平时用的任何输入法工作。写完一句话按快捷键，就能看到母语者会怎么理解这句话、怎么说更自然，点一下或按数字键即可原位替换。
 
-当前版本：**1.9.3**（Apple Silicon Mac）。基于 [NaturalKana](https://github.com/cyber917/NaturalKana) 的菜单栏小助手独立维护。
+当前版本：**1.9.4**（Apple Silicon Mac）。基于 [NaturalKana](https://github.com/cyber917/NaturalKana) 的菜单栏小助手独立维护。
 
 ## 主要功能
 
@@ -14,7 +14,7 @@
 - **语法通顺也给语气参考**：原句没问题时，会标注「原句语法通顺」，并顺带给出更礼貌或更正式的说法（比如日语丁寧語、英语书面体）；需要给礼貌句配口语版时可在设置里开启。
 - **按需解释**：对某条改写有疑问，点旁边的 `?` 或按 `⌥ + 数字` 就能查看简短原因；不点就不发请求，不额外耗 token。界面语言与 AI 解释语言可以在设置里分开选。
 - **六种语言 + 完整词语高亮**：支持日语、英语、中文、韩语、法语和俄语，可自动识别或按语言开关；改动按完整词语标蓝，不折腾句末标点。
-- **自带独立设置窗口**：支持 OpenAI、DeepSeek、Qwen、Gemini、Claude、Kimi 等接口以及本机／局域网模型，API 密钥存在 macOS 钥匙串里。
+- **自带独立设置窗口**：支持 OpenAI、DeepSeek、Qwen、Gemini、Claude、Kimi 等接口以及本机／局域网模型；API 密钥默认以本机 AES-GCM 加密文件保存（`0600` 权限、排除备份，更新免输系统密码），也可在设置里一键切回 macOS 钥匙串。
 
 ## 快捷键
 
@@ -54,5 +54,5 @@ bash tools/build_standalone_helper.sh
 
 ## 隐私与致谢
 
-- 联网检查时，仅把当前句子（最多 200 字）、表达偏好以及命中的词库参考直接发给你自己配置的模型服务商；API 密钥只保存在系统钥匙串。
+- 联网检查时，仅把当前句子（最多 200 字）、表达偏好以及命中的词库参考直接发给你自己配置的模型服务商；API 密钥默认加密保存在本机应用支持目录（`0600` 权限且排除备份），可在「设置 → 服务商」一键切换为系统钥匙串。
 - 本项目基于 [NaturalKana](https://github.com/cyber917/NaturalKana) 衍生（上游基于 azooKey 与 azooKey-Desktop），完整保留原历史与开源许可，详见 [LICENSE](LICENSE)、[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 和 [上游来源](docs/UPSTREAM.md)。

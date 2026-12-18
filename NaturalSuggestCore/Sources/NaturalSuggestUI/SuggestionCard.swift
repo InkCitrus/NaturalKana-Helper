@@ -57,7 +57,9 @@ public struct SuggestionCard: View {
     private static let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
 
     private var showsCard: Bool {
-        !suggestions.isEmpty || status == .ready || status == .natural || (draftReading?.isEmpty == false) || intentState != .idle
+        !suggestions.isEmpty || status == .ready || status == .natural
+            || (status == .unsupportedDraft && submitIntent != nil)
+            || (draftReading?.isEmpty == false) || intentState != .idle
     }
 
     private var isIntentLoading: Bool {
@@ -176,19 +178,24 @@ public struct SuggestionCard: View {
         .frame(maxWidth: width, alignment: .leading)
     }
 
+    private var showsInlineStatusRow: Bool {
+        !showingIntentSuggestions && status != .natural && status != .ready && status != .unsupportedDraft
+    }
+
     private var card: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let hasContentAbovePrompt = (draftReading?.isEmpty == false) || !suggestions.isEmpty || showsInlineStatusRow
+        return VStack(alignment: .leading, spacing: 0) {
             header
             hairline
             if let reading = draftReading, !reading.isEmpty {
                 readingBanner(reading)
-                if intentInputOpen || !suggestions.isEmpty || (!showingIntentSuggestions && status != .natural && status != .ready) {
+                if intentInputOpen || !suggestions.isEmpty || showsInlineStatusRow {
                     hairline
                 }
             }
             if intentInputOpen {
                 intentSection
-                if !suggestions.isEmpty || (!showingIntentSuggestions && status != .natural && status != .ready) { hairline }
+                if !suggestions.isEmpty || showsInlineStatusRow { hairline }
             }
             if !suggestions.isEmpty {
                 VStack(alignment: .leading, spacing: 2) {
@@ -202,7 +209,7 @@ public struct SuggestionCard: View {
                         row(index, suggestion)
                     }
                 }.padding(.horizontal, 6).padding(.vertical, 6).fixedSize(horizontal: false, vertical: true)
-            } else if !showingIntentSuggestions && status != .natural && status != .ready {
+            } else if showsInlineStatusRow {
                 HStack(spacing: 6) {
                     SuggestionStatusIndicator(status: status)
                     Text(status.message).font(.callout).foregroundStyle(.secondary)
@@ -215,7 +222,7 @@ public struct SuggestionCard: View {
                 .padding(.horizontal, 14).padding(.vertical, 10)
             }
             if submitIntent != nil && !intentInputOpen {
-                hairline
+                if hasContentAbovePrompt { hairline }
                 intentPromptRow
             }
             hairline
@@ -242,6 +249,9 @@ public struct SuggestionCard: View {
             } else if status == .natural {
                 Image(systemName: "checkmark.circle.fill").font(.system(size: 12)).foregroundStyle(.green)
                 Text(UIText.t("原句语法通顺")).foregroundStyle(.secondary)
+            } else if status == .unsupportedDraft {
+                Image(systemName: "questionmark.circle").font(.system(size: 12)).foregroundStyle(.secondary)
+                Text(status.message).foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
             if showingIntentSuggestions, canReturnToOriginal, let clearIntent {

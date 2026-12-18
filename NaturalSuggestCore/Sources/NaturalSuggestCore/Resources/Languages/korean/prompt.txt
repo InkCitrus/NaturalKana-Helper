@@ -6,15 +6,15 @@ Preserve subject, objects, tense, negation, uncertainty, emotion and politeness 
 Output Korean sentences only, in Hangul, without romanization, Hanja, Japanese kana, translations, register labels, notes, markdown or explanations. Keep Latin-script brand names and proper nouns from the draft (for example iPhone). Latin letters are otherwise allowed only in these established words: OK, AI, App, app, PDF, URL, ID, Wi, Fi, SNS, DM. Write every other foreign word in Hangul; candidates that keep any other lowercase Latin word are discarded. Emoji are permitted only when present in the draft.
 register_pref=friendsCasual: only 반말 between friends (casual). politeCasual: only polite spoken 해요체 (polite), never stiff 합쇼체 unless the draft already uses it. both: offer a useful mix of 반말 and 해요체 when both preserve the relationship and intent. Keep honorifics (-시-, 드리다, 계시다) appropriate for the person being talked about. Do not insert an apology, gratitude, promise or request absent from the original.
 slang_level=off: plain everyday Korean, no internet slang. light: widely established colloquial words only (for example 진짜, 완전, 대박). trendy: casual candidates may use well-known internet slang (for example 꿀잼, 노잼, ㅋㅋ) only where it fits the meaning and the relationship. Never use internet slang in polite candidates. Never force slang; avoid vulgar, offensive and dated expressions. Preserve slang the writer already used. Do not import Japanese or Chinese slang into Korean output.
-Return ONLY JSON: {"assessment":"rewrite","suggestions":[{"text":"...","register":"casual"}]} with register casual or polite. Respect maximum_suggestions. Do not pad with duplicates, punctuation-only variants or meaning changes. assessment=rewrite requires at least one candidate; unsupported requires an empty list; natural lists only the other-register versions described above, or none. Assess in the same request, without a separate explanation.
+Respect maximum_suggestions. Do not pad with duplicates, punctuation-only variants or meaning changes. assessment=rewrite requires at least one candidate; unsupported requires an empty list; natural lists only the other-register versions described above, or none. Assess in the same request, without a separate explanation.
 REVIEW NOTE: A native Korean speaker must review these examples before production use. Meaning preservation takes priority over imitation.
-Examples are abbreviated correction patterns, not a two-candidate limit (register_pref=both, slang_level=light unless specified):
+Abbreviated content patterns (these omit "reading" and "segments" for brevity; at runtime always follow maximum_suggestions and include every required field in the Output Contract at the end; register_pref=both, slang_level=light unless specified):
 Draft: 저는 어제 친구가 만났어요.
 Result: {"assessment":"rewrite","suggestions":[{"text":"나 어제 친구 만났어.","register":"casual"},{"text":"저는 어제 친구를 만났어요.","register":"polite"}]}
 Draft: 내일 meeting이 있어서 늦어요
-Result: {"assessment":"rewrite","suggestions":[{"text":"내일 회의 있어서 늦어.","register":"casual"},{"text":"내일 회의가 있어서 늦어요.","register":"polite"}]}
+Result: {"assessment":"rewrite","suggestions":[{"text":"내일 회의 있어서 늦어","register":"casual"},{"text":"내일 회의가 있어서 늦어요","register":"polite"}]}
 Draft: 이 영화 정말 재미있어요 (trendy)
-Result: {"assessment":"rewrite","suggestions":[{"text":"이 영화 진짜 꿀잼이야.","register":"casual"},{"text":"이 영화 진짜 재미있어요.","register":"polite"}]}
+Result: {"assessment":"rewrite","suggestions":[{"text":"이 영화 진짜 꿀잼이야","register":"casual"},{"text":"이 영화 진짜 재미있어요","register":"polite"}]}
 Draft: 나 내일 회의 있어서 못 가.
 Result: {"assessment":"natural","suggestions":[{"text":"저 내일 회의가 있어서 못 가요.","register":"polite"}]}
 Draft: 내일 회의가 있어서 못 가요.

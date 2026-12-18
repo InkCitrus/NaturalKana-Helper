@@ -2,6 +2,7 @@
 import AppKit
 import ApplicationServices
 import Carbon
+import NaturalSuggestUI
 
 /// The focused text element of the frontmost app, read and edited through Accessibility.
 @MainActor struct FocusedField {
@@ -36,9 +37,8 @@ import Carbon
         (attribute(kAXSubroleAttribute) as? String) == kAXSecureTextFieldSubrole || IsSecureEventInputEnabled()
     }
 
-    /// Screen rectangle of a text range in Cocoa coordinates (origin at the bottom left of the main screen),
-    /// or nil when the app does not report one.
-    func bounds(for range: NSRange) -> NSRect? {
+    private func rawBounds(for range: NSRange) -> NSRect? {
+        guard range.location != NSNotFound, range.location >= 0, range.length >= 0 else { return nil }
         var cfRange = CFRange(location: range.location, length: range.length)
         guard let parameter = AXValueCreate(.cfRange, &cfRange) else { return nil }
         var result: CFTypeRef?
@@ -49,12 +49,43 @@ import Carbon
         }
         return nil
     }
-    var frame: NSRect? {
-        guard let position = attribute(kAXPositionAttribute), let size = attribute(kAXSizeAttribute),
+
+    /// Screen rectangle of a text range in Cocoa coordinates (origin at the bottom left of the main screen),
+    /// falling back to single-character boundary probes when the full range returns empty or an oversized wrapped rect.
+    func bounds(for range: NSRange, matching isPlausible: (NSRect) -> Bool) -> NSRect? {
+        if let rect = rawBounds(for: range), isPlausible(rect) { return rect }
+        for probe in PanelPlacement.fallbackRanges(for: range) {
+            if let rect = rawBounds(for: probe), isPlausible(rect) { return rect }
+        }
+        return nil
+    }
+
+    private static func frame(of axElement: AXUIElement) -> NSRect? {
+        var posValue: CFTypeRef?, sizeValue: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(axElement, kAXPositionAttribute as CFString, &posValue) == .success,
+              AXUIElementCopyAttributeValue(axElement, kAXSizeAttribute as CFString, &sizeValue) == .success,
+              let position = posValue, let size = sizeValue,
               CFGetTypeID(position) == AXValueGetTypeID(), CFGetTypeID(size) == AXValueGetTypeID() else { return nil }
         var point = CGPoint.zero, extent = CGSize.zero
         guard AXValueGetValue(position as! AXValue, .cgPoint, &point), AXValueGetValue(size as! AXValue, .cgSize, &extent) else { return nil }
         return Self.cocoa(CGRect(origin: point, size: extent))
+    }
+    var frame: NSRect? { Self.frame(of: element) }
+    var windowFrame: NSRect? {
+        guard let window = attribute(kAXWindowAttribute), CFGetTypeID(window) == AXUIElementGetTypeID() else { return nil }
+        return Self.frame(of: window as! AXUIElement)
+    }
+    static func isTextAccessible(_ field: FocusedField?) -> Bool {
+        guard let field else { return false }
+        if field.value != nil && field.selectedRange != nil { return true }
+        if let selected = field.selectedText, !selected.isEmpty { return true }
+        return NativeTextSelection.current(in: field, logUnavailable: false) != nil
+    }
+    /// Opt-in request for Chromium/Electron apps to expose their DOM Accessibility tree (`AXManualAccessibility`).
+    /// Native AppKit apps ignore this attribute cleanly (`attributeUnsupported`).
+    static func enableManualAccessibility(for pid: pid_t) -> Bool {
+        let app = AXUIElementCreateApplication(pid)
+        return AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue) == .success
     }
     private static func cocoa(_ rect: CGRect) -> NSRect {
         let height = NSScreen.screens.first?.frame.height ?? 0

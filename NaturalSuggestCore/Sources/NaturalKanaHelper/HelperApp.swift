@@ -28,6 +28,8 @@ import NaturalSuggestUI
     private var session: Session?
     private var changes: AnyCancellable?
     private var checkingUpdates = false
+    /// Process IDs for which `AXManualAccessibility` has already been requested in this session.
+    private var manualAccessibilityPIDs: Set<pid_t> = []
 
     /// Where the checked sentence came from, which decides how a suggestion is put back.
     private enum Source {
@@ -338,12 +340,29 @@ import NaturalSuggestUI
         }
         await Keystrokes.waitForModifiersReleased()
         guard !Task.isCancelled else { return }
+        model.reload()
         let app = NSWorkspace.shared.frontmostApplication
         var field = FocusedField.current()
         if field?.isSecure == true || IsSecureEventInputEnabled() {
             panel.show(notice: UIText.t("这是密码输入框，不会检查。"), near: nil); return
         }
         let usesNativeSelection = app?.bundleIdentifier == "abnerworks.Typora"
+        if model.settings.enableManualAccessibility, !usesNativeSelection, let pid = app?.processIdentifier,
+           !FocusedField.isTextAccessible(field), !manualAccessibilityPIDs.contains(pid) {
+            if manualAccessibilityPIDs.count >= 64 { manualAccessibilityPIDs.removeAll() }
+            manualAccessibilityPIDs.insert(pid)
+            if FocusedField.enableManualAccessibility(for: pid) {
+                for _ in 0..<6 {
+                    try? await Task.sleep(for: .milliseconds(50))
+                    guard !Task.isCancelled, NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { return }
+                    field = FocusedField.current()
+                    if FocusedField.isTextAccessible(field) { break }
+                }
+                if field?.isSecure == true || IsSecureEventInputEnabled() {
+                    panel.show(notice: UIText.t("这是密码输入框，不会检查。"), near: nil); return
+                }
+            }
+        }
         if selectAll {
             guard let app else { return }
             if !usesNativeSelection, let field, let value = field.value, !value.isEmpty,
@@ -387,7 +406,7 @@ import NaturalSuggestUI
                 marker = sentence
             }
             if let copied, !copied.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                found = (copied, .native(field, marker, hadSelection ? nil : initial), marker?.bounds ?? anchor(nil, nil))
+                found = (copied, .native(field, marker, hadSelection ? nil : initial), marker?.bounds ?? anchor(field, nil))
             }
         }
         if !usesNativeSelection, let field, let value = field.value, let selection = field.selectedRange {
@@ -450,15 +469,19 @@ import NaturalSuggestUI
         model.update(session.snapshot, explicit: true)
     }
 
-    /// Where the panel goes for text in `field`: the text's own rectangle when Accessibility reports a plausible one,
-    /// then a small field's frame. Editors whose offsets cannot be trusted for text often still report the selection's
-    /// on-screen rectangle correctly, so placement uses the reported selection even when replacement does not. Editors such as Typora report the whole editor as the field, so their panel
-    /// follows the mouse pointer, which is usually where the sentence was just selected.
+    /// Where the panel goes for text in `field`: first `AXBoundsForRange` (with single-character boundary fallback),
+    /// then `AXSelectedTextMarkerRange` / `AXBoundsForTextMarkerRange` (for WebKit, Safari, Chromium, and Electron),
+    /// then a small field's frame, and finally the mouse pointer when the app does not expose text geometry.
     private func anchor(_ field: FocusedField?, _ range: NSRange?) -> NSRect {
         let frame = field?.frame
-        if let field, let range, let rect = field.bounds(for: range), rect.height < 200,
-           frame.map({ $0.insetBy(dx: -8, dy: -8).intersects(rect) }) ?? true { return rect }
-        if let frame, frame.height <= 120 { return frame }
+        let windowFrame = field?.windowFrame
+        let screens = NSScreen.screens.map(\.frame)
+        let isPlausible: (NSRect) -> Bool = { rect in
+            PanelPlacement.isPlausibleTextAnchor(rect, fieldFrame: frame, windowFrame: windowFrame, screens: screens)
+        }
+        if let field, let range, let rect = field.bounds(for: range, matching: isPlausible) { return rect }
+        if let field, let rect = NativeTextSelection.current(in: field, logUnavailable: false)?.bounds, isPlausible(rect) { return rect }
+        if let frame, frame.height > 0, frame.height <= 120 { return frame }
         return NSRect(origin: NSEvent.mouseLocation, size: .zero)
     }
 

@@ -1,3 +1,4 @@
+import Foundation
 import CoreGraphics
 import Testing
 import NaturalSuggestUI
@@ -42,5 +43,42 @@ struct PanelPlacementTests {
                 }
             }
         }
+    }
+
+    @Test func fallbackRangesProbeSingleCharactersForSelectionsAndCarets() {
+        #expect(PanelPlacement.fallbackRanges(for: NSRange(location: 10, length: 25)) == [
+            NSRange(location: 10, length: 1),
+            NSRange(location: 34, length: 1),
+        ])
+        #expect(PanelPlacement.fallbackRanges(for: NSRange(location: 5, length: 0)) == [
+            NSRange(location: 5, length: 1),
+            NSRange(location: 4, length: 1),
+        ])
+        #expect(PanelPlacement.fallbackRanges(for: NSRange(location: 0, length: 0)) == [
+            NSRange(location: 0, length: 1),
+        ])
+        #expect(PanelPlacement.fallbackRanges(for: NSRange(location: 4, length: 1)) == [
+            NSRange(location: 3, length: 1),
+        ])
+        #expect(PanelPlacement.fallbackRanges(for: NSRange(location: NSNotFound, length: 0)).isEmpty)
+    }
+
+    @Test func textAnchorPlausibilityAcceptsInWindowRectAndRejectsBogusGeometry() {
+        let screens = [screen]
+        let window = CGRect(x: 100, y: 120, width: 900, height: 680)
+        let field = CGRect(x: 140, y: 160, width: 600, height: 400)
+
+        // Valid single-line text rect inside the field.
+        #expect(PanelPlacement.isPlausibleTextAnchor(CGRect(x: 160, y: 300, width: 220, height: 22), fieldFrame: field, windowFrame: window, screens: screens))
+        // Valid 0-width vertical caret inside the window even if field frame is missing.
+        #expect(PanelPlacement.isPlausibleTextAnchor(CGRect(x: 160, y: 300, width: 0, height: 18), fieldFrame: nil, windowFrame: window, screens: screens))
+        // Reject oversized multi-line / whole-editor rect.
+        #expect(!PanelPlacement.isPlausibleTextAnchor(CGRect(x: 160, y: 200, width: 500, height: 260), fieldFrame: field, windowFrame: window, screens: screens))
+        // Reject zero-height empty rect.
+        #expect(!PanelPlacement.isPlausibleTextAnchor(CGRect(x: 160, y: 300, width: 100, height: 0), fieldFrame: field, windowFrame: window, screens: screens))
+        // Reject bogus (0, 880) origin rect outside both field and window.
+        #expect(!PanelPlacement.isPlausibleTextAnchor(CGRect(x: 0, y: 880, width: 40, height: 20), fieldFrame: field, windowFrame: window, screens: screens))
+        // Reject off-screen rect.
+        #expect(!PanelPlacement.isPlausibleTextAnchor(CGRect(x: 5000, y: 5000, width: 100, height: 20), fieldFrame: nil, windowFrame: nil, screens: screens))
     }
 }

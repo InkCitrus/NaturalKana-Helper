@@ -4,7 +4,7 @@
 
 A lightweight macOS menu-bar AI phrasing helper that works alongside whatever input method you already use. Finish a sentence, press a shortcut to see how a native speaker would read it and how to phrase it more naturally, then apply it in place with a click or number key.
 
-Current version: **1.9.3** (Apple Silicon Mac). Independently maintained from the menu-bar helper in [NaturalKana](https://github.com/cyber917/NaturalKana).
+Current version: **1.9.4** (Apple Silicon Mac). Independently maintained from the menu-bar helper in [NaturalKana](https://github.com/cyber917/NaturalKana).
 
 ## What It Does
 
@@ -14,7 +14,7 @@ Current version: **1.9.3** (Apple Silicon Mac). Independently maintained from th
 - **Alternative tones for correct sentences**: When your sentence is already grammatically natural, the card marks it as such and offers more polite or formal alternatives (such as Japanese 丁寧語 or written-style English). Casual variants for polite drafts can be turned on in Settings.
 - **On-demand explanations**: Click `?` or press `Option + number` to see a concise reason behind a rewrite. Nothing is sent unless you ask, and the AI explanation language can be chosen independently of the app interface language.
 - **Six languages & whole-word highlights**: Supports Japanese, English, Chinese, Korean, French, and Russian with auto-detection and per-language toggles. Highlights whole changed expressions and leaves punctuation alone.
-- **Standalone settings**: Works with OpenAI, DeepSeek, Qwen, Gemini, Claude, Kimi, or local/LAN servers, with API keys stored in macOS Keychain.
+- **Standalone settings**: Works with OpenAI, DeepSeek, Qwen, Gemini, Claude, Kimi, or local/LAN servers. API keys default to a device-bound AES-256-GCM encrypted local file (`0600` permissions, excluded from backups) so updates don't keep prompting for your system password, with a one-click switch to macOS Keychain in Settings.
 
 ## Shortcuts
 
@@ -54,5 +54,5 @@ The built app lands at `.build-local/standalone/NaturalKana Helper.app`; move it
 
 ## Privacy & Credits
 
-- Checks send only the current sentence (up to 200 characters), your phrasing preferences, and any matching lexicon entries directly to the provider you configure. API keys stay in macOS Keychain.
+- Checks send only the current sentence (up to 200 characters), your phrasing preferences, and any matching lexicon entries directly to the provider you configure. API keys stay locally in an AES-256-GCM encrypted `0600` file excluded from backups (or macOS Keychain via a one-click setting under **Settings → Provider**).
 - Derived from [NaturalKana](https://github.com/cyber917/NaturalKana) (built on azooKey and azooKey-Desktop). Original git history and licenses are preserved in [LICENSE](LICENSE), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), and [UPSTREAM.md](docs/UPSTREAM.md).

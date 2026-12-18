@@ -336,6 +336,23 @@ public struct NaturalSettingsView: View {
                 }
                 providerFields(model.settings.provider)
             }
+            if model.supportsLocalCredentialStorage {
+                Section {
+                    Picker(UIText.t("密钥存储"), selection: Binding(
+                        get: { model.settings.credentialStorage },
+                        set: { model.switchCredentialStorage(to: $0) }
+                    )) {
+                        ForEach(CredentialStorageMode.allCases, id: \.self) { mode in
+                            Text(mode.title).tag(mode)
+                        }
+                    }
+                    .id(model.settings.interfaceLanguage)
+                    Text(model.settings.credentialStorage == .localEncrypted
+                         ? UIText.t("密钥以 AES-GCM 加密保存在本机（0600 权限，排除备份），应用更新后无需重复输入系统密码。")
+                         : UIText.t("密钥保存在系统钥匙串；无开发者签名的版本在更新后可能需要重新输入系统密码。"))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
             Section {
                 Toggle(UIText.t("双模型评选"), isOn: $model.settings.qualityMode)
                 if model.settings.qualityMode {
@@ -360,7 +377,9 @@ public struct NaturalSettingsView: View {
                 if let reading = model.draftReading, !reading.isEmpty { Text(reading).font(.caption).foregroundStyle(.secondary).textSelection(.enabled) }
                 ForEach(Array(model.suggestions.enumerated()), id: \.offset) { _, item in HighlightedSuggestion.text(item.text, original: model.suggestionDraft, enabled: model.settings.highlightChanges, segments: item.segments, language: model.suggestionLanguage).textSelection(.enabled) }
             } footer: {
-                footnote(UIText.t("密钥保存在设备钥匙串。测试连接会发送一条固定例句。"))
+                footnote(model.usesLocalEncryptedStorage
+                         ? UIText.t("密钥已加密保存在本机。测试连接会发送一条固定例句。")
+                         : UIText.t("密钥保存在设备钥匙串。测试连接会发送一条固定例句。"))
             }
         case .languages:
             Section {
@@ -432,6 +451,11 @@ public struct NaturalSettingsView: View {
                     Stepper(UIText.t("停顿：%@ 毫秒", "\(model.settings.debounceMilliseconds)"), value: $model.settings.debounceMilliseconds, in: 100...2000, step: 100)
                 }
                 Button(UIText.t("使用快速设置")) { model.useResponsiveSettings() }
+            }
+            Section {
+                Toggle(UIText.t("增强浏览器与 Electron 应用定位"), isOn: $model.settings.enableManualAccessibility)
+                Text(UIText.t("按快捷键时为 Chrome、Electron 等应用启用 AXManualAccessibility，以便获取文字位置与光标所在句；可能略微增加目标应用开销，或在 VS Code 系编辑器中触发屏幕阅读器提示。"))
+                    .font(.caption).foregroundStyle(.secondary)
             }
             Section {
                 TextField(UIText.t("禁用应用 Bundle ID"), text: Binding(get: { model.settings.blockedApps.joined(separator: ",") }, set: { model.settings.blockedApps = $0.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) } }))

@@ -70,8 +70,18 @@ struct ReaderMeaningPromptAndValidatorTests {
         #expect(prompt.reply == .suggestions)
         #expect(prompt.system.contains(#"top-level "reading""#))
         #expect(prompt.system.contains("NEVER add grammar critique"))
+        #expect(prompt.system.contains("NEVER silently auto-correct learner word misuse"))
         #expect(prompt.system.contains("in Simplified Chinese"))
         #expect(prompt.user.contains(#""explanation_language":"Simplified Chinese""#))
+
+        var englishDraftSettings = settings
+        englishDraftSettings.language = .english
+        let strictEnglishPrompt = try PromptBuilder().make(draft: "two whiskers are each 55, 109", settings: englishDraftSettings)
+        #expect(strictEnglishPrompt.system.contains("never mark a draft natural merely because you can guess"))
+        #expect(strictEnglishPrompt.system.contains("Short notes, fragments, or drafts with awkward learner punctuation"))
+        #expect(!strictEnglishPrompt.system.contains("55; 109"))
+        #expect(!strictEnglishPrompt.system.contains("雨が降るがする"))
+        #expect(!strictEnglishPrompt.system.contains("two limits"))
 
         settings.explanationLanguage = .english
         let englishPrompt = try PromptBuilder().make(draft: "写真が欲しいですか？", settings: settings)
@@ -82,6 +92,59 @@ struct ReaderMeaningPromptAndValidatorTests {
         let japanesePrompt = try PromptBuilder().make(draft: "写真が欲しいですか？", settings: settings)
         #expect(japanesePrompt.system.contains("in Japanese"))
         #expect(japanesePrompt.user.contains(#""explanation_language":"Japanese""#))
+    }
+
+    @Test func unifiedOutputContractMatchesEveryLanguageAndPassesValidator() throws {
+        let builder = try PromptBuilder()
+        let validator = ResponseValidator()
+        let marker = "Complete example matching this request's target language, explanation language, and schema:\nDraft: "
+        for language in SuggestionLanguage.allCases {
+            for explanation in [InterfaceLanguage.chinese, .english, .japanese] {
+                for highlights in [true, false] {
+                    var settings = SuggestionSettings()
+                    settings.language = language
+                    settings.explanationLanguage = explanation
+                    settings.highlightChanges = highlights
+                    let prompt = try builder.make(draft: language.testDraft, settings: settings)
+                    #expect(prompt.system.contains("ONLY the 3 top-level keys"))
+                    #expect(prompt.system.contains(#""segments" belongs ONLY inside each suggestion item, NEVER at the top level"#))
+                    #expect(prompt.system.contains("Strict natural bar"))
+                    #expect(prompt.system.contains("NEVER return rewrites in the draft's own register"))
+                    #expect(prompt.system.contains("Short notes & learner errors are repairable"))
+                    if highlights {
+                        #expect(prompt.system.contains(#"partitions THIS suggestion's own "text" string"#))
+                        #expect(prompt.system.contains(#"Slice ONLY that suggestion's own "text" string"#))
+                    } else {
+                        #expect(prompt.system.contains("omit segments"))
+                    }
+                    let tail = try #require(prompt.system.components(separatedBy: marker).dropFirst().first)
+                    let lines = tail.split(separator: "\n", omittingEmptySubsequences: false)
+                    let exampleDraft = String(try #require(lines.first))
+                    let resultLine = String(try #require(lines.dropFirst().first))
+                    #expect(resultLine.hasPrefix("Result: "))
+                    let json = String(resultLine.dropFirst("Result: ".count))
+                    let report = try validator.inspect(Data(json.utf8), draft: exampleDraft, settings: settings)
+                    #expect(report.assessment == .rewrite)
+                    #expect(report.reading?.isEmpty == false)
+                    #expect(!report.suggestions.isEmpty)
+                    if highlights {
+                        #expect(report.suggestions.allSatisfy { $0.segments != nil })
+                    } else {
+                        #expect(report.suggestions.allSatisfy { $0.segments == nil })
+                    }
+                    let naturalMarker = "Natural example (no rewrite needed):\nDraft: "
+                    let naturalTail = try #require(prompt.system.components(separatedBy: naturalMarker).dropFirst().first)
+                    let naturalLines = naturalTail.split(separator: "\n", omittingEmptySubsequences: false)
+                    let naturalDraft = String(try #require(naturalLines.first))
+                    let naturalResult = String(try #require(naturalLines.dropFirst().first))
+                    #expect(naturalResult.hasPrefix("Result: "))
+                    let naturalReport = try validator.inspect(Data(naturalResult.dropFirst("Result: ".count).utf8), draft: naturalDraft, settings: settings)
+                    #expect(naturalReport.assessment == .natural)
+                    #expect(naturalReport.reading?.isEmpty == false)
+                    #expect(naturalReport.suggestions.isEmpty)
+                }
+            }
+        }
     }
 
     @Test func validatorKeepsReadingForNaturalAndRewriteAndDegradesGracefully() throws {
@@ -154,13 +217,25 @@ struct IntentCheckPromptSchemaAndValidatorTests {
         #expect(prompt.system.contains("REVISE draft, DO NOT translate intent from scratch"))
         #expect(prompt.system.contains("NEVER copy illustrative examples"))
         #expect(prompt.system.contains("Combine logical and contextual clues from draft"))
-        #expect(prompt.system.contains("overestimate the effect"))
+        #expect(prompt.system.contains("replace the contradicting phrase itself"))
+        #expect(!prompt.system.contains("overestimate the effect"))
+        #expect(!prompt.system.contains("bias towards positivity"))
+        #expect(!prompt.system.contains("1049"))
         #expect(prompt.system.contains("Write difference in Simplified Chinese"))
         #expect(prompt.system.contains("Do NOT repeat the full draft sentence verbatim"))
         #expect(prompt.system.contains("Output Japanese sentences only"))
+        #expect(prompt.system.contains(#""segments" belongs ONLY inside each suggestion item, NEVER at the top level"#))
+        #expect(prompt.system.contains(#"NEVER return match="match" with suggestions:[] if draft still has grammar errors"#))
+        #expect(prompt.system.contains(#""segments":[{"text":"写真""#))
         #expect(prompt.user.contains(#""draft":"写真が欲しいですか？""#))
         #expect(prompt.user.contains(#""intent":"要不要我帮你拍照片？""#))
         #expect(prompt.user.contains(#""explanation_language":"Simplified Chinese""#))
+
+        var noHighlights = settings
+        noHighlights.highlightChanges = false
+        let plainPrompt = try PromptBuilder().intentCheck(draft: "写真が欲しいですか？", intent: "要不要我帮你拍照片？", settings: noHighlights)
+        #expect(!plainPrompt.system.contains(#""segments":[{"text":"写真""#))
+        #expect(plainPrompt.system.contains("omit segments"))
 
         let transport = SchemaCapturingTransport()
         let provider = CompatibleProvider(kind: .openAI, configuration: .init(baseURL: "https://example.com/v1", fastModel: "model-id"), key: "fixture", transport: transport)
@@ -351,5 +426,31 @@ struct IntentCheckPromptSchemaAndValidatorTests {
         #expect(slowEngine.intentState == .idle)
         try await Task.sleep(for: .milliseconds(250))
         #expect(slowEngine.intentState == .idle)
+    }
+
+    @Test func unsupportedDraftStillAllowsIntentClarificationAndVerifiedAdoption() async throws {
+        let suite = "NaturalKana.tests.intent.unsupported." + UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        var englishSettings = settings
+        englishSettings.language = .english
+        let provider = IntentMockProvider(
+            suggestionJSON: #"{"assessment":"unsupported","reading":"","suggestions":[]}"#,
+            intentJSON: #"{"match":"mismatch","difference":"「each 55; 109」容易理解为两条须都是 55 且分号后缺成分；表达两条须分别为 55 和 109 应使用 and / respectively。","suggestions":[{"text":"The two whiskers are at 55 and 109","register":"casual"},{"text":"The two whiskers are 55 and 109, respectively","register":"polite"}]}"#
+        )
+        let engine = SuggestionEngine(budget: DailyBudget(defaults: defaults), prompt: try PromptBuilder())
+        let snapshot = DraftSnapshot(text: "two whiskers are each 55; 109", fieldID: "typora-boxplot")
+        engine.update(snapshot, settings: englishSettings, provider: provider, explicit: true)
+        try await waitUntil { engine.status == .unsupportedDraft }
+        #expect(engine.suggestions.isEmpty && engine.draftReading == nil)
+
+        engine.checkIntent("两条须分别是55和109", provider: provider)
+        try await waitUntil {
+            if case .ready(_, let report) = engine.intentState { return report.suggestions.count == 2 }
+            return false
+        }
+        let adopted = engine.acceptIntentSuggestion(index: 0, current: snapshot)
+        #expect(adopted == "The two whiskers are at 55 and 109")
     }
 }
