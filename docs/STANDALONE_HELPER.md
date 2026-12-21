@@ -9,7 +9,7 @@ Adaptation baseline: `9edd364d502d8344d581d7602efc8ec98a199491`.
 ## Branch and remotes
 
 - `main` is this derivative's only maintenance branch. The earlier `standalone-helper` branch was fully contained in `main` and was deleted on 2026-10-27.
-- `origin` points to the private [InkCitrus/NaturalKana-Helper](https://github.com/InkCitrus/NaturalKana-Helper) repository; `upstream` points to NaturalKana.
+- `origin` points to the public [InkCitrus/NaturalKana-Helper](https://github.com/InkCitrus/NaturalKana-Helper) repository; `upstream` points to NaturalKana.
 - Keep generic provider, sentence-selection, and highlighting fixes separate from standalone packaging commits so they can be proposed upstream independently.
 
 ## Build
@@ -107,7 +107,7 @@ env DEVELOPER_DIR=/Library/Developer/CommandLineTools \
   -c release --arch arm64
 ```
 
-Version 2.0.0 was verified with 303 tests in 58 suites. For version 1.4, independent local property harnesses additionally exercised 29,216 cases. Live checks use synthetic editor documents or built-in sample sentences and the configured provider; no API key is stored in this repository.
+Version 2.0.1 was verified with 266 Swift tests in 54 suites and 29 tool tests. For version 1.4, independent local property harnesses additionally exercised 29,216 cases. Live checks use synthetic editor documents or built-in sample sentences and the configured provider; no API key is stored in this repository.
 
 The AppKit hosting-size regression runs separately from main-actor debounce/cancellation tests: use `--skip SuggestionCardLayoutTests` for the core suite, then `--filter SuggestionCardLayoutTests` for the layout suite with the same build arguments. CI runs both groups.
 

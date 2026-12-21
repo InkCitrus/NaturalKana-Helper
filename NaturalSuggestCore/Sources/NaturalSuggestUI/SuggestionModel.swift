@@ -168,7 +168,7 @@ import NaturalSuggestCore
         personalData = data; personalEntries = entries; engine?.setPersonalLexicon(entries)
     }
     public func clearKeyboardWordMemory() {
-        if let defaults { WordCompletionMemory.clear(in: defaults) }
+        defaults?.removeObject(forKey: "nk.wordMemory")
     }
 
     public func useResponsiveSettings() {

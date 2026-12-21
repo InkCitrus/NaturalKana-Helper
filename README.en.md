@@ -1,10 +1,18 @@
 # NaturalKana Helper
 
-[中文](README.md) · [Detailed Guide](docs/STANDALONE_HELPER.md) · [Changelog](CHANGELOG.md) · [Maintenance](docs/MAINTENANCE.md)
+[中文](README.md) · [Detailed Guide](docs/STANDALONE_HELPER.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Maintenance](docs/MAINTENANCE.md)
 
 A lightweight macOS menu-bar AI phrasing helper that works alongside whatever input method you already use. Finish a sentence, press a shortcut to see how a native speaker would read it and how to phrase it more naturally, then apply it in place with a click or number key.
 
-Current version: **2.0.0** (Apple Silicon Mac). Independently maintained from the menu-bar helper in [NaturalKana](https://github.com/cyber917/NaturalKana).
+Current version: **2.0.1** (Apple Silicon Mac, zero bundled third-party dependencies). Independently maintained from the menu-bar helper in [NaturalKana](https://github.com/cyber917/NaturalKana).
+
+<p align="center">
+  <img src="docs/images/suggestion-intent-card.png" alt="NaturalKana Helper reader gloss and intent rewrite card" width="560">
+</p>
+
+<p align="center">
+  <img src="docs/images/history-browser-sync.png" alt="Desktop History window and live-synced Browser view" width="820">
+</p>
 
 ## What It Does
 

@@ -1,0 +1,52 @@
+name: Bug Report
+description: Report unexpected behavior, positioning glitches, or crashes
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Briefly describe the bug and what you expected instead.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      placeholder: "e.g. 2.0.1 (build 26)"
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version & Mac model
+      placeholder: "e.g. macOS 15.x, Apple Silicon (M2)"
+    validations:
+      required: true
+  - type: input
+    id: editor
+    attributes:
+      label: Target application / editor
+      placeholder: "e.g. Typora 1.14, CotEditor, Chrome, Notes, VS Code"
+  - type: input
+    id: provider
+    attributes:
+      label: Model provider & model name (do NOT paste API keys)
+      placeholder: "e.g. DeepSeek, OpenAI, Qwen, local Ollama"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include a synthetic sample sentence if possible (avoid personal or sensitive text).
+      placeholder: |
+        1. Select or place caret in "..."
+        2. Press Control + Option + J
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Additional context or screenshots
+      description: Remove API keys or personal data before sharing screenshots.
