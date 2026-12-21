@@ -18,9 +18,38 @@ import NaturalSuggestUI
     private var operation: Task<Void, Never>?
     private let model = SuggestionModel()
     private lazy var settingsModel = SuggestionModel()
+    private lazy var standaloneControls: StandaloneAppControls = StandaloneAppControls(
+        isConfigured: true,
+        launchAtLogin: SMAppService.mainApp.status == .enabled,
+        shortcutsSummary: "\(checkShortcut.label) · \(selectShortcut.label)",
+        onToggleLaunchAtLogin: { [weak self] enabled in
+            guard let self else { return nil }
+            do {
+                if enabled {
+                    try SMAppService.mainApp.register()
+                } else {
+                    try SMAppService.mainApp.unregister()
+                }
+                self.refreshStandaloneControls()
+                return nil
+            } catch {
+                self.refreshStandaloneControls()
+                return UIText.t("无法更改登录项，请在“系统设置 → 通用 → 登录项”里手动添加。")
+            }
+        },
+        onOpenShortcutSettings: { [weak self] in
+            self?.openShortcutSettings()
+        },
+        onRefresh: { [weak self] in
+            self?.refreshStandaloneControls()
+        }
+    )
     private var settingsWindow: NSWindow?
     private var settingsTabs: NSTabViewController?
     private var settingsLanguage: AnyCancellable?
+    private var historyWindow: NSWindow?
+    private lazy var historyViewModel = HistoryViewModel()
+    private var historyKeyObserver: NSObjectProtocol?
     private var standalone: Bool { Bundle.main.object(forInfoDictionaryKey: "NaturalKanaStandalone") as? Bool == true }
     private var statusItem: NSStatusItem?
     private var hotkey: GlobalHotkey?
@@ -49,6 +78,7 @@ import NaturalSuggestUI
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Unlike the input method, the helper can read text typed with any IME, so it checks Chinese too.
         model.languages = SuggestionLanguage.allCases
+        installMainMenu()
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = NSImage(systemSymbolName: "text.bubble", accessibilityDescription: "NaturalKana")
         let menu = NSMenu(); menu.delegate = self; item.menu = menu
@@ -104,22 +134,33 @@ import NaturalSuggestUI
 
         menu.addItem(.separator())
 
-        // Section 2: Permissions & preferences.
+        // Section 2: History, permissions & preferences.
+        if standalone {
+            let pending = HistoryStore().pendingCount()
+            let historyTitle = pending > 0 ? UIText.t("历史记录… (%@)", "\(pending)") : UIText.t("历史记录…")
+            menu.addItem(.init(title: historyTitle, action: #selector(openHistory), keyEquivalent: "y"))
+        }
         if !AXIsProcessTrusted() {
             menu.addItem(.init(title: UIText.t("允许“辅助功能”权限…"), action: #selector(requestAccessibility), keyEquivalent: ""))
         }
         menu.addItem(.init(title: UIText.t("设置…"), action: #selector(openSettings), keyEquivalent: ","))
-        menu.addItem(.init(title: UIText.t("快捷键…"), action: #selector(openShortcutSettings), keyEquivalent: ""))
-        let login = NSMenuItem(title: UIText.t("登录时自动启动"), action: #selector(toggleLogin), keyEquivalent: "")
-        login.state = SMAppService.mainApp.status == .enabled ? .on : .off
-        menu.addItem(login)
+        if !standalone {
+            menu.addItem(.init(title: UIText.t("快捷键…"), action: #selector(openShortcutSettings), keyEquivalent: ""))
+            let login = NSMenuItem(title: UIText.t("登录时自动启动"), action: #selector(toggleLogin), keyEquivalent: "")
+            login.state = SMAppService.mainApp.status == .enabled ? .on : .off
+            menu.addItem(login)
+        }
 
         menu.addItem(.separator())
 
-        // Section 3: Help submenu, updates, and About panel.
+        // Section 3: Help submenu (including updates) and About panel.
         let helpMenu = NSMenu(title: UIText.t("帮助"))
         helpMenu.addItem(.init(title: UIText.t("使用指南"), action: #selector(openHelp), keyEquivalent: ""))
         helpMenu.addItem(.init(title: UIText.t("更新日志"), action: #selector(openChangelog), keyEquivalent: ""))
+        let updateItem = NSMenuItem(title: checkingUpdates ? UIText.t("正在检查更新…") : UIText.t("检查更新…"),
+                                    action: checkingUpdates ? nil : #selector(checkForUpdates), keyEquivalent: "")
+        updateItem.isEnabled = !checkingUpdates
+        helpMenu.addItem(updateItem)
         helpMenu.addItem(.init(title: UIText.t("反馈问题…"), action: #selector(openIssues), keyEquivalent: ""))
         helpMenu.addItem(.separator())
         helpMenu.addItem(.init(title: UIText.t("打开“辅助功能”设置…"), action: #selector(openAccessibilitySettings), keyEquivalent: ""))
@@ -128,10 +169,6 @@ import NaturalSuggestUI
         helpItem.submenu = helpMenu
         menu.addItem(helpItem)
 
-        let updateItem = NSMenuItem(title: checkingUpdates ? UIText.t("正在检查更新…") : UIText.t("检查更新…"),
-                                    action: checkingUpdates ? nil : #selector(checkForUpdates), keyEquivalent: "")
-        updateItem.isEnabled = !checkingUpdates
-        menu.addItem(updateItem)
         menu.addItem(.init(title: UIText.t("关于 NaturalKana Helper"), action: #selector(openAbout), keyEquivalent: ""))
 
         menu.addItem(.separator())
@@ -172,7 +209,13 @@ import NaturalSuggestUI
         }
         UserDefaults.standard.set(try? JSONEncoder().encode(check), forKey: "helper.checkShortcut")
         UserDefaults.standard.set(try? JSONEncoder().encode(select), forKey: "helper.selectShortcut")
+        refreshStandaloneControls()
         return nil
+    }
+    private func refreshStandaloneControls() {
+        standaloneControls.isConfigured = true
+        standaloneControls.launchAtLogin = SMAppService.mainApp.status == .enabled
+        standaloneControls.shortcutsSummary = "\(checkShortcut.label) · \(selectShortcut.label)"
     }
     @objc private func openShortcutSettings() {
         shortcutSettings.show(check: checkShortcut, select: selectShortcut) { [weak self] check, select in self?.saveShortcuts(check, select) }
@@ -186,13 +229,14 @@ import NaturalSuggestUI
     /// The settings live in the input method; reopening it shows its settings window.
     @objc private func openSettings() {
         if standalone {
+            refreshStandaloneControls()
             if settingsWindow == nil {
                 settingsModel.languages = SuggestionLanguage.allCases
                 // Toolbar tabs like the system apps' settings; each page sizes the window to its content.
                 let tabs = NSTabViewController()
                 tabs.tabStyle = .toolbar
                 for page in SettingsPage.allCases {
-                    let controller = NSHostingController(rootView: NaturalSettingsView(model: settingsModel, page: page))
+                    let controller = NSHostingController(rootView: NaturalSettingsView(model: settingsModel, page: page, standaloneControls: standaloneControls))
                     controller.sizingOptions = .preferredContentSize
                     controller.title = page.title
                     let item = NSTabViewItem(viewController: controller)
@@ -228,12 +272,155 @@ import NaturalSuggestUI
             _ = try? await NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
         }
     }
+    private func installMainMenu() {
+        let mainMenu = NSMenu()
+
+        // App submenu (invisible in `.accessory` policy, enables responder-chain shortcuts).
+        let appMenuItem = NSMenuItem()
+        let appMenu = NSMenu(title: "NaturalKana Helper")
+        let settingsItem = NSMenuItem(title: UIText.t("设置…"), action: #selector(openSettings), keyEquivalent: ",")
+        settingsItem.target = self
+        appMenu.addItem(settingsItem)
+        if standalone {
+            let historyItem = NSMenuItem(title: UIText.t("历史记录…"), action: #selector(openHistory), keyEquivalent: "y")
+            historyItem.target = self
+            appMenu.addItem(historyItem)
+        }
+        appMenu.addItem(.separator())
+        appMenu.addItem(.init(title: UIText.t("退出"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        appMenuItem.submenu = appMenu
+        mainMenu.addItem(appMenuItem)
+
+        // File submenu (`⌘W` closes the key window).
+        let fileMenuItem = NSMenuItem()
+        let fileMenu = NSMenu(title: "File")
+        fileMenu.addItem(.init(title: UIText.t("关闭窗口"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w"))
+        fileMenuItem.submenu = fileMenu
+        mainMenu.addItem(fileMenuItem)
+
+        // Edit submenu (`⌘Z`/`⇧⌘Z`/`⌘X`/`⌘C`/`⌘V`/`⌘A` inside History & Settings text fields).
+        let editMenuItem = NSMenuItem()
+        let editMenu = NSMenu(title: UIText.t("编辑"))
+        editMenu.addItem(.init(title: UIText.t("撤销"), action: Selector(("undo:")), keyEquivalent: "z"))
+        let redoItem = NSMenuItem(title: UIText.t("重做"), action: Selector(("redo:")), keyEquivalent: "z")
+        redoItem.keyEquivalentModifierMask = [.command, .shift]
+        editMenu.addItem(redoItem)
+        editMenu.addItem(.separator())
+        editMenu.addItem(.init(title: UIText.t("剪切"), action: #selector(NSText.cut(_:)), keyEquivalent: "x"))
+        editMenu.addItem(.init(title: UIText.t("复制"), action: #selector(NSText.copy(_:)), keyEquivalent: "c"))
+        editMenu.addItem(.init(title: UIText.t("粘贴"), action: #selector(NSText.paste(_:)), keyEquivalent: "v"))
+        editMenu.addItem(.init(title: UIText.t("全选"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a"))
+        editMenuItem.submenu = editMenu
+        mainMenu.addItem(editMenuItem)
+
+        NSApp.mainMenu = mainMenu
+    }
+
+    private final class HistoryWindow: NSWindow {
+        var onSearch: (() -> Void)?
+        var onSwitchTab: ((Int) -> Void)?
+        var onSelectAll: (() -> Bool)?
+        var onUndo: (() -> Bool)?
+        var onHandleEscape: (() -> Bool)?
+
+        override func performKeyEquivalent(with event: NSEvent) -> Bool {
+            let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+            if flags == [.command], let key = event.charactersIgnoringModifiers?.lowercased() {
+                switch key {
+                case "f":
+                    onSearch?()
+                    return true
+                case "1":
+                    onSwitchTab?(0)
+                    return true
+                case "2":
+                    onSwitchTab?(1)
+                    return true
+                case "3":
+                    onSwitchTab?(2)
+                    return true
+                case "a":
+                    if !(firstResponder is NSTextView), onSelectAll?() == true {
+                        return true
+                    }
+                case "z":
+                    if !(firstResponder is NSTextView), onUndo?() == true {
+                        return true
+                    }
+                default:
+                    break
+                }
+            }
+            return super.performKeyEquivalent(with: event)
+        }
+
+        override func cancelOperation(_ sender: Any?) {
+            if let textView = firstResponder as? NSTextView, textView.hasMarkedText() {
+                return
+            }
+            if onHandleEscape?() == true {
+                return
+            }
+            if firstResponder is NSTextView {
+                makeFirstResponder(nil)
+                return
+            }
+            performClose(nil)
+        }
+    }
+
+    @objc private func openHistory() {
+        guard standalone else { return }
+        if historyWindow == nil {
+            let controller = NSHostingController(rootView: HistoryView(viewModel: historyViewModel))
+            let window = HistoryWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 430),
+                                       styleMask: [.titled, .closable, .resizable, .miniaturizable],
+                                       backing: .buffered,
+                                       defer: false)
+            window.contentViewController = controller
+            window.onSearch = { [weak self] in
+                self?.historyViewModel.requestedSearchFocus = true
+            }
+            window.onSwitchTab = { [weak self] index in
+                self?.historyViewModel.activeTabIndex = index
+            }
+            window.onSelectAll = { [weak self] in
+                guard let self, self.historyViewModel.activeTabIndex == 0 else { return false }
+                self.historyViewModel.toggleSelectAllVisible()
+                return true
+            }
+            window.onUndo = { [weak self] in
+                guard let self, self.historyViewModel.canUndo else { return false }
+                self.historyViewModel.undo()
+                return true
+            }
+            window.onHandleEscape = { [weak self] in
+                self?.historyViewModel.handleEscape() ?? false
+            }
+            window.title = UIText.t("历史记录")
+            window.titlebarAppearsTransparent = true
+            window.backgroundColor = .textBackgroundColor
+            window.setContentSize(NSSize(width: 600, height: 430))
+            window.contentMinSize = NSSize(width: 560, height: 320)
+            window.isReleasedWhenClosed = false
+            window.center()
+            historyWindow = window
+            historyKeyObserver = NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: window, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.historyViewModel.reload() }
+            }
+        }
+        historyViewModel.reload()
+        historyWindow?.title = UIText.t("历史记录")
+        historyWindow?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
     private func relabelSettingsTabs() {
         guard let tabs = settingsTabs else { return }
         for (item, page) in zip(tabs.tabViewItems, SettingsPage.allCases) {
             item.label = page.title; item.viewController?.title = page.title
         }
         settingsWindow?.title = tabs.tabViewItems[tabs.selectedTabViewItemIndex].label
+        historyWindow?.title = UIText.t("历史记录")
     }
     @objc private func toggleLogin() {
         do {

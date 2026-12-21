@@ -167,6 +167,58 @@ public enum SuggestionDiff {
         #endif
     }
 
+    /// Highlights changed words only when there is meaningful unchanged content to contrast against;
+    /// an entirely (or almost entirely) rewritten sentence stays primary text instead of turning into a wall of solid accent blue.
+    public static func shouldHighlight(_ segments: [SuggestionSpan]) -> Bool {
+        var changedCount = 0, unchangedCount = 0
+        for span in segments {
+            let count = span.text.filter { !$0.isWhitespace && !$0.isPunctuation }.count
+            if span.changed { changedCount += count } else { unchangedCount += count }
+        }
+        return changedCount > 0 && unchangedCount > 0 && unchangedCount * 10 >= (changedCount + unchangedCount)
+    }
+
+    /// Resolves spans for display or export: prefers valid, informative AI segments, and falls back to a local word-aware diff
+    /// when model annotations are missing, malformed, or degenerate (all changed / all unchanged).
+    public static func resolvedSpans(_ candidate: String, original: String, enabled: Bool = true,
+                                     segments: [SuggestionSpan]? = nil, language: SuggestionLanguage? = nil) -> [SuggestionSpan]? {
+        guard enabled else { return nil }
+        if let segments, segments.map(\.text).joined().utf8.elementsEqual(candidate.utf8), shouldHighlight(segments) {
+            return segments
+        }
+        guard !original.isEmpty else { return nil }
+        let fallback = semanticSpans(original: original, candidate: candidate, language: language)
+        guard fallback.map(\.text).joined().utf8.elementsEqual(candidate.utf8), shouldHighlight(fallback) else { return nil }
+        return fallback
+    }
+
+    public static func escapeHTML(_ text: String) -> String {
+        text.replacingOccurrences(of: "&", with: "&amp;")
+            .replacingOccurrences(of: "<", with: "&lt;")
+            .replacingOccurrences(of: ">", with: "&gt;")
+            .replacingOccurrences(of: "\"", with: "&quot;")
+    }
+
+    /// Resolves final word-level spans, deduplicated changed expressions, and HTML bold markup (`<b>...</b>`)
+    /// compatible with Anki / Lapis `Sentence` fields.
+    public static func highlightedHTML(_ candidate: String, original: String,
+                                       segments: [SuggestionSpan]? = nil,
+                                       language: SuggestionLanguage? = nil) -> (spans: [SuggestionSpan], changedSpans: [String], html: String) {
+        guard let spans = resolvedSpans(candidate, original: original, enabled: true, segments: segments, language: language) else {
+            return ([SuggestionSpan(text: candidate, changed: false)], [], escapeHTML(candidate))
+        }
+        var seen: Set<String> = []
+        var changedSpans: [String] = []
+        for span in spans where span.changed {
+            let trimmed = span.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty, seen.insert(trimmed).inserted {
+                changedSpans.append(trimmed)
+            }
+        }
+        let html = spans.map { $0.changed ? "<b>\(escapeHTML($0.text))</b>" : escapeHTML($0.text) }.joined()
+        return (spans, changedSpans, html)
+    }
+
     #if canImport(NaturalLanguage)
     private static func nlLanguage(for language: SuggestionLanguage?, text: String) -> NLLanguage? {
         switch language?.rawValue {

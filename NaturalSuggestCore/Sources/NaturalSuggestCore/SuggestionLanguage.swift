@@ -42,6 +42,18 @@ public struct SuggestionLanguage: RawRepresentable, Hashable, Codable, CaseItera
     public var title: String { UIText.t(pack.title) }
     public var promptName: String { pack.promptName }
     public var testDraft: String { pack.testDraft }
+    /// BCP 47 tag for HTML `lang` attributes (e.g. Yomitan browser mining page).
+    public var htmlLang: String {
+        switch rawValue {
+        case "japanese": "ja"
+        case "english": "en"
+        case "chinese": "zh-CN"
+        case "korean": "ko"
+        case "french": "fr"
+        case "russian": "ru"
+        default: rawValue
+        }
+    }
     public var draftProfile: any LanguageProfile {
         switch pack.rules {
         case "japanese": JapaneseDraftProfile()

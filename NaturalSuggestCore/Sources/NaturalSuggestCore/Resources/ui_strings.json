@@ -2061,5 +2061,433 @@
  "按快捷键时为 Chrome、Electron 等应用启用 AXManualAccessibility，以便获取文字位置与光标所在句；可能略微增加目标应用开销，或在 VS Code 系编辑器中触发屏幕阅读器提示。": {
   "en": "Enables AXManualAccessibility for Chrome and Electron apps when pressing the shortcut so the panel follows the text and reads the sentence at the cursor. May add minor overhead or trigger a screen-reader notice in VS Code-based editors.",
   "ja": "ショートカット実行時に Chrome や Electron アプリの AXManualAccessibility を有効化し、文字位置への追従やカーソル位置の文取得を行います。対象アプリの負荷が少し増えたり、VS Code 系エディターでスクリーンリーダー通知が出たりする場合があります。"
+ },
+ "无法读取历史记录文件。": {
+  "en": "Couldn’t read the history file.",
+  "ja": "履歴ファイルを読み込めませんでした。"
+ },
+ "更新历史状态失败。": {
+  "en": "Couldn’t update the history entry status.",
+  "ja": "履歴のステータスを更新できませんでした。"
+ },
+ "删除历史记录失败。": {
+  "en": "Couldn’t delete the history entry.",
+  "ja": "履歴項目を削除できませんでした。"
+ },
+ "历史记录已清空。": {
+  "en": "History cleared.",
+  "ja": "履歴を消去しました。"
+ },
+ "清空历史记录失败。": {
+  "en": "Couldn’t clear history.",
+  "ja": "履歴を消去できませんでした。"
+ },
+ "已在浏览器打开 Yomitan 采词页面。": {
+  "en": "Opened the Yomitan mining page in your browser.",
+  "ja": "ブラウザーで Yomitan 採録ページを開きました。"
+ },
+ "无法在浏览器打开历史页面。": {
+  "en": "Couldn’t open the history page in your browser.",
+  "ja": "ブラウザーで履歴ページを開けませんでした。"
+ },
+ "已复制 Agent 制卡指令。": {
+  "en": "Copied the Agent card-creation instruction.",
+  "ja": "Agent 向けカード作成指示をコピーしました。"
+ },
+ "全部": {
+  "en": "All",
+  "ja": "すべて"
+ },
+ "待制卡": {
+  "en": "Pending",
+  "ja": "未作成"
+ },
+ "已制卡": {
+  "en": "Added",
+  "ja": "作成済み"
+ },
+ "已跳过": {
+  "en": "Skipped",
+  "ja": "スキップ"
+ },
+ "搜索原句、改写、释义或解释": {
+  "en": "Search original, rewrite, reading, or notes",
+  "ja": "原文・言い換え・意味・説明を検索"
+ },
+ "全部语言": {
+  "en": "All languages",
+  "ja": "すべての言語"
+ },
+ "待制卡 %@ / 共 %@": {
+  "en": "Pending %@ / Total %@",
+  "ja": "未作成 %@ / 合計 %@"
+ },
+ "在浏览器打开（Yomitan）": {
+  "en": "Open in Browser (Yomitan)",
+  "ja": "ブラウザーで開く（Yomitan）"
+ },
+ "复制 Agent 制卡指令": {
+  "en": "Copy Agent Instruction",
+  "ja": "Agent 指示をコピー"
+ },
+ "清空历史…": {
+  "en": "Clear History…",
+  "ja": "履歴を消去…"
+ },
+ "暂无已采纳的改写记录": {
+  "en": "No accepted rewrites yet",
+  "ja": "採用された言い換えはまだありません"
+ },
+ "只有当你采纳并替换一条建议时才会记录到这里，方便后续用 Yomitan 或 Agent 制作 Anki Lapis 卡片。": {
+  "en": "Only suggestions you adopt and replace are saved here, ready for Yomitan or an Agent to build Anki Lapis cards.",
+  "ja": "採用して置き換えた提案のみここに保存され、Yomitan や Agent で Anki Lapis カードを作るときに使えます。"
+ },
+ "没有符合筛选条件的记录": {
+  "en": "No entries match your filters",
+  "ja": "条件に一致する履歴がありません"
+ },
+ "复制采纳句": {
+  "en": "Copy Accepted Sentence",
+  "ja": "採用文をコピー"
+ },
+ "已复制采纳句。": {
+  "en": "Copied accepted sentence.",
+  "ja": "採用文をコピーしました。"
+ },
+ "复制 Lapis 例句（<b> 高亮）": {
+  "en": "Copy Lapis Sentence (<b> highlight)",
+  "ja": "Lapis 例文をコピー（<b> 強調）"
+ },
+ "已复制 Lapis 例句 HTML。": {
+  "en": "Copied Lapis sentence HTML.",
+  "ja": "Lapis 例文 HTML をコピーしました。"
+ },
+ "标记为待制卡": {
+  "en": "Mark as Pending",
+  "ja": "未作成にする"
+ },
+ "标记为已制卡": {
+  "en": "Mark as Added",
+  "ja": "作成済みにする"
+ },
+ "标记为已跳过": {
+  "en": "Mark as Skipped",
+  "ja": "スキップにする"
+ },
+ "确定清空全部历史记录吗？": {
+  "en": "Clear all history entries?",
+  "ja": "すべての履歴を消去しますか？"
+ },
+ "此操作只会删除本地 history.json 中的记录，不会影响 Anki 中已创建的卡片。": {
+  "en": "This only removes entries from local history.json and will not affect cards already created in Anki.",
+  "ja": "ローカルの history.json から削除されるだけで、Anki に作成済みのカードには影響しません。"
+ },
+ "原意改写": {
+  "en": "Intent rewrite",
+  "ja": "意図ベースの書き換え"
+ },
+ "原句：%@": {
+  "en": "Original: %@",
+  "ja": "原文：%@"
+ },
+ "原意：%@": {
+  "en": "Intent: %@",
+  "ja": "意図：%@"
+ },
+ "偏差：%@": {
+  "en": "Gap: %@",
+  "ja": "ずれ：%@"
+ },
+ "原句理解：%@": {
+  "en": "Reading: %@",
+  "ja": "元の解釈：%@"
+ },
+ "说明：%@": {
+  "en": "Note: %@",
+  "ja": "説明：%@"
+ },
+ "复制 Lapis 例句": {
+  "en": "Copy Lapis Sentence",
+  "ja": "Lapis 例文をコピー"
+ },
+ "记录已采纳的改写历史": {
+  "en": "Record accepted rewrite history",
+  "ja": "採用した言い換えの履歴を保存"
+ },
+ "仅在采纳并替换建议时保存到本机 history.json，方便后续复盘或制作 Anki 卡片。": {
+  "en": "Saves only suggestions you adopt and replace to local history.json for later review or creating Anki cards.",
+  "ja": "採用して置き換えた提案のみローカルの history.json に保存し、振り返りや Anki カード作成に使えます。"
+ },
+ "历史记录…": {
+  "en": "History…",
+  "ja": "履歴…"
+ },
+ "复制制卡指令": {
+  "en": "Copy Agent Prompt",
+  "ja": "Agent 指示をコピー"
+ },
+ "已复制": {
+  "en": "Copied",
+  "ja": "コピー済み"
+ },
+ "更多": {
+  "en": "More",
+  "ja": "その他"
+ },
+ "搜索历史…": {
+  "en": "Search",
+  "ja": "検索"
+ },
+ "制卡指令": {
+  "en": "Agent Prompt",
+  "ja": "Agent 指示"
+ },
+ "清除搜索": {
+  "en": "Clear search",
+  "ja": "検索をクリア"
+ },
+ "采纳建议后会自动记录到这里，方便用 Yomitan 或 Agent 制作 Anki 卡片。": {
+  "en": "Accepted suggestions appear here automatically for Yomitan or Anki Lapis card creation.",
+  "ja": "提案を採用するとここに自動保存され、Yomitan や Agent で Anki Lapis カードを作成できます。"
+ },
+ "已忽略": {
+  "en": "Ignored",
+  "ja": "無視"
+ },
+ "忽略": {
+  "en": "Ignore",
+  "ja": "無視"
+ },
+ "忽略此句": {
+  "en": "Ignore Sentence",
+  "ja": "この文を無視"
+ },
+ "取消忽略": {
+  "en": "Restore",
+  "ja": "元に戻す"
+ },
+ "移回待制卡": {
+  "en": "Move to Pending",
+  "ja": "未作成に戻す"
+ },
+ "在浏览器打开": {
+  "en": "Open in Browser",
+  "ja": "ブラウザーで開く"
+ },
+ "清空…": {
+  "en": "Clear…",
+  "ja": "消去…"
+ },
+ "暂无待制卡的句子": {
+  "en": "No Pending Sentences",
+  "ja": "未作成の文はありません"
+ },
+ "采纳建议后会自动进入这里；不想制卡的句子可点“忽略”。": {
+  "en": "Accepted rewrites appear here for Anki card creation. Ignore any sentence you don’t want to study.",
+  "ja": "採用した言い換えがここに表示されます。カードにしない文は「無視」できます。"
+ },
+ "暂无已制卡的句子": {
+  "en": "No Added Sentences",
+  "ja": "作成済みの文はありません"
+ },
+ "通过 Agent 或手动标记为已制卡的句子会归档到这里。": {
+  "en": "Sentences added to Anki or marked as added are archived here.",
+  "ja": "Anki に追加または作成済みにした文がここに保管されます。"
+ },
+ "暂无已忽略的句子": {
+  "en": "No Ignored Sentences",
+  "ja": "無視した文はありません"
+ },
+ "已忽略的句子不会进入待制卡列表，再次采纳同一句也不会重复出现。": {
+  "en": "Ignored sentences stay out of Inbox, even if you accept the same sentence again.",
+  "ja": "無視した文は候補リストに入らず、同じ文を再度採用しても再表示されません。"
+ },
+ "整理": {
+  "en": "Manage",
+  "ja": "整理"
+ },
+ "清空已制卡": {
+  "en": "Clear Added",
+  "ja": "作成済みを消去"
+ },
+ "清空已忽略": {
+  "en": "Clear Ignored",
+  "ja": "無視した項目を消去"
+ },
+ "清空全部历史…": {
+  "en": "Clear All History…",
+  "ja": "すべての履歴を消去…"
+ },
+ "已标为已制卡": {
+  "en": "Marked as Added",
+  "ja": "作成済みにしました"
+ },
+ "已移回待制卡": {
+  "en": "Moved to Pending",
+  "ja": "未作成に戻しました"
+ },
+ "已删除": {
+  "en": "Deleted",
+  "ja": "削除しました"
+ },
+ "已批量更新": {
+  "en": "Updated",
+  "ja": "更新しました"
+ },
+ "已清空已制卡": {
+  "en": "Cleared Added",
+  "ja": "作成済みを消去しました"
+ },
+ "已清空已忽略": {
+  "en": "Cleared Ignored",
+  "ja": "無視した項目を消去しました"
+ },
+ "复制此句制卡指令": {
+  "en": "Copy Agent Prompt for This Sentence",
+  "ja": "この文の Agent 指示をコピー"
+ },
+ "复制采纳句（按住 ⌥ 复制 <b> 高亮 HTML）": {
+  "en": "Copy sentence (⌥-click for <b> HTML)",
+  "ja": "採用文をコピー（⌥クリックで <b> HTML）"
+ },
+ "历史记录… (%@)": {
+  "en": "History… (%@)",
+  "ja": "履歴… (%@)"
+ },
+ "备选：%@": {
+  "en": "Alternatives: %@",
+  "ja": "別案：%@"
+ },
+ "其他分类中有匹配项：": {
+  "en": "Matches in other tabs:",
+  "ja": "他のタブに一致項目があります："
+ },
+ "待挑选": {
+  "en": "Inbox",
+  "ja": "候補"
+ },
+ "取消选择": {
+  "en": "Deselect",
+  "ja": "選択解除"
+ },
+ "复制制卡指令 (%@)": {
+  "en": "Copy Agent Prompt (%@)",
+  "ja": "Agent 指示をコピー (%@)"
+ },
+ "已复制 (%@)": {
+  "en": "Copied (%@)",
+  "ja": "コピー済み (%@)"
+ },
+ "请先勾选需要制卡的句子": {
+  "en": "Select sentences to turn into Anki cards first",
+  "ja": "先にカードにしたい文を選択してください"
+ },
+ "将所选标为已制卡 (%@)": {
+  "en": "Mark Selected as Added (%@)",
+  "ja": "選択項目を作成済みにする (%@)"
+ },
+ "选择此句": {
+  "en": "Select Sentence",
+  "ja": "この文を選択"
+ },
+ "取消选择此句": {
+  "en": "Deselect Sentence",
+  "ja": "選択を解除"
+ },
+ "移回待挑选": {
+  "en": "Move to Inbox",
+  "ja": "候補に戻す"
+ },
+ "已移回待挑选": {
+  "en": "Moved to Inbox",
+  "ja": "候補に戻しました"
+ },
+ "暂无待挑选的句子": {
+  "en": "No Sentences in Inbox",
+  "ja": "候補の文はありません"
+ },
+ "采纳建议后会自动进入这里；勾选值得记忆的句子，一键交由 Agent 总结错因并制卡。": {
+  "en": "Accepted rewrites appear here. Select the ones worth studying and copy the Agent prompt to summarize mistakes into Anki cards.",
+  "ja": "採用した言い換えがここに表示されます。覚えたい文を選択して Agent 指示をコピーすると、誤りの要点をまとめたカードを作成できます。"
+ },
+ "更多详情": {
+  "en": "Details",
+  "ja": "詳細"
+ },
+ "将所选标为已制卡": {
+  "en": "Mark Selected as Added",
+  "ja": "選択項目を作成済みにする"
+ },
+ "将所选标为已忽略": {
+  "en": "Mark Selected as Ignored",
+  "ja": "選択項目を無視にする"
+ },
+ "将所选标为已忽略 (%@)": {
+  "en": "Mark Selected as Ignored (%@)",
+  "ja": "選択項目を無視にする (%@)"
+ },
+ "复制句子": {
+  "en": "Copy Sentence",
+  "ja": "文をコピー"
+ },
+ "全局快捷键": {
+  "en": "Keyboard shortcuts",
+  "ja": "ショートカット"
+ },
+ "修改…": {
+  "en": "Customize…",
+  "ja": "変更…"
+ },
+ "复制原句": {
+  "en": "Copy Original",
+  "ja": "元の文をコピー"
+ },
+ "删除所选": {
+  "en": "Delete Selected",
+  "ja": "選択項目を削除"
+ },
+ "删除所选 (%@)": {
+  "en": "Delete Selected (%@)",
+  "ja": "選択項目を削除 (%@)"
+ },
+ "删除…": {
+  "en": "Delete…",
+  "ja": "削除…"
+ },
+ "删除所选…": {
+  "en": "Delete Selected…",
+  "ja": "選択項目を削除…"
+ },
+ "删除所选 (%@)…": {
+  "en": "Delete Selected (%@)…",
+  "ja": "選択項目を削除 (%@)…"
+ },
+ "清空已制卡…": {
+  "en": "Clear Added…",
+  "ja": "作成済みを消去…"
+ },
+ "清空已忽略…": {
+  "en": "Clear Ignored…",
+  "ja": "無視した項目を消去…"
+ },
+ "确定删除这条历史记录吗？": {
+  "en": "Delete this history entry?",
+  "ja": "この履歴項目を削除しますか？"
+ },
+ "确定删除所选的 %@ 条历史记录吗？": {
+  "en": "Delete %@ selected history entries?",
+  "ja": "選択した %@ 件の履歴項目を削除しますか？"
+ },
+ "确定清空全部已制卡记录吗？": {
+  "en": "Clear all added entries?",
+  "ja": "作成済みの履歴をすべて消去しますか？"
+ },
+ "确定清空全部已忽略记录吗？": {
+  "en": "Clear all ignored entries?",
+  "ja": "無視した履歴をすべて消去しますか？"
+ },
+ "清空全部历史": {
+  "en": "Clear All History",
+  "ja": "すべての履歴を消去"
  }
 }

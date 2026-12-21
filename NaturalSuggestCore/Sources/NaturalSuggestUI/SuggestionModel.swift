@@ -11,7 +11,8 @@ import NaturalSuggestCore
                 || settings.keyboardSwitchOrder != oldValue.keyboardSwitchOrder || settings.keyboardWordLearning != oldValue.keyboardWordLearning
                 || settings.pinKeyboardTabBar != oldValue.pinKeyboardTabBar
                 || settings.disabledSuggestionLanguages != oldValue.disabledSuggestionLanguages
-                || settings.enableManualAccessibility != oldValue.enableManualAccessibility {
+                || settings.enableManualAccessibility != oldValue.enableManualAccessibility
+                || settings.recordHistory != oldValue.recordHistory {
                 storeImmediateSettings()
             }
         }
@@ -50,6 +51,7 @@ import NaturalSuggestCore
     private static let keyRevisionDefaultsKey = "nk.keyRevision"
     private static let deletedLegacyKeysDefaultsKey = "nk.deletedLegacyKeys"
     #if os(macOS)
+    private let historyStore: HistoryStore?
     private var localCredentialStore: LocalCredentialStore { LocalCredentialStore() }
     public var supportsLocalCredentialStorage: Bool {
         Bundle.main.object(forInfoDictionaryKey: "NaturalKanaStandalone") as? Bool == true
@@ -85,19 +87,33 @@ import NaturalSuggestCore
         get throws { try keychainPair.primary }
     }
     private let engine: SuggestionEngine?
-    public init() {
-        #if os(iOS)
-        let storage = try? SharedContainer.current.get().defaults
-        #else
+    #if os(macOS)
+    public init(historyStore: HistoryStore? = nil) {
+        self.historyStore = historyStore ?? (Bundle.main.object(forInfoDictionaryKey: "NaturalKanaStandalone") as? Bool == true ? HistoryStore() : nil)
         let group = Bundle.main.object(forInfoDictionaryKey: "NaturalKanaAppGroup") as? String
         let storage: UserDefaults? = group.flatMap(UserDefaults.init(suiteName:)) ?? UserDefaults(suiteName: "NaturalKana")!
         if group != nil, let storage { Self.migrateLegacyDefaults(to: storage) }
-        #endif
         defaults = storage
         settings = defaults?.data(forKey: "nk.settings").flatMap { try? JSONDecoder().decode(SuggestionSettings.self, from: $0) } ?? SuggestionSettings()
         engine = storage.flatMap { store in (try? PromptBuilder()).map { SuggestionEngine(budget: DailyBudget(defaults: store), prompt: $0) } }
         UIText.language = settings.interfaceLanguage
         suggestionLanguage = settings.language
+        bindEngineCallbacks()
+        reloadPersonalLexicon()
+    }
+    #else
+    public init() {
+        let storage = try? SharedContainer.current.get().defaults
+        defaults = storage
+        settings = defaults?.data(forKey: "nk.settings").flatMap { try? JSONDecoder().decode(SuggestionSettings.self, from: $0) } ?? SuggestionSettings()
+        engine = storage.flatMap { store in (try? PromptBuilder()).map { SuggestionEngine(budget: DailyBudget(defaults: store), prompt: $0) } }
+        UIText.language = settings.interfaceLanguage
+        suggestionLanguage = settings.language
+        bindEngineCallbacks()
+        reloadPersonalLexicon()
+    }
+    #endif
+    private func bindEngineCallbacks() {
         engine?.onChange = { [weak self] items, state in
             guard let self else { return }
             suggestionLanguage = engine?.language ?? settings.language
@@ -119,7 +135,6 @@ import NaturalSuggestCore
             else if state == .idle { explainedIndex = nil }
             intentState = state
         }
-        reloadPersonalLexicon()
     }
     #if os(macOS)
     /// Earlier Mac builds kept settings in the input method's private "NaturalKana" suite. They move to the
@@ -219,6 +234,7 @@ import NaturalSuggestCore
         stored.disabledSuggestionLanguages = settings.disabledSuggestionLanguages
         stored.credentialStorage = settings.credentialStorage
         stored.enableManualAccessibility = settings.enableManualAccessibility
+        stored.recordHistory = settings.recordHistory
         if let data = try? JSONEncoder().encode(stored) { defaults.set(data, forKey: "nk.settings") }
     }
     /// One-click credential storage switch for the standalone macOS helper; persists immediately and migrates keys.
@@ -383,18 +399,29 @@ import NaturalSuggestCore
         }
         return suggestions
     }
+    private func recordAccepted(_ record: AcceptedSuggestionRecord?, snapshot: DraftSnapshot) {
+        #if os(macOS)
+        guard let record, settings.recordHistory, !snapshot.secure, snapshot.fieldID != "settings-test" else { return }
+        _ = try? historyStore?.record(HistoryEntry.make(from: record))
+        NotificationCenter.default.post(name: .naturalKanaHistoryDidChange, object: nil)
+        #endif
+    }
     public func accept(_ index: Int, snapshot: DraftSnapshot) -> String? {
         reload()
         guard settings.enabled, settings.consent, !settings.blockedApps.contains(snapshot.appID) else { cancel(); return nil }
-        return engine?.accept(index: index, current: snapshot)
+        let record = engine?.acceptWithRecord(index: index, current: snapshot)
+        recordAccepted(record, snapshot: snapshot)
+        return record?.suggestion.text
     }
     /// Accepts whichever candidate list is currently active on the card, keeping the exact snapshot verification flow.
     public func acceptActive(_ index: Int, snapshot: DraftSnapshot) -> String? {
         reload()
         guard settings.enabled, settings.consent, !settings.blockedApps.contains(snapshot.appID) else { cancel(); return nil }
-        return isShowingIntentSuggestions
-            ? engine?.acceptIntentSuggestion(index: index, current: snapshot)
-            : engine?.accept(index: index, current: snapshot)
+        let record = isShowingIntentSuggestions
+            ? engine?.acceptIntentWithRecord(index: index, current: snapshot)
+            : engine?.acceptWithRecord(index: index, current: snapshot)
+        recordAccepted(record, snapshot: snapshot)
+        return record?.suggestion.text
     }
     /// Shows or hides why a suggestion was made. Only the first question costs a request; quality mode asks one provider.
     public func explain(_ index: Int) {
@@ -548,25 +575,13 @@ public enum HighlightedSuggestion {
     /// Highlights changed words only when there is meaningful unchanged content to contrast against;
     /// an entirely (or almost entirely) rewritten sentence stays primary text instead of turning into a wall of solid accent blue.
     public static func shouldHighlight(_ segments: [SuggestionSpan]) -> Bool {
-        var changedCount = 0, unchangedCount = 0
-        for span in segments {
-            let count = span.text.filter { !$0.isWhitespace && !$0.isPunctuation }.count
-            if span.changed { changedCount += count } else { unchangedCount += count }
-        }
-        return changedCount > 0 && unchangedCount > 0 && unchangedCount * 10 >= (changedCount + unchangedCount)
+        SuggestionDiff.shouldHighlight(segments)
     }
     /// Resolves spans for display: prefers valid, informative AI segments, and falls back to a local word-aware diff
     /// when model annotations are missing, malformed, or degenerate (all changed / all unchanged).
     public static func resolvedSpans(_ candidate: String, original: String, enabled: Bool = true,
                                      segments: [SuggestionSpan]? = nil, language: SuggestionLanguage? = nil) -> [SuggestionSpan]? {
-        guard enabled else { return nil }
-        if let segments, segments.map(\.text).joined().utf8.elementsEqual(candidate.utf8), shouldHighlight(segments) {
-            return segments
-        }
-        guard !original.isEmpty else { return nil }
-        let fallback = SuggestionDiff.semanticSpans(original: original, candidate: candidate, language: language)
-        guard fallback.map(\.text).joined().utf8.elementsEqual(candidate.utf8), shouldHighlight(fallback) else { return nil }
-        return fallback
+        SuggestionDiff.resolvedSpans(candidate, original: original, enabled: enabled, segments: segments, language: language)
     }
     public static func text(_ candidate: String, original: String, enabled: Bool = true,
                             segments: [SuggestionSpan]? = nil, language: SuggestionLanguage? = nil) -> Text {
