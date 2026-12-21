@@ -6,16 +6,13 @@ jobs:
   test:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # AppKit layout occupies the main actor; isolate it from debounce/cancellation timing tests.
       - run: swift test --package-path NaturalSuggestCore --skip SuggestionCardLayoutTests
       - run: swift test --package-path NaturalSuggestCore --filter SuggestionCardLayoutTests
       - run: python3 tools/check_public_source.py
-      - name: Chat dictionary import and reproducibility
-        run: |
-          python3 -m unittest discover -s tools/tests
-          python3 tools/export_pinyin_chat.py
-          git diff --exit-code -- NaturalSuggestCore/Sources/NaturalSuggestCore/Resources/KeyboardLexicons/zh-chat-pinyin.txt
+      - name: Tool unit tests
+        run: python3 -m unittest discover -s tools/tests
       - name: Shell scripts parse under UTF-8
         # macOS bash 3.2 reads some UTF-8 bytes as identifier characters, so "$var，" breaks; write "${var}，".
         run: |

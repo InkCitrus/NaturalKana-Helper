@@ -1,14 +1,11 @@
 # 版本记录
 
-## 未发布
+## 2.0.1（构建 26）— 2026-12-21
 
-- 独立构建默认绑定固定本地代码签名证书，配置仅保存公开指纹并排除在 Git 外；签名不可用时停止，避免升级时意外退回临时签名。增加 14 项配置／身份选择测试及迁移说明。
-- 区分签名密钥、服务商 API 密钥和系统文本控制的三项独立授权，补充 `NaturalKana.provider` 的钥匙串持续访问说明。
-- 补充升级后旧权限记录不匹配的原因、修复步骤及半自动定位／打开设置的指引脚本。
-- 项目默认维护分支改为 `main`，保留上游来源；原 `standalone-helper` 分支已全部合入 `main` 并删除。
-
-- 将项目入口整理为独立维护的 NaturalKana Helper，补齐中英文说明、来源和维护文档。
-- 持续维护 macOS 独立小助手；继承的 Windows 发布流程保留为上游参考资料。
+- 仓库与安装包全面瘦身：移除未使用的上游多平台目录（`patches/`、`windows/`、`NaturalKana.xcworkspace`、旧输入法文档/脚本）以及桌面小助手未调用的 `2.0 MB` 离线手机键盘词库与对应死代码，安装包体积大幅缩小，实现零外部运行时依赖（仅依赖 macOS 系统框架与 Python 3 标准库）。
+- 精简 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 与 `licenses/`，移除仓库与 `.app` 中并不存在的上游模型/库声明及旧多平台说明，仅保留实际相关的 `NaturalKana` / `azooKey` / `azooKey-Desktop` MIT 来源与许可文本。
+- 新增 [CONTRIBUTING.md](CONTRIBUTING.md)、[SECURITY.md](SECURITY.md) 与 GitHub Issue / PR 模板，更新 CI Actions 版本并补充 README 实机展示截图。
+- 266 项 Swift 测试（54 组）和 29 项工具测试通过。
 
 ## 2.0.0（构建 25）— 2026-12-21
 

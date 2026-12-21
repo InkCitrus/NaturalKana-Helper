@@ -1,10 +1,18 @@
 # NaturalKana Helper
 
-[English](README.en.md) · [详细说明](docs/STANDALONE_HELPER.md) · [更新记录](CHANGELOG.md) · [维护方式](docs/MAINTENANCE.md)
+[English](README.en.md) · [详细说明](docs/STANDALONE_HELPER.md) · [更新记录](CHANGELOG.md) · [参与贡献](CONTRIBUTING.md) · [安全说明](SECURITY.md) · [维护方式](docs/MAINTENANCE.md)
 
 一个轻量的 macOS 菜单栏 AI 润色小助手，配合你平时用的任何输入法工作。写完一句话按快捷键，就能看到母语者会怎么理解这句话、怎么说更自然，点一下或按数字键即可原位替换。
 
-当前版本：**2.0.0**（Apple Silicon Mac）。基于 [NaturalKana](https://github.com/cyber917/NaturalKana) 的菜单栏小助手独立维护。
+当前版本：**2.0.1**（Apple Silicon Mac，零第三方运行时依赖）。基于 [NaturalKana](https://github.com/cyber917/NaturalKana) 的菜单栏小助手独立维护。
+
+<p align="center">
+  <img src="docs/images/suggestion-intent-card.png" alt="NaturalKana Helper 原意核对与润色浮窗" width="560">
+</p>
+
+<p align="center">
+  <img src="docs/images/history-browser-sync.png" alt="桌面端历史窗口与浏览器实时双向同步视图" width="820">
+</p>
 
 ## 主要功能
 

@@ -12,10 +12,10 @@ NaturalKana Helper 独立维护 macOS 菜单栏润色小助手，配合用户已
 
 - `main`：本衍生项目唯一的维护分支，早期独立适配的提交也都在其中。原 `standalone-helper` 分支已于 2026-10-27 合入 `main` 后删除。
 - `upstream`：原 NaturalKana 仓库，用于获取原项目的变化。
-- `origin`：自己的私有仓库 [InkCitrus/NaturalKana-Helper](https://github.com/InkCitrus/NaturalKana-Helper)。
+- `origin`：公开仓库 [InkCitrus/NaturalKana-Helper](https://github.com/InkCitrus/NaturalKana-Helper)。
 - 完整上游历史和 `upstream/main` 保留，适配基准为 `9edd364d502d8344d581d7602efc8ec98a199491`。
 
-私有远端仓库沿用完整历史，默认维护分支为 `main`。日常修改从 `main` 建分支，验证后合入并向 `origin` 推送；`upstream` 保留为原项目的获取来源。
+公开远端仓库沿用完整历史，默认维护分支为 `main`。日常修改从 `main` 建分支，验证后合入并向 `origin` 推送；`upstream` 保留为原项目的获取来源。
 
 ## 提交与上游更新
 
@@ -31,7 +31,7 @@ NaturalKana Helper 独立维护 macOS 菜单栏润色小助手，配合用户已
 
 ## 版本与发行
 
-当前应用版本为 2.0.0（构建 25）。运行代码修改后，在构建脚本中更新版本和构建号，并在 CHANGELOG 记录用户可见变化。只有文档或仓库维护变化时保持应用版本。
+当前应用版本为 2.0.1（构建 26）。运行代码修改后，在构建脚本中更新版本和构建号，并在 CHANGELOG 记录用户可见变化。只有文档或仓库维护变化时保持应用版本。
 
 发行使用 `tools/build_standalone_helper.sh`，携带原 LICENSE、THIRD_PARTY_NOTICES 与 licenses 目录。产物先放在暂存目录，校验通过后更新固定安装位置，再移除暂存副本。
 
@@ -43,12 +43,12 @@ NaturalKana Helper 独立维护 macOS 菜单栏润色小助手，配合用户已
 
 ## 验证
 
-- 共享核心由 `.github/workflows/core.yml` 执行测试、公开源码检查、保留资源的词典复现和 Shell 语法检查。
+- 共享核心由 `.github/workflows/core.yml` 执行测试、公开源码检查、工具单测和 Shell 语法检查。
 - CI 使用测试替身，无需用户 API 密钥，也不需要操作本机辅助访问权限。
 - 运行代码修改后执行相关回归；分句和高亮变化应覆盖六语、Unicode 和精确替换范围。
 - 真实模型测试使用明确的测试例句，记录服务商、结果和耗时，完成后恢复原偏好。
 - 用户密钥、本机配置、编译缓存和签名产物留在 Git 版本控制之外。
 
-本地 2.0.0 已通过 303 项完整测试；1.4 的独立属性测试覆盖 29,216 个案例。未来远端 CI 的实际状态以运行结果为准。
+本地 2.0.1 已通过 266 项 Swift 测试（54 组）与 29 项工具测试；1.4 的独立属性测试覆盖 29,216 个案例。未来远端 CI 的实际状态以运行结果为准。
 
-继承的 Windows 发布流程位于 `upstream-workflows/release-windows.yml.example`，作为来源参考保存，不属于当前 Actions 发布入口。
+自 `2.0.1` 起，旧的多平台目录与未使用的离线键盘词库已从工作树移除，完整上游历史保留在 Git 历史中。

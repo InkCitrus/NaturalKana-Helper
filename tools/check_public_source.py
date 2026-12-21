@@ -13,7 +13,8 @@ def main():
     local = ROOT / 'Config/LocalBrand.json'
     if local.exists():
         data = json.loads(local.read_text())
-        public = json.loads((ROOT / 'Config/Brand.json').read_text())
+        brand = ROOT / 'Config/Brand.json'
+        public = json.loads(brand.read_text()) if brand.exists() else {}
         private = [v for k, v in data.items() if isinstance(v, str) and k != 'name' and v and v != public.get(k)]
         private += data.get('privateTokens', [])
     secrets = re.compile(r'\bsk-(?:proj-)?[A-Za-z0-9_-]{24,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----')
