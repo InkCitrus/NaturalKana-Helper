@@ -4,7 +4,7 @@
 
 A lightweight macOS menu-bar AI phrasing helper that works alongside whatever input method you already use. Finish a sentence, press a shortcut to see how a native speaker would read it and how to phrase it more naturally, then apply it in place with a click or number key.
 
-Current version: **1.9.4** (Apple Silicon Mac). Independently maintained from the menu-bar helper in [NaturalKana](https://github.com/cyber917/NaturalKana).
+Current version: **2.0.0** (Apple Silicon Mac). Independently maintained from the menu-bar helper in [NaturalKana](https://github.com/cyber917/NaturalKana).
 
 ## What It Does
 
@@ -15,6 +15,7 @@ Current version: **1.9.4** (Apple Silicon Mac). Independently maintained from th
 - **On-demand explanations**: Click `?` or press `Option + number` to see a concise reason behind a rewrite. Nothing is sent unless you ask, and the AI explanation language can be chosen independently of the app interface language.
 - **Six languages & whole-word highlights**: Supports Japanese, English, Chinese, Korean, French, and Russian with auto-detection and per-language toggles. Highlights whole changed expressions and leaves punctuation alone.
 - **Standalone settings**: Works with OpenAI, DeepSeek, Qwen, Gemini, Claude, Kimi, or local/LAN servers. API keys default to a device-bound AES-256-GCM encrypted local file (`0600` permissions, excluded from backups) so updates don't keep prompting for your system password, with a one-click switch to macOS Keychain in Settings.
+- **Accepted-rewrite history & flexible Anki card creation**: Records entries strictly when you accept/replace a suggestion into local `history.json`. Open **History…** (`⌘Y`) to pick sentences in **Inbox**, copy the Agent prompt to inspect your installed Anki note types (`anki-info`) and pick the best matching template for any language via `add-note` or custom-column TSV export, or click **Open in Browser** for a loopback web view synced two-way in real time with `history.json` (keeping isolated `<p class="sentence">` nodes for optional Yomitan hover). For Japanese vocabulary when `Lapis` is installed, `add-lapis` is available as an optional helper, and **Yomitan / Yomitan API** (`127.0.0.1:19633`) is completely optional and skipped automatically when unconfigured (see [ANKI_LAPIS_AGENT.md](docs/ANKI_LAPIS_AGENT.md)).
 
 ## Shortcuts
 
@@ -24,6 +25,7 @@ Current version: **1.9.4** (Apple Silicon Mac). Independently maintained from th
 | Select all and check | `Control + Option + Shift + J` |
 | Apply a suggestion | Click it or press `1–9` |
 | Explain a suggestion | Click `?` or press `Option + number` |
+| Open rewrite history | `Command + Y` |
 | Close card | `Esc` |
 
 ## Download & Build
@@ -49,7 +51,7 @@ The built app lands at `.build-local/standalone/NaturalKana Helper.app`; move it
 
 ## First Run
 
-1. The helper lives in the menu bar (no Dock icon). Click the speech-bubble icon to open **Settings**, add your provider endpoint and API key, and turn on suggestions.
+1. The helper lives in the menu bar (no Dock icon). Click the speech-bubble icon to open **Settings**, add your provider endpoint and API key, and turn on suggestions. **Open at Login** and **Keyboard shortcuts** are under **Settings → General**, and **Check for Updates…** is under the **Help ▸** submenu.
 2. Grant text-control access in **System Settings → Privacy & Security → Accessibility** (or **Device Control and Data Access** on newer macOS). If permissions ever need a refresh after an update, run `zsh tools/open_standalone_permissions.command` or see [permission notes](docs/STANDALONE_HELPER.md#permissions-after-updates).
 
 ## Privacy & Credits

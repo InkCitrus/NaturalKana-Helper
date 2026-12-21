@@ -39,6 +39,46 @@ public enum IntentCheckState: Equatable, Sendable {
     case ready(intent: String, report: ResponseValidator.IntentReport)
     case failed(intent: String, status: Diagnostics)
 }
+public enum HistorySourceKind: String, Codable, CaseIterable, Sendable {
+    case polish, intentRewrite
+}
+public struct HistoryAlternative: Codable, Equatable, Hashable, Sendable {
+    public var text: String
+    public var register: Register
+    public init(text: String, register: Register) {
+        self.text = text
+        self.register = register
+    }
+}
+/// Full snapshot of an accepted rewrite captured immediately before `cancel()` clears engine state.
+public struct AcceptedSuggestionRecord: Equatable, Sendable {
+    public let draft: String
+    public let suggestion: Suggestion
+    public let language: SuggestionLanguage
+    public let sourceKind: HistorySourceKind
+    public let draftAssessment: ResponseValidator.Assessment?
+    public let draftReading: String?
+    public let userIntent: String?
+    public let intentDifference: String?
+    public let explanation: String?
+    public let alternatives: [HistoryAlternative]
+    public let appID: String
+    public init(draft: String, suggestion: Suggestion, language: SuggestionLanguage, sourceKind: HistorySourceKind,
+                draftAssessment: ResponseValidator.Assessment?, draftReading: String?, userIntent: String?,
+                intentDifference: String?, explanation: String?, alternatives: [HistoryAlternative], appID: String) {
+        self.draft = draft
+        self.suggestion = suggestion
+        self.language = language
+        self.sourceKind = sourceKind
+        self.draftAssessment = draftAssessment
+        self.draftReading = draftReading
+        self.userIntent = userIntent
+        self.intentDifference = intentDifference
+        self.explanation = explanation
+        self.alternatives = alternatives
+        self.appID = appID
+    }
+}
 @MainActor public final class SuggestionEngine {
     public private(set) var suggestions: [Suggestion] = []
     public private(set) var explanations: [String: ExplanationState] = [:]
@@ -239,13 +279,68 @@ public enum IntentCheckState: Equatable, Sendable {
     private func setIntent(_ state: IntentCheckState) { intentState = state; onIntentChange?(state) }
     private func setExplanation(_ state: ExplanationState, for text: String) { explanations[text] = state; onExplanationChange?(explanations) }
     public var suggestionDraft: String { acceptedSnapshot?.text ?? "" }
-    public func accept(index: Int, current snapshot: DraftSnapshot) -> String? {
+    public func acceptWithRecord(index: Int, current snapshot: DraftSnapshot) -> AcceptedSuggestionRecord? {
         guard snapshot == acceptedSnapshot, !snapshot.secure, suggestions.indices.contains(index) else { cancel(); return nil }
-        let text = suggestions[index].text; cancel(); return text
+        let chosen = suggestions[index]
+        let explanation: String? = if case .ready(let text)? = explanations[chosen.text] { text } else { nil }
+        let userIntent: String?
+        let intentDifference: String?
+        if case .ready(let intent, let report) = intentState {
+            userIntent = intent
+            intentDifference = report.difference
+        } else {
+            userIntent = nil
+            intentDifference = nil
+        }
+        let alternatives = suggestions.enumerated()
+            .filter { $0.offset != index }
+            .prefix(5)
+            .map { HistoryAlternative(text: $0.element.text, register: $0.element.register) }
+        let record = AcceptedSuggestionRecord(
+            draft: snapshot.text,
+            suggestion: chosen,
+            language: language,
+            sourceKind: .polish,
+            draftAssessment: draftAssessment,
+            draftReading: draftReading,
+            userIntent: userIntent,
+            intentDifference: intentDifference,
+            explanation: explanation,
+            alternatives: Array(alternatives),
+            appID: snapshot.appID
+        )
+        cancel()
+        return record
+    }
+    public func acceptIntentWithRecord(index: Int, current snapshot: DraftSnapshot) -> AcceptedSuggestionRecord? {
+        guard snapshot == acceptedSnapshot, !snapshot.secure,
+              case .ready(let intent, let report) = intentState, report.suggestions.indices.contains(index) else { cancel(); return nil }
+        let chosen = report.suggestions[index]
+        let explanation: String? = if case .ready(let text)? = explanations[chosen.text] { text } else { nil }
+        let alternatives = report.suggestions.enumerated()
+            .filter { $0.offset != index }
+            .prefix(5)
+            .map { HistoryAlternative(text: $0.element.text, register: $0.element.register) }
+        let record = AcceptedSuggestionRecord(
+            draft: snapshot.text,
+            suggestion: chosen,
+            language: language,
+            sourceKind: .intentRewrite,
+            draftAssessment: draftAssessment,
+            draftReading: draftReading,
+            userIntent: intent,
+            intentDifference: report.difference,
+            explanation: explanation,
+            alternatives: Array(alternatives),
+            appID: snapshot.appID
+        )
+        cancel()
+        return record
+    }
+    public func accept(index: Int, current snapshot: DraftSnapshot) -> String? {
+        acceptWithRecord(index: index, current: snapshot)?.suggestion.text
     }
     public func acceptIntentSuggestion(index: Int, current snapshot: DraftSnapshot) -> String? {
-        guard snapshot == acceptedSnapshot, !snapshot.secure,
-              case .ready(_, let report) = intentState, report.suggestions.indices.contains(index) else { cancel(); return nil }
-        let text = report.suggestions[index].text; cancel(); return text
+        acceptIntentWithRecord(index: index, current: snapshot)?.suggestion.text
     }
 }

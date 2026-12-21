@@ -25,14 +25,58 @@ public enum SettingsPage: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+#if os(macOS)
+@MainActor
+public final class StandaloneAppControls: ObservableObject {
+    @Published public var isConfigured: Bool
+    @Published public var launchAtLogin: Bool
+    @Published public var shortcutsSummary: String
+    public var onToggleLaunchAtLogin: ((Bool) -> String?)?
+    public var onOpenShortcutSettings: (() -> Void)?
+    public var onRefresh: (() -> Void)?
+
+    public init(
+        isConfigured: Bool = false,
+        launchAtLogin: Bool = false,
+        shortcutsSummary: String = "",
+        onToggleLaunchAtLogin: ((Bool) -> String?)? = nil,
+        onOpenShortcutSettings: (() -> Void)? = nil,
+        onRefresh: (() -> Void)? = nil
+    ) {
+        self.isConfigured = isConfigured
+        self.launchAtLogin = launchAtLogin
+        self.shortcutsSummary = shortcutsSummary
+        self.onToggleLaunchAtLogin = onToggleLaunchAtLogin
+        self.onOpenShortcutSettings = onOpenShortcutSettings
+        self.onRefresh = onRefresh
+    }
+}
+#endif
+
 public struct NaturalSettingsView: View {
     @ObservedObject private var model: SuggestionModel
+    #if os(macOS)
+    @ObservedObject private var standaloneControls: StandaloneAppControls
+    #endif
     @State private var hasLoadedSettings = false
     @State private var clearedWordMemory = false
     @State private var providerKeys: [ProviderKind: String] = [:]
     private let page: SettingsPage?
     /// On the Mac, `page` shows one settings page (a toolbar tab of the helper's window); nil shows every page in tabs.
-    public init(model: SuggestionModel, page: SettingsPage? = nil) { self.model = model; self.page = page }
+    public init(model: SuggestionModel, page: SettingsPage? = nil) {
+        self.model = model
+        self.page = page
+        #if os(macOS)
+        self.standaloneControls = StandaloneAppControls()
+        #endif
+    }
+    #if os(macOS)
+    public init(model: SuggestionModel, page: SettingsPage? = nil, standaloneControls: StandaloneAppControls) {
+        self.model = model
+        self.page = page
+        self.standaloneControls = standaloneControls
+    }
+    #endif
     /// The menu-bar helper on its own: input-method options (Control+number, typing pauses) do not apply.
     private var standalone: Bool { Bundle.main.object(forInfoDictionaryKey: "NaturalKanaStandalone") as? Bool == true }
     private func save() -> Bool {
@@ -304,6 +348,7 @@ public struct NaturalSettingsView: View {
         .frame(width: 540)
         .onAppear {
             if !hasLoadedSettings { model.reload(); hasLoadedSettings = true }
+            standaloneControls.onRefresh?()
         }
     }
     private func footnote(_ text: String) -> some View {
@@ -328,6 +373,35 @@ public struct NaturalSettingsView: View {
                 Toggle(UIText.t("表达建议"), isOn: $model.settings.enabled).disabled(!model.settings.consent)
             } footer: {
                 footnote(UIText.t("最多发送当前句子 200 字及命中的词库参考。"))
+            }
+            if standalone {
+                Section {
+                    Toggle(UIText.t("记录已采纳的改写历史"), isOn: $model.settings.recordHistory)
+                    Text(UIText.t("仅在采纳并替换建议时保存到本机 history.json，方便后续复盘或制作 Anki 卡片。"))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                if standaloneControls.isConfigured {
+                    Section {
+                        Toggle(UIText.t("登录时自动启动"), isOn: Binding(
+                            get: { standaloneControls.launchAtLogin },
+                            set: { enabled in
+                                if let err = standaloneControls.onToggleLaunchAtLogin?(enabled) {
+                                    model.settingsMessage = err
+                                }
+                            }
+                        ))
+                        LabeledContent(UIText.t("全局快捷键")) {
+                            HStack(spacing: 10) {
+                                Text(standaloneControls.shortcutsSummary)
+                                    .font(.callout)
+                                    .foregroundStyle(.secondary)
+                                Button(UIText.t("修改…")) {
+                                    standaloneControls.onOpenShortcutSettings?()
+                                }
+                            }
+                        }
+                    }
+                }
             }
         case .provider:
             Section {

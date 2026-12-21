@@ -204,6 +204,8 @@ public struct SuggestionSettings: Codable, Hashable, Sendable {
     public var credentialStorage: CredentialStorageMode = .localEncrypted
     /// Requests Chromium/Electron apps to expose their macOS Accessibility tree (`AXManualAccessibility`) on shortcut check.
     public var enableManualAccessibility = false
+    /// Stores accepted rewrites locally for review and Anki/Lapis export.
+    public var recordHistory = true
     public var highlightChanges = true
     public var qualityPartner: ProviderKind = .qwen
     public var registerPreference: RegisterPreference = .both
@@ -251,7 +253,7 @@ public struct SuggestionSettings: Codable, Hashable, Sendable {
         return SHA256.hash(data: (try? encoder.encode(self)) ?? Data()).map { String(format: "%02x", $0) }.joined()
     }
     private enum LegacyCodingKeys: String, CodingKey { case koreanKeyboard }
-    private enum CodingKeys: String, CodingKey { case enabled, consent, language, autoLanguage, disabledSuggestionLanguages, interfaceLanguage, explanationLanguage, extraKeyboardLayouts, keyboardSwitchOrder, keyboardWordLearning, pinKeyboardTabBar, provider, openAI, qwen, additionalProviders, credentialStorage, enableManualAccessibility, highlightChanges, qualityPartner, registerPreference, casualForCorrectDrafts, slangLevel, dialect, debounceMilliseconds, minimumLength, maximumSuggestions, qualityMode, dailyCap, blockedApps, acceptKeys }
+    private enum CodingKeys: String, CodingKey { case enabled, consent, language, autoLanguage, disabledSuggestionLanguages, interfaceLanguage, explanationLanguage, extraKeyboardLayouts, keyboardSwitchOrder, keyboardWordLearning, pinKeyboardTabBar, provider, openAI, qwen, additionalProviders, credentialStorage, enableManualAccessibility, recordHistory, highlightChanges, qualityPartner, registerPreference, casualForCorrectDrafts, slangLevel, dialect, debounceMilliseconds, minimumLength, maximumSuggestions, qualityMode, dailyCap, blockedApps, acceptKeys }
     public init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         enabled = try values.decodeIfPresent(Bool.self, forKey: .enabled) ?? false
@@ -274,6 +276,7 @@ public struct SuggestionSettings: Codable, Hashable, Sendable {
         additionalProviders = try values.decodeIfPresent([String: ProviderConfiguration].self, forKey: .additionalProviders) ?? [:]
         credentialStorage = (try? values.decodeIfPresent(CredentialStorageMode.self, forKey: .credentialStorage)) ?? .localEncrypted
         enableManualAccessibility = try values.decodeIfPresent(Bool.self, forKey: .enableManualAccessibility) ?? false
+        recordHistory = try values.decodeIfPresent(Bool.self, forKey: .recordHistory) ?? true
         highlightChanges = try values.decodeIfPresent(Bool.self, forKey: .highlightChanges) ?? true
         qualityPartner = try values.decodeIfPresent(ProviderKind.self, forKey: .qualityPartner) ?? .qwen
         registerPreference = try values.decodeIfPresent(RegisterPreference.self, forKey: .registerPreference) ?? .both
