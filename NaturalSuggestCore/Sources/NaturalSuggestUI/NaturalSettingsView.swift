@@ -197,6 +197,11 @@ private struct InlineSecureKeyField: NSViewRepresentable {
         nsView.updateClearVisibility()
     }
 
+    static func dismantleNSView(_ nsView: SecureKeyContainerView, coordinator: Coordinator) {
+        guard !coordinator.isCancelling, coordinator.pendingDraft != .unchanged else { return }
+        coordinator.commitOnDismantle(nsView.field)
+    }
+
     @MainActor final class Coordinator: NSObject, NSTextFieldDelegate {
         var parent: InlineSecureKeyField
         weak var container: SecureKeyContainerView?
@@ -291,6 +296,10 @@ private struct InlineSecureKeyField: NSViewRepresentable {
 
         func controlTextDidEndEditing(_ obj: Notification) {
             guard !isCancelling, let field = obj.object as? NSSecureTextField else { return }
+            commit(field)
+        }
+
+        func commitOnDismantle(_ field: NSSecureTextField) {
             commit(field)
         }
 
@@ -416,11 +425,16 @@ private struct ShortcutRecorderButton: View {
     }
 }
 
+@MainActor
+private final class KeyDraftBox {
+    var drafts: [ProviderKind: KeyDraft] = [:]
+}
+
 public struct NaturalSettingsView: View {
     @ObservedObject private var model: SuggestionModel
     @ObservedObject private var standaloneControls: StandaloneAppControls
     @State private var hasLoadedSettings = false
-    @State private var keyDrafts: [ProviderKind: KeyDraft] = [:]
+    @State private var keyDraftBox = KeyDraftBox()
     @State private var compatibilityTarget: ProviderKind?
     @State private var recordingSlot: ShortcutSlot?
     @State private var shortcutError = ""
@@ -478,12 +492,6 @@ public struct NaturalSettingsView: View {
                 commitAllKeyDrafts()
                 model.settingsMessage = ""
             }
-            .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { _ in
-                commitAllKeyDrafts()
-            }
-            .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in
-                commitAllKeyDrafts()
-            }
     }
 
     private func startRecording(_ slot: ShortcutSlot) {
@@ -527,15 +535,15 @@ public struct NaturalSettingsView: View {
 
     private func commitAllKeyDrafts() {
         for kind in ProviderKind.allCases {
-            switch keyDrafts[kind] ?? .unchanged {
+            switch keyDraftBox.drafts[kind] ?? .unchanged {
             case .unchanged:
                 continue
             case .clear:
                 model.deleteKey(kind)
-                keyDrafts[kind] = .unchanged
+                keyDraftBox.drafts[kind] = .unchanged
             case .update(let raw):
                 _ = model.saveKey(raw, for: kind)
-                keyDrafts[kind] = .unchanged
+                keyDraftBox.drafts[kind] = .unchanged
             }
         }
     }
@@ -548,7 +556,7 @@ public struct NaturalSettingsView: View {
                 isConfigured: model.hasConfiguredKey(for: kind),
                 placeholder: UIText.t("粘贴 API 密钥…"),
                 clearTooltip: UIText.t("清除"),
-                onDraftChange: { keyDrafts[kind] = $0 },
+                onDraftChange: { keyDraftBox.drafts[kind] = $0 },
                 onSave: { model.saveKey($0, for: kind) },
                 onClear: { model.deleteKey(kind) }
             )
@@ -727,13 +735,9 @@ public struct NaturalSettingsView: View {
             let configured = model.hasConfiguredKey(for: activeKind)
             let hasURL = !trimmedURL.isEmpty
             let hasModel = !activeConfig.wrappedValue.fastModel.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            let hasKey: Bool = switch keyDrafts[activeKind] ?? .unchanged {
-            case .unchanged: configured
-            case .clear: false
-            case .update(let s): !s.isEmpty
-            }
+            let hasKey = configured
             let isTesting = model.connectionTestState == .testing
-            let canTest = hasURL && hasModel && hasKey && !isTesting
+            let canTest = hasURL && hasModel && !isTesting
             let prerequisiteHint: String = {
                 if !hasURL { return UIText.t("请先填写接口地址") }
                 if !hasModel { return UIText.t("请先填写模型 ID") }
@@ -789,6 +793,7 @@ public struct NaturalSettingsView: View {
                                 }
                             }
                             commitAllKeyDrafts()
+                            guard model.hasConfiguredKey(for: activeKind) else { return }
                             model.testConnection()
                         }
                         .disabled(!canTest)

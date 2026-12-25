@@ -5,7 +5,7 @@ import Testing
 import NaturalSuggestCore
 import NaturalSuggestUI
 
-@MainActor struct SuggestionCardLayoutTests {
+@Suite(.serialized) @MainActor struct SuggestionCardLayoutTests {
     @Test(arguments: [1, 5, 10])
     func realHostingViewKeepsTheSuggestionListVisible(_ count: Int) async throws {
         let rows = (0..<count).map { index in
