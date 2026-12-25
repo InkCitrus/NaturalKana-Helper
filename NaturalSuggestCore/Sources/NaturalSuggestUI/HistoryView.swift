@@ -62,7 +62,6 @@ private final class DirectoryWatcher: @unchecked Sendable {
     private var bannerTask: Task<Void, Never>?
     private var changeObserver: AnyCancellable?
     private var directoryWatcher: DirectoryWatcher?
-    private var browserServer: HistoryBrowserServer?
 
     public var canUndo: Bool { !undoStack.isEmpty }
 
@@ -274,27 +273,6 @@ private final class DirectoryWatcher: @unchecked Sendable {
         message = ""
     }
 
-    public func openInBrowser(initialTab: HistoryCardStatus, selectedIDs: [String]) {
-        let server = browserServer ?? HistoryBrowserServer(store: store)
-        browserServer = server
-        do {
-            let url = try server.browserURL(initialTab: initialTab.rawValue, selectedIDs: selectedIDs)
-            NSWorkspace.shared.open(url)
-            message = ""
-        } catch {
-            do {
-                let fallbackItems = selectedIDs.isEmpty
-                    ? entries
-                    : entries.filter { selectedIDs.contains($0.id) }
-                let url = try store.writeYomitanReviewHTML(entries: fallbackItems)
-                NSWorkspace.shared.open(url)
-                message = ""
-            } catch {
-                message = UIText.t("无法在浏览器打开历史页面。")
-            }
-        }
-    }
-
     public func copyAgentInstruction(forSelected items: [HistoryEntry]) {
         guard !items.isEmpty else { return }
         let cliPath = Bundle.main.url(forResource: "nk_history", withExtension: "py")?.path ?? "tools/nk_history.py"
@@ -479,13 +457,6 @@ public struct HistoryView: View {
         }
     }
 
-    private var yomitanTargets: [HistoryEntry] {
-        if activeTab == .pending && selectedCount > 0 {
-            return viewModel.selectedPendingEntries
-        }
-        return filteredEntries
-    }
-
     public var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 16) {
@@ -565,43 +536,19 @@ public struct HistoryView: View {
                     emptyStateView
                 } else {
                     ScrollView(.vertical) {
-                        LazyVStack(spacing: 0) {
-                            ForEach(Array(filteredEntries.enumerated()), id: \.element.id) { idx, entry in
-                                let isSelectable = activeTab == .pending
-                                HistoryEntryRow(
-                                    entry: entry,
-                                    isSelectable: isSelectable,
-                                    isSelected: isSelectable && viewModel.selectedIDs.contains(entry.id),
-                                    onToggleSelect: {
-                                        viewModel.toggleSelection(entry.id)
-                                    },
-                                    onSetStatus: { status in
-                                        viewModel.setStatus(entry, status)
-                                    },
-                                    onCopySentence: {
-                                        viewModel.copyText(entry.acceptedText)
-                                    },
-                                    onCopyOriginal: {
-                                        viewModel.copyText(entry.originalDraft)
-                                    },
-                                    onCopyLapis: {
-                                        viewModel.copyText(entry.highlightedSentenceHTML)
-                                    },
-                                    onDelete: {
-                                        pendingConfirmation = .deleteSingle(entry)
-                                    }
-                                )
-                                if idx + 1 < filteredEntries.count {
-                                    Rectangle()
-                                        .fill(Color.primary.opacity(0.06))
-                                        .frame(height: 0.5)
-                                        .padding(.leading, isSelectable ? 47 : 20)
-                                        .padding(.trailing, 14)
-                                }
+                        if filteredEntries.count <= 80 {
+                            VStack(spacing: 0) {
+                                entryRows
                             }
+                            .padding(.vertical, 4)
+                        } else {
+                            LazyVStack(spacing: 0) {
+                                entryRows
+                            }
+                            .padding(.vertical, 4)
                         }
-                        .padding(.vertical, 4)
                     }
+                    .id("\(activeTab.rawValue)-\(trimmedQuery)")
                 }
 
                 if let banner = viewModel.undoBannerText {
@@ -679,6 +626,42 @@ public struct HistoryView: View {
         }
     }
 
+    @ViewBuilder private var entryRows: some View {
+        ForEach(Array(filteredEntries.enumerated()), id: \.element.id) { idx, entry in
+            let isSelectable = activeTab == .pending
+            HistoryEntryRow(
+                entry: entry,
+                isSelectable: isSelectable,
+                isSelected: isSelectable && viewModel.selectedIDs.contains(entry.id),
+                onToggleSelect: {
+                    viewModel.toggleSelection(entry.id)
+                },
+                onSetStatus: { status in
+                    viewModel.setStatus(entry, status)
+                },
+                onCopySentence: {
+                    viewModel.copyText(entry.acceptedText)
+                },
+                onCopyOriginal: {
+                    viewModel.copyText(entry.originalDraft)
+                },
+                onCopyLapis: {
+                    viewModel.copyText(entry.highlightedSentenceHTML)
+                },
+                onDelete: {
+                    pendingConfirmation = .deleteSingle(entry)
+                }
+            )
+            if idx + 1 < filteredEntries.count {
+                Rectangle()
+                    .fill(Color.primary.opacity(0.06))
+                    .frame(height: 0.5)
+                    .padding(.leading, isSelectable ? 47 : 20)
+                    .padding(.trailing, 14)
+            }
+        }
+    }
+
     private var footerBar: some View {
         HStack(spacing: 6) {
             if activeTab == .pending {
@@ -714,24 +697,6 @@ public struct HistoryView: View {
                 .opacity(isEnabled ? 1.0 : 0.40)
                 .help(selectedCount == 0 && !hasCopied ? UIText.t("请先勾选需要制卡的句子") : "")
             }
-
-            let browserTitle = UIText.t("在浏览器打开")
-            let browserEnabled = !viewModel.entries.isEmpty
-
-            Button {
-                let selected = activeTab == .pending ? viewModel.selectedPendingEntries.map(\.id) : []
-                viewModel.openInBrowser(initialTab: activeTab.status, selectedIDs: selected)
-            } label: {
-                FooterCapsuleLabel(
-                    title: browserTitle,
-                    leadingIcon: "safari",
-                    prominent: false,
-                    isEnabled: browserEnabled
-                )
-            }
-            .buttonStyle(.plain)
-            .disabled(!browserEnabled)
-            .opacity(browserEnabled ? 1.0 : 0.40)
 
             Spacer(minLength: 10)
 

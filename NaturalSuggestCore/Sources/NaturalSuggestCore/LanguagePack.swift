@@ -38,6 +38,7 @@ public struct LanguagePack: Decodable, Sendable {
     /// BCP 47 code of the language.
     public var locale: String
     public var testDraft: String
+    public var exampleRewrite: String?
     public var registerTitles: [String: String]
     public var closeTitle: String
     public var copyHint: String
@@ -54,13 +55,14 @@ public struct LanguagePack: Decodable, Sendable {
     public internal(set) var lexicon = Lexicon(entries: [])
 
     private enum CodingKeys: String, CodingKey {
-        case order, title, promptName, locale, testDraft, registerTitles, closeTitle, copyHint, rules, detect, generic, keepPunctuation, romanizedInput, windowsFont
+        case order, title, promptName, locale, testDraft, exampleRewrite, registerTitles, closeTitle, copyHint, rules, detect, generic, keepPunctuation, romanizedInput, windowsFont
     }
 
     /// All bundled packs, ordered for display.
     public static let bundled: [LanguagePack] = {
         guard let root = Bundle.module.url(forResource: "Languages", withExtension: nil),
-              let folders = try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) else { return [] }
+              let items = try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: [.isDirectoryKey]) else { return [] }
+        let folders = items.filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
         return folders.compactMap { try? load($0) }.sorted { ($0.order, $0.id) < ($1.order, $1.id) }
     }()
     static let byID = Dictionary(uniqueKeysWithValues: bundled.map { ($0.id, $0) })
@@ -68,7 +70,20 @@ public struct LanguagePack: Decodable, Sendable {
     static func load(_ folder: URL) throws -> LanguagePack {
         var pack = try JSONDecoder().decode(LanguagePack.self, from: Data(contentsOf: folder.appendingPathComponent("language.json")))
         pack.id = folder.lastPathComponent
-        pack.prompt = try String(contentsOf: folder.appendingPathComponent("prompt.txt"), encoding: .utf8)
+        let promptURL = folder.appendingPathComponent("prompt.txt")
+        if FileManager.default.fileExists(atPath: promptURL.path) {
+            pack.prompt = try String(contentsOf: promptURL, encoding: .utf8)
+        } else {
+            let templateURL = folder.deletingLastPathComponent().appendingPathComponent("generic_prompt.txt")
+            let template = try String(contentsOf: templateURL, encoding: .utf8)
+            let allowlist = pack.generic?.latinAllowlist ?? []
+            let latinRule = allowlist.isEmpty
+                ? "Preserve proper nouns and brand names from the draft, and use standard \(pack.promptName) orthography and accents."
+                : "Preserve Latin-script brand names and proper nouns from the draft, such as iPhone. Latin letters are otherwise allowed only in these established words: \(allowlist.joined(separator: ", ")). Write other foreign words in \(pack.promptName)."
+            pack.prompt = template
+                .replacingOccurrences(of: "{{LANGUAGE_NAME}}", with: pack.promptName)
+                .replacingOccurrences(of: "{{LATIN_ALLOWLIST_RULE}}", with: latinRule)
+        }
         if let data = try? Data(contentsOf: folder.appendingPathComponent("lexicon.jsonl")) { pack.lexicon = (try? Lexicon(data: data)) ?? pack.lexicon }
         return pack
     }

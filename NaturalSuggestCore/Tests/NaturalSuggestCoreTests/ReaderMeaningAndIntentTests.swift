@@ -132,6 +132,41 @@ struct ReaderMeaningPromptAndValidatorTests {
                     } else {
                         #expect(report.suggestions.allSatisfy { $0.segments == nil })
                     }
+                    let casualMarker = "Natural casual example (already natural, polite alternatives offered):\nDraft: "
+                    let casualTail = try #require(prompt.system.components(separatedBy: casualMarker).dropFirst().first)
+                    let casualLines = casualTail.split(separator: "\n", omittingEmptySubsequences: false)
+                    let casualDraft = String(try #require(casualLines.first))
+                    let casualResult = String(try #require(casualLines.dropFirst().first))
+                    #expect(casualResult.hasPrefix("Result: "))
+                    let casualReport = try validator.inspect(Data(casualResult.dropFirst("Result: ".count).utf8), draft: casualDraft, settings: settings)
+                    #expect(casualReport.assessment == .natural)
+                    #expect(casualReport.reading?.isEmpty == false)
+                    #expect(!casualReport.suggestions.isEmpty)
+                    #expect(casualReport.suggestions.allSatisfy { $0.register == .polite })
+                    if highlights {
+                        #expect(casualReport.suggestions.allSatisfy { $0.segments != nil })
+                    } else {
+                        #expect(casualReport.suggestions.allSatisfy { $0.segments == nil })
+                    }
+                    var friendsOnly = settings
+                    friendsOnly.registerPreference = .friendsCasual
+                    let friendsPrompt = try builder.make(draft: language.testDraft, settings: friendsOnly)
+                    #expect(!friendsPrompt.system.contains("Natural casual example"))
+                    let friendsTail = try #require(friendsPrompt.system.components(separatedBy: marker).dropFirst().first)
+                    let friendsResult = String(try #require(friendsTail.split(separator: "\n", omittingEmptySubsequences: false).dropFirst().first))
+                    let friendsReport = try validator.inspect(Data(friendsResult.dropFirst("Result: ".count).utf8), draft: exampleDraft, settings: friendsOnly)
+                    #expect(!friendsReport.suggestions.isEmpty)
+                    #expect(friendsReport.suggestions.allSatisfy { $0.register == .casual })
+
+                    var politeOnly = settings
+                    politeOnly.registerPreference = .politeCasual
+                    let politePrompt = try builder.make(draft: language.testDraft, settings: politeOnly)
+                    let politeTail = try #require(politePrompt.system.components(separatedBy: marker).dropFirst().first)
+                    let politeResult = String(try #require(politeTail.split(separator: "\n", omittingEmptySubsequences: false).dropFirst().first))
+                    let politeReport = try validator.inspect(Data(politeResult.dropFirst("Result: ".count).utf8), draft: exampleDraft, settings: politeOnly)
+                    #expect(!politeReport.suggestions.isEmpty)
+                    #expect(politeReport.suggestions.allSatisfy { $0.register == .polite })
+
                     let naturalMarker = "Natural example (no rewrite needed):\nDraft: "
                     let naturalTail = try #require(prompt.system.components(separatedBy: naturalMarker).dropFirst().first)
                     let naturalLines = naturalTail.split(separator: "\n", omittingEmptySubsequences: false)
@@ -142,6 +177,12 @@ struct ReaderMeaningPromptAndValidatorTests {
                     #expect(naturalReport.assessment == .natural)
                     #expect(naturalReport.reading?.isEmpty == false)
                     #expect(naturalReport.suggestions.isEmpty)
+                    #expect(exampleDraft != naturalDraft, "\(language.rawValue) reused rewrite draft as natural example")
+                    for reading in [report.reading, naturalReport.reading] {
+                        #expect(reading != "对方通常会按字面原意理解。", "\(language.rawValue) used generic zh reading")
+                        #expect(reading != "Usually understood literally as written.", "\(language.rawValue) used generic en reading")
+                        #expect(reading != "通常は書かれた通りの意味に伝わります。", "\(language.rawValue) used generic ja reading")
+                    }
                 }
             }
         }

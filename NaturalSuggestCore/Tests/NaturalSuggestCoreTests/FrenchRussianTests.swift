@@ -42,7 +42,7 @@ struct FrenchRussianTests {
             #expect(decoded.language == language)
             let prompt = try PromptBuilder().make(draft: language.testDraft, settings: settings)
             #expect(prompt.system.contains("Output only \(language.promptName) candidates"))
-            #expect(prompt.system.contains("REVIEW NOTE"))
+            #expect(prompt.system.contains("\(language.promptName) phrasing assistant"))
             let payload = try #require(JSONSerialization.jsonObject(with: Data(prompt.user.utf8)) as? [String: Any])
             #expect(payload["language"] as? String == language.rawValue)
             #expect(payload["dialect"] as? String == "off")
@@ -55,99 +55,5 @@ struct FrenchRussianTests {
             let data = try JSONSerialization.data(withJSONObject: ["assessment": "rewrite", "suggestions": [["text": candidate, "register": "polite"]]])
             #expect(try ResponseValidator().validate(data, draft: draft, settings: settings).map(\.text) == [candidate])
         }
-    }
-}
-
-struct ExtraKeyboardLayoutTests {
-    @Test func legacySettingsMigrateAndExplicitListWins() throws {
-        func decode(_ json: String) throws -> SuggestionSettings { try JSONDecoder().decode(SuggestionSettings.self, from: Data(json.utf8)) }
-        #expect(try decode("{}").enabledKeyboardLayouts.isEmpty)
-        #expect(try decode(#"{"koreanKeyboard":true}"#).enabledKeyboardLayouts == [.korean])
-        #expect(try decode(#"{"koreanKeyboard":false}"#).enabledKeyboardLayouts.isEmpty)
-        #expect(try decode(#"{"koreanKeyboard":true,"extraKeyboardLayouts":[]}"#).enabledKeyboardLayouts.isEmpty)
-        let future = try decode(#"{"consent":true,"extraKeyboardLayouts":["russian","future","french","russian"]}"#)
-        #expect(future.enabledKeyboardLayouts == [.french, .russian])
-        #expect(future.consent)
-        #expect(future.extraKeyboardLayouts.contains("future"))
-    }
-
-    @Test func togglesRoundTripAndKeepLegacyKoreanFlag() throws {
-        var settings = SuggestionSettings()
-        for layout in ExtraKeyboardLayout.allCases.reversed() { settings.setKeyboardLayout(layout, enabled: true) }
-        settings.setKeyboardLayout(.french, enabled: true)
-        #expect(settings.enabledKeyboardLayouts == [.korean, .french, .russian, .chinese])
-        #expect(settings.extraKeyboardLayouts.count == 4 && settings.koreanKeyboard)
-        settings.setKeyboardLayout(.korean, enabled: false)
-        let decoded = try JSONDecoder().decode(SuggestionSettings.self, from: JSONEncoder().encode(settings))
-        #expect(decoded.enabledKeyboardLayouts == [.french, .russian, .chinese])
-        #expect(!decoded.koreanKeyboard)
-    }
-}
-
-@Suite struct KeyboardSwitchSettingsTests {
-    @Test func legacySettingsKeepTheirCycle() throws {
-        let settings = try JSONDecoder().decode(SuggestionSettings.self, from: Data(#"{"koreanKeyboard":true}"#.utf8))
-        #expect(settings.keyboardSwitchOrder == nil)
-        #expect(settings.keyboardSwitchLanguages == [.japanese, .english, .korean])
-    }
-    @Test func twoLanguagesCanExcludeJapaneseAndEnglishAndRoundTrip() throws {
-        var settings = SuggestionSettings()
-        for layout in ExtraKeyboardLayout.allCases { settings.setKeyboardLayout(layout, enabled: true) }
-        settings.keyboardSwitchOrder = ["russian", "korean"]
-        let decoded = try JSONDecoder().decode(SuggestionSettings.self, from: JSONEncoder().encode(settings))
-        #expect(decoded.keyboardSwitchLanguages == [.russian, .korean])
-        #expect(decoded.availableKeyboardLanguages == KeyboardSwitchLanguage.allCases)
-    }
-    @Test func selectionReorderAndLastLanguageProtection() {
-        var settings = SuggestionSettings()
-        for layout in ExtraKeyboardLayout.allCases { settings.setKeyboardLayout(layout, enabled: true) }
-        settings.moveQuickSwitchLanguage(.russian, by: -1)
-        #expect(settings.keyboardSwitchLanguages == [.japanese, .english, .korean, .russian, .french, .chinese])
-        for language in [KeyboardSwitchLanguage.japanese, .english, .french, .chinese] { settings.setQuickSwitchLanguage(language, enabled: false) }
-        #expect(settings.keyboardSwitchLanguages == [.korean, .russian])
-        settings.setQuickSwitchLanguage(.korean, enabled: false)
-        settings.setQuickSwitchLanguage(.russian, enabled: false)
-        #expect(settings.keyboardSwitchLanguages == [.russian])
-        settings.setQuickSwitchLanguage(.korean, enabled: true)
-        settings.setQuickSwitchLanguage(.korean, enabled: true)
-        #expect(settings.keyboardSwitchLanguages == [.russian, .korean])
-        settings.keyboardSwitchOrder = nil
-        #expect(settings.keyboardSwitchLanguages == KeyboardSwitchLanguage.allCases)
-    }
-    @Test func disabledUnknownDuplicateAndEmptySelectionsStayUsable() throws {
-        var settings = try JSONDecoder().decode(SuggestionSettings.self, from: Data(#"{"consent":true,"extraKeyboardLayouts":["korean","russian"],"keyboardSwitchOrder":["russian","future","russian","french","korean"]}"#.utf8))
-        #expect(settings.consent)
-        #expect(settings.keyboardSwitchLanguages == [.russian, .korean])
-        #expect(settings.keyboardSwitchOrder?.contains("future") == true)
-        settings.setKeyboardLayout(.russian, enabled: false)
-        #expect(settings.keyboardSwitchLanguages == [.korean])
-        settings.setKeyboardLayout(.korean, enabled: false)
-        #expect(settings.keyboardSwitchLanguages == [.japanese, .english])
-        settings.keyboardSwitchOrder = []
-        #expect(settings.keyboardSwitchLanguages == [.japanese, .english])
-    }
-}
-
-struct PinnedKeyboardTabBarTests {
-    @Test func oldToolChoicesDoNotDiscardSettingsOrEnableTheNewBar() throws {
-        for tools in ["[]", #"["emoji"]"#, #"["emoji","clipboard"]"#] {
-            let data = Data("{\"consent\":true,\"pinnedKeyboardTools\":\(tools),\"extraKeyboardLayouts\":[\"chinese\"]}".utf8)
-            let settings = try JSONDecoder().decode(SuggestionSettings.self, from: data)
-            #expect(settings.consent)
-            #expect(settings.enabledKeyboardLayouts == [.chinese])
-            #expect(!settings.pinKeyboardTabBar)
-        }
-    }
-
-    @Test func pinnedTabBarDefaultsOffAndRoundTrips() throws {
-        let decoder = JSONDecoder()
-        #expect(try !decoder.decode(SuggestionSettings.self, from: Data("{}".utf8)).pinKeyboardTabBar)
-        var settings = SuggestionSettings()
-        settings.pinKeyboardTabBar = true
-        let data = try JSONEncoder().encode(settings)
-        #expect(try decoder.decode(SuggestionSettings.self, from: data).pinKeyboardTabBar)
-        #expect(!String(decoding: data, as: UTF8.self).contains("pinnedKeyboardTools"))
-        let explicit = Data(#"{"pinKeyboardTabBar":false,"pinnedKeyboardTools":["emoji"]}"#.utf8)
-        #expect(try !decoder.decode(SuggestionSettings.self, from: explicit).pinKeyboardTabBar)
     }
 }

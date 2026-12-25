@@ -21,10 +21,8 @@ public struct SuggestionLanguage: RawRepresentable, Hashable, Codable, CaseItera
         return pack
     }
 
-    /// Languages offered in settings. On Mac, Chinese is checked by the menu-bar helper; the input method itself
-    /// only sees text typed through NaturalKana (see `inputMethodLanguages`).
+    /// Languages offered in settings.
     public static var available: [SuggestionLanguage] { allCases }
-    public static let inputMethodLanguages: [SuggestionLanguage] = [.japanese, .english]
     /// The language of one draft among `languages`, or nil if none fits.
     /// A language's signal (hiragana for Japanese, common Chinese function words for Chinese…) decides;
     /// otherwise the primary language wins. Kanji-only text without Chinese markers is not guessed as Chinese

@@ -58,9 +58,18 @@ struct InterfaceLanguageTests {
         #expect(future.interfaceLanguage == .system && future.consent)
     }
     @Test func languagesNameThemselves() {
-        #expect(InterfaceLanguage.chinese.title == "中文")
-        #expect(InterfaceLanguage.english.title == "English")
-        #expect(InterfaceLanguage.japanese.title == "日本語")
+        #expect(InterfaceLanguage.system.title(in: .english) == "Same as system")
+        #expect(InterfaceLanguage.chinese.title(in: .english) == "Chinese")
+        #expect(InterfaceLanguage.english.title(in: .english) == "English")
+        #expect(InterfaceLanguage.japanese.title(in: .english) == "Japanese")
+        #expect(InterfaceLanguage.system.title(in: .chinese) == "跟随系统")
+        #expect(InterfaceLanguage.chinese.title(in: .chinese) == "中文")
+        #expect(InterfaceLanguage.english.title(in: .chinese) == "英语")
+        #expect(InterfaceLanguage.japanese.title(in: .chinese) == "日语")
+        #expect(InterfaceLanguage.system.title(in: .japanese) == "システムと同じ")
+        #expect(InterfaceLanguage.chinese.title(in: .japanese) == "中国語")
+        #expect(InterfaceLanguage.english.title(in: .japanese) == "英語")
+        #expect(InterfaceLanguage.japanese.title(in: .japanese) == "日本語")
         #expect(InterfaceLanguage.japanese.resolved == .japanese)
         #expect(InterfaceLanguage.system.resolved != .system)
     }

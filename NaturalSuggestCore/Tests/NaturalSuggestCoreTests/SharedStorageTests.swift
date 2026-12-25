@@ -1,31 +1,9 @@
 import Foundation
 import Testing
-import NaturalKanaStorage
 import NaturalSuggestCore
-
-@Test func signedGroupMetadataIsAuthoritative() throws {
-    let base = "group.org.naturalkana"
-    #expect(try SharedContainer.identifier(info: ["NaturalKanaAppGroup": base]) == base)
-    #expect(try SharedContainer.identifier(info: ["NaturalKanaAppGroup": base, "ALTAppGroups": [base + ".EXAMPLE", "group.other"]]) == base + ".EXAMPLE")
-    #expect(throws: SharingFailure.groupAmbiguous) {
-        try SharedContainer.identifier(info: ["NaturalKanaAppGroup": base, "ALTAppGroups": []])
-    }
-    #expect(throws: SharingFailure.groupAmbiguous) {
-        try SharedContainer.identifier(info: ["NaturalKanaAppGroup": base, "ALTAppGroups": [base, base + ".EXAMPLE"]])
-    }
-    #expect(throws: SharingFailure.groupAmbiguous) {
-        try SharedContainer.identifier(info: ["NaturalKanaAppGroup": base, "ALTAppGroups": [base + "fake.EXAMPLE"]])
-    }
-    #expect(throws: SharingFailure.groupMetadata) { try SharedContainer.identifier(info: [:]) }
-}
-
-@Test func keychainRequiresActualPrefixAndExpectedSharedSuffix() {
-    #expect(SharedKeychain.matches(group: "OLDPREFIX.org.naturalkana", suffix: "org.naturalkana"))
-    #expect(!SharedKeychain.matches(group: "org.naturalkana", suffix: "org.naturalkana"))
-    #expect(!SharedKeychain.matches(group: "$(AppIdentifierPrefix)org.naturalkana", suffix: "org.naturalkana"))
-    #expect(!SharedKeychain.matches(group: "PREFIX.org.naturalkana.keyboard", suffix: "org.naturalkana"))
-    #expect(!SharedKeychain.matches(group: "PREFIX.other.org.naturalkana", suffix: "org.naturalkana"))
-}
+#if os(macOS)
+@testable import NaturalSuggestUI
+#endif
 
 @Test func standaloneKeychainUsesDedicatedTeamServiceOnlyWhenTeamIdentifierExists() {
     let withoutTeam = KeychainStore.standaloneStores(teamIdentifier: nil)
@@ -42,23 +20,6 @@ import NaturalSuggestCore
     #expect(withTeam.primary.accessGroup == nil)
     #expect(withTeam.legacy?.service == KeychainStore.legacyService)
     #expect(withTeam.legacy?.accessGroup == nil)
-}
-
-@Test func credentialStorageModeDefaultsToLocalEncryptedAndRoundTrips() throws {
-    let legacy = try JSONDecoder().decode(SuggestionSettings.self, from: Data("{}".utf8))
-    #expect(legacy.credentialStorage == .localEncrypted)
-    #expect(legacy.enableManualAccessibility == false)
-
-    var settings = SuggestionSettings()
-    settings.credentialStorage = .keychain
-    settings.enableManualAccessibility = true
-    let encoded = try JSONEncoder().encode(settings)
-    let decoded = try JSONDecoder().decode(SuggestionSettings.self, from: encoded)
-    #expect(decoded.credentialStorage == .keychain)
-    #expect(decoded.enableManualAccessibility == true)
-
-    let unknown = try JSONDecoder().decode(SuggestionSettings.self, from: Data(#"{"credentialStorage":"futureMode"}"#.utf8))
-    #expect(unknown.credentialStorage == .localEncrypted)
 }
 
 #if os(macOS)
@@ -82,13 +43,11 @@ import NaturalSuggestCore
         ProviderKind.openAI.rawValue: openAIToken,
     ])
 
-    // On-disk envelope must never contain plaintext keys.
     let raw = try Data(contentsOf: store.fileURL)
     let rawText = String(decoding: raw, as: UTF8.self)
     #expect(!rawText.contains(deepSeekToken))
     #expect(!rawText.contains(openAIToken))
 
-    // Directory is 0700, file is 0600, and file is excluded from backups.
     let dirAttrs = try FileManager.default.attributesOfItem(atPath: dir.path)
     let fileAttrs = try FileManager.default.attributesOfItem(atPath: store.fileURL.path)
     #expect((dirAttrs[.posixPermissions] as? NSNumber)?.intValue == 0o700)
@@ -96,13 +55,11 @@ import NaturalSuggestCore
     let resourceValues = try store.fileURL.resourceValues(forKeys: [.isExcludedFromBackupKey])
     #expect(resourceValues.isExcludedFromBackup == true)
 
-    // A store bound to a different machine secret cannot decrypt the file.
     let otherMachine = LocalCredentialStore(directory: dir, machineSecret: Data("test-machine-secret-B".utf8))
     #expect(throws: (any Error).self) {
         _ = try otherMachine.read(ProviderKind.deepSeek.rawValue)
     }
 
-    // Deleting one account keeps the other; deleting the last removes the file.
     try store.write("", account: ProviderKind.openAI.rawValue)
     #expect(!store.hasKey(ProviderKind.openAI.rawValue))
     #expect(try store.read(ProviderKind.deepSeek.rawValue) == deepSeekToken)
@@ -141,5 +98,106 @@ import NaturalSuggestCore
     } catch let error as LocalCredentialError {
         if case .insecurePath = error { } else { Issue.record("Unexpected error: \(error)") }
     }
+}
+
+@Test @MainActor func suggestionModelUsesLocalCredentialStoreSingleTrack() throws {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent("nk-model-cred-\(UUID().uuidString)", isDirectory: true)
+    let credDir = root.appendingPathComponent("creds", isDirectory: true)
+    let suiteName = "nk-model-cred-\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suiteName)!
+    defer {
+        try? FileManager.default.removeItem(at: root)
+        defaults.removePersistentDomain(forName: suiteName)
+    }
+
+    let store = LocalCredentialStore(directory: credDir, machineSecret: Data("model-test-secret".utf8))
+    let model = SuggestionModel(defaults: defaults, credentialStore: store)
+    #expect(model.saveKey("  demo-key-xyz  ", for: .deepSeek))
+    #expect(store.hasKey(ProviderKind.deepSeek.rawValue))
+    #expect(try store.read(ProviderKind.deepSeek.rawValue) == "demo-key-xyz")
+    #expect(model.hasConfiguredKey(for: .deepSeek))
+
+    model.deleteKey(.deepSeek)
+    #expect(!store.hasKey(ProviderKind.deepSeek.rawValue))
+    #expect(defaults.stringArray(forKey: "nk.deletedLegacyKeys")?.contains(ProviderKind.deepSeek.rawValue) == true)
+}
+
+private final class MockConnectionTransport: HTTPTransport, @unchecked Sendable {
+    private let lock = NSLock()
+    private var _count = 0
+    private var _responses: [(Data, Int)]
+    init(responses: [(Data, Int)]) { self._responses = responses }
+    var count: Int { lock.withLock { _count } }
+    func setResponses(_ responses: [(Data, Int)]) { lock.withLock { _responses = responses } }
+    func send(_ request: URLRequest) async throws -> (Data, Int) {
+        lock.withLock {
+            let idx = min(_count, max(0, _responses.count - 1))
+            _count += 1
+            return _responses[idx]
+        }
+    }
+}
+
+@Test @MainActor func connectionTestBypassesCacheReportsErrorsAndResetsOnConfigChange() async throws {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent("nk-conntest-\(UUID().uuidString)", isDirectory: true)
+    let credDir = root.appendingPathComponent("creds", isDirectory: true)
+    let suiteName = "nk-conntest-\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suiteName)!
+    defer {
+        try? FileManager.default.removeItem(at: root)
+        defaults.removePersistentDomain(forName: suiteName)
+    }
+
+    let okBody = Data(#"{"choices":[{"finish_reason":"stop","message":{"content":"{\"assessment\":\"natural\",\"reading\":\"\",\"suggestions\":[]}"}}],"usage":{"prompt_tokens":8,"completion_tokens":4}}"#.utf8)
+    let transport = MockConnectionTransport(responses: [(okBody, 200)])
+    let store = LocalCredentialStore(directory: credDir, machineSecret: Data("conntest-secret".utf8))
+    let model = SuggestionModel(defaults: defaults, credentialStore: store, transport: transport)
+    model.settings.provider = .deepSeek
+    var cfg = model.settings.configuration(for: .deepSeek)
+    cfg.fastModel = "deepseek-flash"
+    model.settings.setConfiguration(cfg, for: .deepSeek)
+    #expect(model.saveKey("sk-demo-key", for: .deepSeek))
+
+    func waitUntilFinished() async {
+        for _ in 0..<200 {
+            if model.connectionTestState != .testing { return }
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+    }
+
+    model.testConnection()
+    await waitUntilFinished()
+    if case .succeeded(let seconds) = model.connectionTestState {
+        #expect(seconds >= 0)
+    } else {
+        Issue.record("Expected succeeded connection test, got \(model.connectionTestState)")
+    }
+    #expect(transport.count == 1)
+    #expect(model.suggestions.isEmpty)
+    #expect(model.draftReading == nil)
+
+    // A second test must always hit the network instead of returning a cached suggestion result.
+    model.testConnection()
+    await waitUntilFinished()
+    if case .succeeded = model.connectionTestState {
+    } else {
+        Issue.record("Expected second succeeded connection test, got \(model.connectionTestState)")
+    }
+    #expect(transport.count == 2)
+
+    // Provider switch resets the displayed test state.
+    model.settings.provider = .openAI
+    #expect(model.connectionTestState == .idle)
+
+    // Switch back and verify HTTP 401 surfaces as .failed(.httpStatus(401)).
+    model.settings.provider = .deepSeek
+    transport.setResponses([(Data(#"{"error":{"code":"invalid_api_key"}}"#.utf8), 401)])
+    model.testConnection()
+    await waitUntilFinished()
+    #expect(model.connectionTestState == .failed(.httpStatus(401)))
+
+    // Deleting the key resets connection test state back to .idle.
+    model.deleteKey(.deepSeek)
+    #expect(model.connectionTestState == .idle)
 }
 #endif

@@ -1,2493 +1,1134 @@
 {
- "请先选中要检查的那一句，再按 %@。": {
-  "en": "Select the sentence to check, then press %@.",
-  "ja": "確認したい文を選択してから、%@ を押してください。"
- },
- "一次只能检查一行，请缩小选区。": {
-  "en": "Check one line at a time. Select a smaller range.",
-  "ja": "一度にチェックできるのは1行までです。選択範囲を狭めてください。"
- },
- "选中的内容或当前句子超过 200 字。请缩小选区后再按 %@。": {
-  "en": "The selection or current sentence exceeds 200 characters. Select a smaller range, then press %@.",
-  "ja": "選択範囲または現在の文が200文字を超えています。選択範囲を狭めてから %@ を押してください。"
- },
- "未选中文字时检查光标所在句；光标在末尾时检查最后一句。全选检查仍会选中全部文字。": {
-  "en": "With no selection, check the sentence at the cursor; at the end, check the last sentence. Select All and Check still selects the entire field.",
-  "ja": "選択がなければカーソル位置の文を、末尾では最後の文をチェックします。全選択チェックは引き続き入力欄の全文を選択します。"
- },
- "%@ / 2000 条": {
-  "en": "%@ / 2000 entries",
-  "ja": "%@ / 2000 件"
- },
- "%@ 密钥（留空保留）": {
-  "en": "%@ API key (leave blank to keep)",
-  "ja": "%@ の API キー（空欄なら変更しない）"
- },
- "%@ 是常用的“%@”，会让其他软件里的%@失效，请换一个": {
-  "en": "%@ is the common “%@” shortcut; using it would break %@ in other apps. Choose another.",
-  "ja": "%@ はよく使う「%@」のショートカットです。他のアプリで%@が使えなくなるため、別のキーにしてください"
- },
- "%@ 秒": {
-  "en": "%@ s",
-  "ja": "%@ 秒"
- },
- "0 表示不限。请求仍按服务商规则计费。": {
-  "en": "0 means no limit. Requests are still billed by your provider.",
-  "ja": "0 は無制限です。リクエストはサービス提供元の料金体系で課金されます。"
- },
- "0 表示不限；这不是服务商的费用上限": {
-  "en": "0 means no limit; this is not a spending limit at your provider",
-  "ja": "0 は無制限です。サービス提供元の利用上限ではありません"
- },
- "API 密钥": {
-  "en": "API key",
-  "ja": "API キー"
- },
- "API 模型 ID": {
-  "en": "API model ID",
-  "ja": "API モデル ID"
- },
- "AZIK 罗马字方案": {
-  "en": "AZIK romaji scheme",
-  "ja": "AZIK"
- },
- "HTTP 不加密：草稿和密钥会以明文发送，只适合本机或可信局域网中的模型服务。公网地址请使用 HTTPS。": {
-  "en": "HTTP is not encrypted: drafts and keys are sent in plain text. Use it only for model servers on this Mac or a trusted local network; use HTTPS for internet addresses.",
-  "ja": "HTTP は暗号化されません。下書きとキーが平文で送信されるため、この端末か信頼できるローカルネットワーク上のモデルサーバーにのみ使ってください。インターネット上のアドレスには HTTPS を使ってください。"
- },
- "JSON 必须是词条数组，每条至少包含 term 和 meaning 字段。": {
-  "en": "The JSON must be an array of entries, each with at least term and meaning.",
-  "ja": "JSON は項目の配列で、各項目に少なくとも term と meaning が必要です。"
- },
- "JSON 格式": {
-  "en": "JSON format",
-  "ja": "JSON 形式"
- },
- "NaturalKana 已在后台运行": {
-  "en": "NaturalKana is running in the background",
-  "ja": "NaturalKana はバックグラウンドで動作中です"
- },
- "NaturalKana 已经在运行，请在任务栏右下角的托盘里找到它。": {
-  "en": "NaturalKana is already running. Find it in the system tray at the bottom right of the taskbar.",
-  "ja": "NaturalKana はすでに起動しています。タスクバー右下の通知領域にあります。"
- },
- "NaturalKana 设置": {
-  "en": "NaturalKana Settings",
-  "ja": "NaturalKana 設定"
- },
- "NaturalKana 设置…": {
-  "en": "NaturalKana Settings…",
-  "ja": "NaturalKana 設定…"
- },
- "OpenAI 兼容": {
-  "en": "OpenAI compatible",
-  "ja": "OpenAI 互換"
- },
- "Qwen / 百炼": {
-  "en": "Qwen / Model Studio",
-  "ja": "Qwen / Model Studio"
- },
- "Qwen / 百炼（中国站）": {
-  "en": "Qwen / Model Studio (China)",
-  "ja": "Qwen / Model Studio（中国版）"
- },
- "Qwen / 百炼（国际站）": {
-  "en": "Qwen / Model Studio (International)",
-  "ja": "Qwen / Model Studio（国際版）"
- },
- "SNS 词库": {
-  "en": "Slang Lexicon",
-  "ja": "SNS 語彙"
- },
- "SNS 词库 · 释义与表达参考": {
-  "en": "Slang lexicon · meanings and usage reference",
-  "ja": "SNS 語彙 · 意味と表現の参考"
- },
- "SNS词表模板.tsv": {
-  "en": "slang-lexicon-template.tsv",
-  "ja": "SNS語彙テンプレート.tsv"
- },
- "TSV 第一行需包含 term、meaning（或“词语”“释义”）；可选 reading、example、note、source。列之间使用制表符。": {
-  "en": "The first TSV row must include term and meaning (or 词语 and 释义); reading, example, note and source are optional. Separate columns with tabs.",
-  "ja": "TSV の 1 行目に term と meaning（または「词语」「释义」）が必要です。reading、example、note、source は任意です。列はタブで区切ってください。"
- },
- "一次只能检查一句话，请只选中一行。": {
-  "en": "Only one sentence can be checked at a time. Select a single line.",
-  "ja": "一度にチェックできるのは 1 文だけです。1 行だけ選択してください。"
- },
- "上一条": {
-  "en": "Previous suggestion",
-  "ja": "前の候補"
- },
- "上移%@": {
-  "en": "Move %@ up",
-  "ja": "%@を上へ"
- },
- "下一候选": {
-  "en": "Next",
-  "ja": "次候補",
-  "fr": "Suivant",
-  "ru": "Далее",
-  "ko": "다음 후보"
- },
- "下一条": {
-  "en": "Next suggestion",
-  "ja": "次の候補"
- },
- "下一步": {
-  "en": "next",
-  "ja": "次へ",
-  "fr": "suivant",
-  "ru": "далее",
-  "ko": "다음"
- },
- "下划线": {
-  "en": "Underline",
-  "ja": "下線"
- },
- "下移%@": {
-  "en": "Move %@ down",
-  "ja": "%@を下へ"
- },
- "不使用学习历史": {
-  "en": "Don't use history",
-  "ja": "学習履歴を使わない"
- },
- "不用": {
-  "en": "Off",
-  "ja": "使わない"
- },
- "两种": {
-  "en": "Both",
-  "ja": "両方"
- },
- "中文": {
-  "en": "Chinese",
-  "ja": "中国語"
- },
- "主应用：共享配置可读，密钥%@。键盘：%@。": {
-  "en": "App: shared settings readable, key %@. Keyboard: %@.",
-  "ja": "アプリ：共有設定は読み取り可能、キーは%@。キーボード：%@。"
- },
- "主要语言": {
-  "en": "Main language",
-  "ja": "メインの言語"
- },
- "仅提示词": {
-  "en": "Prompt only",
-  "ja": "プロンプトのみ"
- },
- "从服务商控制台复制 API 模型 ID，不是聊天界面的显示名": {
-  "en": "Copy the API model ID from your provider's console, not the name shown in its chat app",
-  "ja": "サービス提供元のコンソールから API モデル ID をコピーしてください（チャット画面の表示名ではありません）"
- },
- "使用": {
-  "en": "General",
-  "ja": "一般"
- },
- "使用全部已开启语言": {
-  "en": "Use all enabled languages",
-  "ja": "有効な言語をすべて使う"
- },
- "使用半角空格": {
-  "en": "Use half-width space",
-  "ja": "半角スペースを使う"
- },
- "使用快速设置": {
-  "en": "Use fast settings",
-  "ja": "高速設定にする"
- },
- "使用说明": {
-  "en": "Help",
-  "ja": "使い方"
- },
- "例句：": {
-  "en": "Example: ",
-  "ja": "例文："
- },
- "俄语": {
-  "en": "Russian",
-  "ja": "ロシア語"
- },
- "俄语（ЙЦУКЕН）": {
-  "en": "Russian (ЙЦУКЕН)",
-  "ja": "ロシア語（ЙЦУКЕН）"
- },
- "中文（全拼）": {
-  "en": "Chinese (Pinyin)",
-  "ja": "中国語（ピンイン）"
- },
- "保存": {
-  "en": "Save",
-  "ja": "保存"
- },
- "保存 TSV 模板…": {
-  "en": "Save TSV Template…",
-  "ja": "TSV テンプレートを保存…"
- },
- "保存后，在英文键盘上切到韩语：全键盘点左下角的语言键（A／한），九宫格点左侧的“한”键。长按 ㅂㅈㄷㄱㅅ 后右滑输入 ㅃㅉㄸㄲㅆ，长按 ㅐㅔ 后右滑输入 ㅒㅖ。": {
-  "en": "After saving, switch to Korean from the English keyboard: on QWERTY tap the language key (A／한) at the bottom left; on the 10-key layout tap the “한” key on the left. Long-press ㅂㅈㄷㄱㅅ and slide right for ㅃㅉㄸㄲㅆ, or ㅐㅔ for ㅒㅖ.",
-  "ja": "保存後、英語キーボードから韓国語に切り替えます。QWERTY は左下の言語キー（A／한）、フリックは左列の「한」キーをタップします。ㅂㅈㄷㄱㅅ を長押しして右にスライドすると ㅃㅉㄸㄲㅆ、ㅐㅔ なら ㅒㅖ を入力できます。"
- },
- "保存后，语言键按日语 → 英语 → 已开启的韩语、法语、俄语 → 日语切换；九宫格英文键盘点左侧语言键进入额外布局。": {
-  "en": "After saving, the language key cycles through Japanese → English → enabled Korean, French and Russian layouts → Japanese. On the English flick keyboard, tap the language key on the left to enter extra layouts.",
-  "ja": "保存後、言語キーで日本語 → 英語 → 有効な韓国語・フランス語・ロシア語 → 日本語と切り替えます。英語フリックキーボードでは左側の言語キーから追加配列に移動します。"
- },
- "保存常用词的日语读音和写法，最多 50 条。": {
-  "en": "Save the Japanese reading and spelling of words you use often (up to 50).",
-  "ja": "よく使う語の読みと表記を保存します（最大 50 件）。"
- },
- "保存设置": {
-  "en": "Save Settings",
-  "ja": "設定を保存"
- },
- "假名输入（日式键盘）": {
-  "en": "Kana input (JIS keyboard)",
-  "ja": "かな入力（JIS キーボード）"
- },
- "假名输入（美式键盘）": {
-  "en": "Kana input (US keyboard)",
-  "ja": "かな入力（US キーボード）"
- },
- "停止学习，保留历史": {
-  "en": "Stop learning, keep history",
-  "ja": "学習を停止（履歴は保持）"
- },
- "停顿": {
-  "en": "Pause",
-  "ja": "待ち時間"
- },
- "停顿后自动给出建议（实验性）": {
-  "en": "Suggest automatically after a pause (experimental)",
-  "ja": "入力が止まったら自動で提案する（試験的）"
- },
- "停顿：%@ 毫秒": {
-  "en": "Pause: %@ ms",
-  "ja": "待ち時間：%@ ミリ秒"
- },
- "允许“辅助功能”权限…": {
-  "en": "Allow Accessibility Access…",
-  "ja": "「アクセシビリティ」を許可…"
- },
- "允许发送当前句子": {
-  "en": "Allow sending the current sentence",
-  "ja": "現在の文の送信を許可"
- },
- "允许把选中的那一句（最多 200 字）发送给上面配置的服务商。": {
-  "en": "Allow sending the selected sentence (up to 200 characters) to the provider above.",
-  "ja": "選択した文（最大 200 文字）を上で設定したサービス提供元に送信することを許可します。"
- },
- "先保存模板，用表格软件填写，再导出为 UTF-8 制表符分隔文本。这里只显示你导入的内容，不把未核实的种子词条当成书中内容。": {
-  "en": "Save the template, fill it in a spreadsheet app, then export it as UTF-8 tab-separated text. Only what you import is shown here; unverified seed entries are never presented as book content.",
-  "ja": "テンプレートを保存し、表計算アプリで記入してから UTF-8 のタブ区切りテキストとして書き出してください。ここには読み込んだ内容だけが表示され、未確認の初期項目を書籍の内容として扱うことはありません。"
- },
- "光标所在的这一行是空的。": {
-  "en": "The line at the cursor is empty.",
-  "ja": "カーソルのある行は空です。"
- },
- "全选": {
-  "en": "Select All",
-  "ja": "すべてを選択"
- },
- "全部删除": {
-  "en": "Delete all",
-  "ja": "全て削除",
-  "fr": "Tout supprimer",
-  "ru": "Удалить всё",
-  "ko": "모두 삭제"
- },
- "全部取消固定": {
-  "en": "Unpin all",
-  "ja": "全て解除",
-  "fr": "Tout détacher",
-  "ru": "Открепить всё",
-  "ko": "모두 고정 해제"
- },
- "公网接口必须使用 HTTPS；http:// 只支持本机或局域网地址（如 localhost、192.168.x.x、*.local）": {
-  "en": "Internet endpoints must use HTTPS; http:// only works for this device or local network addresses (localhost, 192.168.x.x, *.local)",
-  "ja": "インターネット上のエンドポイントには HTTPS が必要です。http:// はこの端末かローカルネットワークのアドレス（localhost、192.168.x.x、*.local など）でのみ使えます"
- },
- "共享设置不可用（G04）": {
-  "en": "Shared settings unavailable (G04)",
-  "ja": "共有設定を利用できません（G04）"
- },
- "共享设置不可用，请检查签名。": {
-  "en": "Shared settings are unavailable. Check the app signing.",
-  "ja": "共有設定を利用できません。署名を確認してください。"
- },
- "关闭": {
-  "en": "Close",
-  "ja": "閉じる",
-  "fr": "Fermer",
-  "ru": "Закрыть",
-  "ko": "닫기"
- },
- "关闭后，按空格转换，按回车确认。普通打字使用本地词典，无需联网。": {
-  "en": "When off, press Space to convert and Return to confirm. Normal typing uses the local dictionary and needs no network.",
-  "ja": "オフのときは Space で変換、Return で確定します。通常の入力はローカル辞書を使い、ネットワークは不要です。"
- },
- "关闭提示": {
-  "en": "Close",
-  "ja": "閉じる"
- },
- "关闭深度思考，更快（所选 Qwen 模型需支持）": {
-  "en": "Turn off thinking for faster replies (the Qwen model must support it)",
-  "ja": "思考モードをオフにして高速化（対応する Qwen モデルのみ）"
- },
- "关闭窗口": {
-  "en": "Close window",
-  "ja": "ウインドウを閉じる"
- },
- "关闭（Esc）": {
-  "en": "Close (Esc)",
-  "ja": "閉じる（Esc）"
- },
- "分不清是哪种语言时（例如只有汉字的短句），按这个语言处理": {
-  "en": "Used when the language is unclear (for example a short sentence with only kanji)",
-  "ja": "言語を判別できないとき（漢字だけの短い文など）はこの言語として扱います"
- },
- "切换标签页": {
-  "en": "Switch tab",
-  "ja": "タブの切り替え"
- },
- "切换窗口": {
-  "en": "Switch window",
-  "ja": "ウインドウの切り替え"
- },
- "切换语言": {
-  "en": "Switch language",
-  "ja": "言語を切り替える",
-  "fr": "Changer de langue",
-  "ru": "Сменить язык",
-  "ko": "언어 변경"
- },
- "切换输入法": {
-  "en": "Switch input method",
-  "ja": "入力方式の切り替え"
- },
- "切换顺序": {
-  "en": "Switch order",
-  "ja": "切り替え順"
- },
- "删除": {
-  "en": "Delete",
-  "ja": "削除",
-  "fr": "Supprimer",
-  "ru": "Удалить",
-  "ko": "삭제"
- },
- "删除失败。": {
-  "en": "Couldn't delete.",
-  "ja": "削除できませんでした。"
- },
- "删除密钥": {
-  "en": "Delete key",
-  "ja": "キーを削除"
- },
- "删除当前服务商密钥": {
-  "en": "Delete This Provider's Key",
-  "ja": "このサービスのキーを削除"
- },
- "删除当前服务商的已保存密钥": {
-  "en": "Delete the saved key for this provider",
-  "ja": "このサービス提供元の保存済みキーを削除"
- },
- "删除此词条": {
-  "en": "Delete Entry",
-  "ja": "この項目を削除"
- },
- "删除词": {
-  "en": "Delete word",
-  "ja": "単語の削除"
- },
- "刷新": {
-  "en": "Refresh",
-  "ja": "再読み込み"
- },
- "前往": {
-  "en": "go",
-  "ja": "開く",
-  "fr": "aller",
-  "ru": "перейти",
-  "ko": "이동"
- },
- "剪切": {
-  "en": "Cut",
-  "ja": "カット"
- },
- "剪贴板": {
-  "en": "Clipboard",
-  "ja": "クリップボード",
-  "fr": "Presse-papiers",
-  "ru": "Буфер обмена",
-  "ko": "클립보드"
- },
- "功能关闭，或尚未同意发送草稿": {
-  "en": "Off, or sending drafts hasn't been allowed yet",
-  "ja": "オフになっているか、下書きの送信がまだ許可されていません"
- },
- "加入": {
-  "en": "join",
-  "ja": "参加",
-  "fr": "rejoindre",
-  "ru": "войти",
-  "ko": "참가"
- },
- "加粗": {
-  "en": "Bold",
-  "ja": "太字"
- },
- "动物与自然": {
-  "en": "Animals & Nature",
-  "ja": "生き物と自然",
-  "fr": "Animaux et nature",
-  "ru": "Животные и природа",
-  "ko": "동물과 자연"
- },
- "协议": {
-  "en": "Protocol",
-  "ja": "プロトコル"
- },
- "历史记录": {
-  "en": "History",
-  "ja": "履歴",
-  "fr": "Historique",
-  "ru": "История",
-  "ko": "기록"
- },
- "原句已经变了或无法自动替换，建议已复制，请手动粘贴。": {
-  "en": "The sentence changed or can't be replaced automatically. The suggestion was copied; paste it yourself.",
-  "ja": "元の文が変わったか自動で置き換えられません。候補をコピーしたので、手動で貼り付けてください。"
- },
- "原句已经变了，建议已复制，请手动粘贴。": {
-  "en": "The sentence has changed. The suggestion was copied; paste it yourself.",
-  "ja": "元の文が変わりました。候補をコピーしたので、手動で貼り付けてください。"
- },
- "原句已经变了，这条建议没有替换": {
-  "en": "The sentence has changed, so this suggestion was not applied",
-  "ja": "元の文が変わったため、この候補は置き換えませんでした"
- },
- "双模型评选": {
-  "en": "Compare two models",
-  "ja": "2 つのモデルで比較"
- },
- "反斜杠键输入 \\ 而非 ¥": {
-  "en": "Backslash key types \\ instead of ¥",
-  "ja": "バックスラッシュキーで ¥ ではなく \\ を入力"
- },
- "发送": {
-  "en": "send",
-  "ja": "送信",
-  "fr": "envoyer",
-  "ru": "отправить",
-  "ko": "보내기"
- },
- "取消": {
-  "en": "Cancel",
-  "ja": "キャンセル"
- },
- "取消固定": {
-  "en": "Unpin",
-  "ja": "固定解除",
-  "fr": "Détacher",
-  "ru": "Открепить",
-  "ko": "고정 해제"
- },
- "口语": {
-  "en": "Casual",
-  "ja": "カジュアル"
- },
- "口语和敬语都要": {
-  "en": "Casual and polite",
-  "ja": "カジュアルと丁寧の両方"
- },
- "句子太短了。": {
-  "en": "The sentence is too short.",
-  "ja": "文が短すぎます。"
- },
- "只在能读取输入框内容的软件里生效（记事本、Word、浏览器等）；微信等软件读不到时请用快捷键。每次停顿都可能请求一次，受每日上限限制。": {
-  "en": "Works only in apps that expose their text (Notepad, Word, browsers, etc.); in apps such as WeChat, use the shortcut. Each pause may send a request and counts toward the daily limit.",
-  "ja": "入力欄の内容を読み取れるアプリ（メモ帳、Word、ブラウザーなど）でのみ動作します。WeChat などで読み取れない場合はショートカットを使ってください。止まるたびにリクエストが送られることがあり、1 日の上限に数えられます。"
- },
- "只检查光标前的这一行": {
-  "en": "Check only the line before the cursor",
-  "ja": "カーソルより前の行だけチェック"
- },
- "只要口语": {
-  "en": "Casual only",
-  "ja": "カジュアルのみ"
- },
- "只要敬语": {
-  "en": "Polite only",
-  "ja": "丁寧のみ"
- },
- "可读": {
-  "en": "readable",
-  "ja": "読み取り可"
- },
- "合并后的词库超过 2000 条或 1 MB；原词库未修改。": {
-  "en": "The merged lexicon would exceed 2000 entries or 1 MB; your lexicon was not changed.",
-  "ja": "結合後の語彙が 2000 件または 1 MB を超えるため、元の語彙は変更していません。"
- },
- "同时发送给两家服务商，每次最多 3 个请求。": {
-  "en": "Sends to two providers at once, up to 3 requests each time.",
-  "ja": "2 つのサービス提供元に同時に送信します（1 回につき最大 3 リクエスト）。"
- },
- "固定": {
-  "en": "Pin",
-  "ja": "固定",
-  "fr": "Épingler",
-  "ru": "Закрепить",
-  "ko": "고정"
- },
- "在任何软件里选中一句话（或把光标放在句尾），按 %@ 获取更自然的说法。": {
-  "en": "In any app, select a sentence (or put the cursor at its end) and press %@ for more natural wording.",
-  "ja": "どのアプリでも文を選択（またはカーソルを文末に置いて）%@ を押すと、より自然な言い方が表示されます。"
- },
- "在这里查词无需联网。生成建议时，仅将当前句子命中的词语、释义和用法发送给已配置的服务商，不发送整本词库。词条不会自动成为假名转换候选；常用姓名等请放在“词典”页。": {
-  "en": "Looking up words here needs no network. When suggesting, only the entries that match the current sentence (word, meaning and usage) are sent to your provider, never the whole lexicon. Entries do not become kana conversion candidates; put names and such in the Dictionary tab.",
-  "ja": "ここでの検索はネットワーク不要です。提案時には、現在の文に該当する語・意味・用法だけを設定済みのサービス提供元に送信し、語彙全体は送信しません。項目はかな漢字変換の候補にはなりません。よく使う名前などは「辞書」タブに登録してください。"
- },
- "复制": {
-  "en": "Copy",
-  "ja": "コピー"
- },
- "复制的文字会显示在这里": {
-  "en": "Copied text appears here",
-  "ja": "テキストをコピーするとここに追加されます",
-  "fr": "Le texte copié apparaît ici",
-  "ru": "Скопированный текст появится здесь",
-  "ko": "복사한 텍스트가 여기에 표시됩니다"
- },
- "学习": {
-  "en": "Learning",
-  "ja": "学習"
- },
- "学习并使用历史": {
-  "en": "Learn and use history",
-  "ja": "学習して履歴を使う"
- },
- "学习记录已清除": {
-  "en": "Learning history cleared",
-  "ja": "学習履歴を消去しました"
- },
- "完成": {
-  "en": "done",
-  "ja": "完了",
-  "fr": "OK",
-  "ru": "готово",
-  "ko": "완료"
- },
- "密钥保存在设备钥匙串。测试连接会发送一条固定例句。": {
-  "en": "Keys are stored in the device keychain. Test Connection sends one fixed sample sentence.",
-  "ja": "キーはデバイスのキーチェーンに保存されます。「接続テスト」は決まった例文を 1 つ送信します。"
- },
- "密钥已删除。": {
-  "en": "Key deleted.",
-  "ja": "キーを削除しました。"
- },
- "密钥验证失败（HTTP 401），请检查密钥及接口地区": {
-  "en": "Key rejected (HTTP 401). Check the key and the endpoint region",
-  "ja": "キーの認証に失敗しました（HTTP 401）。キーとエンドポイントのリージョンを確認してください"
- },
- "对比服务商": {
-  "en": "Comparison provider",
-  "ja": "比較するサービス"
- },
- "导入词表…": {
-  "en": "Import Word List…",
-  "ja": "語彙リストを読み込む…"
- },
- "导出失败。": {
-  "en": "Export failed.",
-  "ja": "書き出しに失敗しました。"
- },
- "导出词库…": {
-  "en": "Export Lexicon…",
-  "ja": "語彙を書き出す…"
- },
- "尚未发起请求": {
-  "en": "No request yet",
-  "ja": "まだリクエストしていません"
- },
- "尚未取到文字": {
-  "en": "No text read yet",
-  "ja": "まだテキストを取得していません"
- },
- "尚未取得当前行文字；未联网": {
-  "en": "The current line hasn't been read yet; nothing was sent",
-  "ja": "現在の行をまだ取得していません（未送信）"
- },
- "尚未导入词条": {
-  "en": "No entries imported yet",
-  "ja": "まだ項目がありません"
- },
- "已保存": {
-  "en": "Saved",
-  "ja": "保存済み"
- },
- "已保存。密钥保存在系统钥匙串。": {
-  "en": "Saved. Keys are stored in the system keychain.",
-  "ja": "保存しました。キーはシステムのキーチェーンに保存されます。"
- },
- "已关闭建议": {
-  "en": "Suggestions closed",
-  "ja": "候補を閉じました"
- },
- "已删除“%@”。": {
-  "en": "Deleted “%@”.",
-  "ja": "「%@」を削除しました。"
- },
- "已删除当前服务商的密钥。": {
-  "en": "The key for this provider was deleted.",
-  "ja": "このサービス提供元のキーを削除しました。"
- },
- "已合并 %@ 条，词库现有 %@ 条；立即生效。": {
-  "en": "Merged %@ entries; the lexicon now has %@. Takes effect immediately.",
-  "ja": "%@ 件を結合しました。語彙は現在 %@ 件で、すぐに反映されます。"
- },
- "已固定": {
-  "en": "Pinned",
-  "ja": "ピン留め",
-  "fr": "Épinglés",
-  "ru": "Закреплённое",
-  "ko": "고정됨"
- },
- "已复制，选中原句后按 ⌘V 粘贴": {
-  "en": "Copied. Select the original sentence and press ⌘V",
-  "ja": "コピーしました。元の文を選択して ⌘V で貼り付けてください"
- },
- "已录制，点“保存”生效": {
-  "en": "Recorded. Click Save to apply",
-  "ja": "記録しました。「保存」で反映されます"
- },
- "已显示 %@ 条建议": {
-  "en": "Showing %@ suggestions",
-  "ja": "%@ 件の候補を表示中"
- },
- "已达到本机今日请求上限": {
-  "en": "Today's request limit on this device has been reached",
-  "ja": "この端末の本日のリクエスト上限に達しました"
- },
- "已达到本机今日请求上限（可在设置里调整）": {
-  "en": "Today's request limit on this device has been reached (you can change it in Settings)",
-  "ja": "この端末の本日のリクエスト上限に達しました（設定で変更できます）"
- },
- "帮助": {
-  "en": "Help",
-  "ja": "ヘルプ"
- },
- "常用表情": {
-  "en": "Frequently Used",
-  "ja": "よく使う絵文字",
-  "fr": "Fréquemment utilisés",
-  "ru": "Часто используемые",
-  "ko": "자주 사용하는 이모티콘"
- },
- "建议": {
-  "en": "Suggestions",
-  "ja": "提案"
- },
- "建议上限": {
-  "en": "Max suggestions",
-  "ja": "候補の上限"
- },
- "建议上限：%@ 条": {
-  "en": "Max suggestions: %@",
-  "ja": "候補の上限：%@ 件"
- },
- "建议已生成，但文字、光标或前台应用已变化，已取消显示": {
-  "en": "Suggestions arrived, but the text, cursor or app changed, so they were not shown",
-  "ja": "候補を生成しましたが、テキスト・カーソル・前面のアプリが変わったため表示を取りやめました"
- },
- "建议已生成，但此应用没有提供光标位置": {
-  "en": "Suggestions arrived, but this app doesn't report the cursor position",
-  "ja": "候補を生成しましたが、このアプリはカーソル位置を提供していません"
- },
- "建议语言": {
-  "en": "Suggestion language",
-  "ja": "提案の言語"
- },
- "开机启动": {
-  "en": "Start at login",
-  "ja": "ログイン時に起動"
- },
- "当前句子与建议语言不符，或属于翻译/指令内容；未联网": {
-  "en": "The sentence doesn't match the suggestion language, or is a translation/instruction request; nothing was sent",
-  "ja": "文が提案の言語と一致しないか、翻訳・指示の依頼です（未送信）"
- },
- "当前应用或输入框已禁用建议": {
-  "en": "Suggestions are turned off for this app or field",
-  "ja": "このアプリまたは入力欄では提案が無効です"
- },
- "当前语言": {
-  "en": "Current language",
-  "ja": "現在の言語",
-  "fr": "Langue actuelle",
-  "ru": "Текущий язык",
-  "ko": "현재 언어"
- },
- "当前输入位置暂不支持建议": {
-  "en": "Suggestions aren't available at this position",
-  "ja": "この入力位置では提案を利用できません"
- },
- "当前输入框或应用禁止建议；未联网": {
-  "en": "This field or app doesn't allow suggestions; nothing was sent",
-  "ja": "この入力欄またはアプリでは提案できません（未送信）"
- },
- "当前送检文字不足 %@ 字；未联网": {
-  "en": "Fewer than %@ characters; nothing was sent",
-  "ja": "文字数が %@ 文字未満です（未送信）"
- },
- "待机": {
-  "en": "Idle",
-  "ja": "待機中"
- },
- "快捷切换语言": {
-  "en": "Quick switch languages",
-  "ja": "切り替える言語"
- },
- "快捷键": {
-  "en": "Shortcut",
-  "ja": "ショートカット"
- },
- "快捷键 %@ 已被其他软件占用，请换一个。": {
-  "en": "The shortcut %@ is used by another app. Choose another.",
-  "ja": "ショートカット %@ は他のアプリが使用しています。別のキーにしてください。"
- },
- "快捷键 %@ 被其他软件占用了，只能从这里检查。": {
-  "en": "The shortcut %@ is used by another app; check from this menu instead.",
-  "ja": "ショートカット %@ は他のアプリが使用しています。このメニューからチェックしてください。"
- },
- "快捷键 %@ 被其他软件占用了，请在设置里换一个。": {
-  "en": "The shortcut %@ is used by another app. Choose another in Settings.",
-  "ja": "ショートカット %@ は他のアプリが使用しています。設定で変更してください。"
- },
- "恢复标签页": {
-  "en": "Reopen tab",
-  "ja": "タブを元に戻す"
- },
- "恢复默认": {
-  "en": "Reset",
-  "ja": "デフォルトに戻す"
- },
- "打印": {
-  "en": "Print",
-  "ja": "印刷"
- },
- "打字与转换": {
-  "en": "Typing and Conversion",
-  "ja": "入力と変換"
- },
- "打开": {
-  "en": "Open",
-  "ja": "開く"
- },
- "拖动可移动建议框，双击恢复默认位置": {
-  "en": "Drag to move the suggestion panel; double-click to reset its position",
-  "ja": "ドラッグで候補パネルを移動、ダブルクリックで元の位置に戻します"
- },
- "按数字键或点击采用 · Esc 关闭": {
-  "en": "Press a number or click to use · Esc to close",
-  "ja": "数字キーかクリックで採用 · Esc で閉じる"
- },
- "按每一句自动判断是哪种语言；分不清时（例如只有汉字的短句）按主要语言处理。": {
-  "en": "Each sentence's language is detected automatically; unclear ones (such as short kanji-only sentences) use the main language.",
-  "ja": "文ごとに言語を自動で判別します。判別できない文（漢字だけの短い文など）はメインの言語として扱います。"
- },
- "换行": {
-  "en": "return",
-  "ja": "改行",
-  "fr": "retour",
-  "ru": "ввод",
-  "ko": "줄바꿈"
- },
- "接口兼容": {
-  "en": "API Compatibility",
-  "ja": "API 互換性"
- },
- "接口地址": {
-  "en": "Endpoint URL",
-  "ja": "エンドポイント URL"
- },
- "接口或模型不存在（HTTP 404），请检查接口地址和模型 ID": {
-  "en": "Endpoint or model not found (HTTP 404). Check the endpoint URL and model ID",
-  "ja": "エンドポイントまたはモデルが見つかりません（HTTP 404）。URL とモデル ID を確認してください"
- },
- "提示": {
-  "en": "Hint",
-  "ja": "ヒント"
- },
- "搜索": {
-  "en": "search",
-  "ja": "検索",
-  "fr": "rechercher",
-  "ru": "поиск",
-  "ko": "검색"
- },
- "搜索表情": {
-  "en": "Search emoji",
-  "ja": "絵文字を検索",
-  "fr": "Rechercher des émojis",
-  "ru": "Поиск эмодзи",
-  "ko": "이모티콘 검색"
- },
- "搜索词语、读音或中文释义": {
-  "en": "Search words, readings or meanings",
-  "ja": "語・読み・意味を検索"
- },
- "撤销": {
-  "en": "Undo",
-  "ja": "取り消す",
-  "ko": "실행 취소",
-  "fr": "Annuler",
-  "ru": "Отменить"
- },
- "撤销删除": {
-  "en": "Undo Delete",
-  "ja": "削除を取り消す"
- },
- "支持 UTF-8 的 TSV / JSON，最大 1 MB。必填：词语、释义；可选：读音、例句、用法、来源。PDF 和照片请先提取、校对成词表。同名词条会在确认导入后更新。": {
-  "en": "UTF-8 TSV or JSON, up to 1 MB. Required: word, meaning; optional: reading, example, usage, source. Turn PDFs and photos into a checked word list first. Entries with the same word are updated after you confirm.",
-  "ja": "UTF-8 の TSV / JSON（最大 1 MB）に対応。必須：語・意味、任意：読み・例文・用法・出典。PDF や写真は先に抽出・確認して語彙リストにしてください。同じ語の項目は確認後に更新されます。"
- },
- "敬语": {
-  "en": "Polite",
-  "ja": "丁寧"
- },
- "文件已保存。": {
-  "en": "File saved.",
-  "ja": "ファイルを保存しました。"
- },
- "文件未保存。": {
-  "en": "File not saved.",
-  "ja": "ファイルを保存しませんでした。"
- },
- "文件超过 1 MB；请拆分词表。": {
-  "en": "The file is larger than 1 MB; split the word list.",
-  "ja": "ファイルが 1 MB を超えています。語彙リストを分割してください。"
- },
- "文字来源：": {
-  "en": "Text source: ",
-  "ja": "テキストの取得元："
- },
- "斜体": {
-  "en": "Italic",
-  "ja": "斜体"
- },
- "新建": {
-  "en": "New",
-  "ja": "新規"
- },
- "新标签页": {
-  "en": "New tab",
-  "ja": "新しいタブ"
- },
- "方言": {
-  "en": "Dialect",
-  "ja": "方言"
- },
- "旅行与地点": {
-  "en": "Travel & Places",
-  "ja": "旅行と場所",
-  "fr": "Voyages et lieux",
-  "ru": "Путешествия и места",
-  "ko": "여행과 장소"
- },
- "旗帜": {
-  "en": "Flags",
-  "ja": "旗",
-  "fr": "Drapeaux",
-  "ru": "Флаги",
-  "ko": "깃발"
- },
- "无法保存到 Windows 凭据管理器": {
-  "en": "Couldn't save to Windows Credential Manager",
-  "ja": "Windows 資格情報マネージャーに保存できません"
- },
- "无法删除密钥。": {
-  "en": "Couldn't delete the key.",
-  "ja": "キーを削除できませんでした。"
- },
- "无法更改登录项，请在“系统设置 → 通用 → 登录项”里手动添加。": {
-  "en": "Couldn't change the login item. Add it in System Settings → General → Login Items.",
-  "ja": "ログイン項目を変更できませんでした。「システム設定 → 一般 → ログイン項目」で追加してください。"
- },
- "无法读取文件；请选择 UTF-8 的 TSV 或 JSON 词表。": {
-  "en": "Couldn't read the file; choose a UTF-8 TSV or JSON word list.",
-  "ja": "ファイルを読み込めません。UTF-8 の TSV または JSON の語彙リストを選んでください。"
- },
- "无需修改": {
-  "en": "Already natural",
-  "ja": "修正不要"
- },
- "日语": {
-  "en": "Japanese",
-  "ja": "日本語"
- },
- "日语、英语以外的句子请用菜单栏小助手检查：用任何输入法打完一句，按 ⌃⌥J。": {
-  "en": "For languages other than Japanese and English, use the menu-bar helper: type a sentence with any input method and press ⌃⌥J.",
-  "ja": "日本語・英語以外の文はメニューバーのヘルパーでチェックします。どの入力方式でも文を入力して ⌃⌥J を押してください。"
- },
- "日语、英语以外的句子：用系统自带的键盘打完一句后，切换到 NaturalKana 键盘即可看到建议。": {
-  "en": "For languages other than Japanese and English: type a sentence with a built-in keyboard, then switch to the NaturalKana keyboard to see suggestions.",
-  "ja": "日本語・英語以外の文：標準のキーボードで文を入力してから NaturalKana キーボードに切り替えると、候補が表示されます。"
- },
- "更多工具": {
-  "en": "More tools",
-  "ja": "その他のツール",
-  "fr": "Autres outils",
-  "ru": "Инструменты",
-  "ko": "도구 더 보기"
- },
- "最多发送当前句子 200 字及命中的词库参考。iPhone 需允许键盘完全访问。": {
-  "en": "Sends at most 200 characters of the current sentence plus matching lexicon references. On iPhone, the keyboard needs Full Access.",
-  "ja": "現在の文の最大 200 文字と、該当する語彙の参考情報だけを送信します。iPhone ではキーボードの「フルアクセスを許可」が必要です。"
- },
- "最多可保存 50 条词语": {
-  "en": "You can save up to 50 words",
-  "ja": "最大 50 件まで保存できます"
- },
- "最少字符：%@": {
-  "en": "Minimum characters: %@",
-  "ja": "最小文字数：%@"
- },
- "最近请求：": {
-  "en": "Last request: ",
-  "ja": "最近のリクエスト："
- },
- "服务": {
-  "en": "Service",
-  "ja": "サービス"
- },
- "服务商": {
-  "en": "Provider",
-  "ja": "サービス提供元"
- },
- "服务商已响应，但返回内容不符合候选 JSON 格式，请重试或检查模型兼容性": {
-  "en": "The provider replied, but not in the expected JSON format. Try again or check model compatibility",
-  "ja": "応答はありましたが、候補の JSON 形式ではありませんでした。再試行するか、モデルの互換性を確認してください"
- },
- "服务商已响应，但返回内容不符合候选格式，请重试或换个模型": {
-  "en": "The provider replied, but not in the expected format. Try again or use another model",
-  "ja": "応答はありましたが、候補の形式ではありませんでした。再試行するか、別のモデルを使ってください"
- },
- "服务商拒绝生成此内容": {
-  "en": "The provider refused to generate this content",
-  "ja": "サービス提供元がこの内容の生成を拒否しました"
- },
- "服务商拒绝生成此内容，请调整草稿后重试": {
-  "en": "The provider refused to generate this content. Edit the draft and try again",
-  "ja": "サービス提供元がこの内容の生成を拒否しました。下書きを変えて再試行してください"
- },
- "服务商拒绝访问（HTTP 403），请检查账户和模型权限": {
-  "en": "Access denied (HTTP 403). Check your account and model permissions",
-  "ja": "アクセスが拒否されました（HTTP 403）。アカウントとモデルの権限を確認してください"
- },
- "服务商暂时出错（HTTP %@），请稍后重试": {
-  "en": "The provider had a temporary error (HTTP %@). Try again later",
-  "ja": "サービス提供元で一時的なエラーが発生しました（HTTP %@）。しばらくしてから再試行してください"
- },
- "服务商请求失败（HTTP %@），请检查服务商配置": {
-  "en": "Request failed (HTTP %@). Check the provider settings",
-  "ja": "リクエストに失敗しました（HTTP %@）。サービス提供元の設定を確認してください"
- },
- "服务商返回余额或额度不足，请检查服务商账户": {
-  "en": "The provider reports insufficient balance or quota. Check your provider account",
-  "ja": "残高または利用枠が不足しています。サービス提供元のアカウントを確認してください"
- },
- "服务商限制了请求（HTTP 429），请稍后重试": {
-  "en": "Rate limited by the provider (HTTP 429). Try again later",
-  "ja": "リクエストが制限されました（HTTP 429）。しばらくしてから再試行してください"
- },
- "服务商限制了请求（HTTP 429），请稍后重试并检查账户限额": {
-  "en": "Rate limited by the provider (HTTP 429). Try again later and check your account limits",
-  "ja": "リクエストが制限されました（HTTP 429）。しばらくしてから再試行し、アカウントの上限を確認してください"
- },
- "未保存": {
-  "en": "Not saved",
-  "ja": "未保存"
- },
- "未开启对应布局的语言：用系统键盘打完一句后，切换到 NaturalKana 键盘即可看到建议。": {
-  "en": "For a language without an enabled layout, type a sentence with the system keyboard, then switch to NaturalKana to see suggestions.",
-  "ja": "対応する配列が有効でない言語は、システムキーボードで一文を入力し、NaturalKanaに切り替えると候補を表示できます。"
- },
- "本次联网耗时 %.2f 秒": {
-  "en": "Request took %.2f s",
-  "ja": "今回の通信時間：%.2f 秒"
- },
- "本次输入会话的已提交文字": {
-  "en": "text committed in this input session",
-  "ja": "この入力セッションで確定した文字"
- },
- "本程序没有服务器，不保存草稿。": {
-  "en": "This app has no server and does not keep drafts.",
-  "ja": "このアプリにはサーバーがなく、下書きを保存しません。"
- },
- "来源：": {
-  "en": "Source: ",
-  "ja": "出典："
- },
- "查找": {
-  "en": "Find",
-  "ja": "検索"
- },
- "标出改动": {
-  "en": "Highlight changes",
-  "ja": "変更箇所を強調"
- },
- "检查共享权限": {
-  "en": "Check Sharing Permissions",
-  "ja": "共有権限を確認"
- },
- "检查当前句子": {
-  "en": "Check Current Sentence",
-  "ja": "現在の文をチェック"
- },
- "检查整个输入框": {
-  "en": "Check the whole field",
-  "ja": "入力欄全体をチェック"
- },
- "检查详情（仅在内存中显示，不写日志）": {
-  "en": "Details (kept in memory only, never logged)",
-  "ja": "詳細（メモリ上のみに表示、ログには残しません）"
- },
- "模型 ID 不能含空格；请填写服务商 API 文档中的 ID": {
-  "en": "A model ID can't contain spaces; use the ID from the provider's API docs",
-  "ja": "モデル ID に空白は使えません。サービス提供元の API ドキュメントにある ID を入力してください"
- },
- "模型不存在或无访问权限，请核对 API 模型 ID": {
-  "en": "The model doesn't exist or you have no access. Check the API model ID",
-  "ja": "モデルが存在しないか、アクセス権がありません。API モデル ID を確認してください"
- },
- "模型不支持当前参数；请在接口兼容设置中调整 JSON 格式或输出参数": {
-  "en": "The model doesn't support these parameters; adjust the JSON format or output settings under API Compatibility",
-  "ja": "モデルがこのパラメータに対応していません。「API 互換性」で JSON 形式や出力パラメータを調整してください"
- },
- "模型不支持当前参数；请在设置的“高级”里调整 JSON 格式或输出长度参数": {
-  "en": "The model doesn't support these parameters; adjust the JSON format or output length parameter under Advanced in Settings",
-  "ja": "モデルがこのパラメータに対応していません。設定の「詳細」で JSON 形式や出力長パラメータを調整してください"
- },
- "模型回复被截断；可缩短句子或开启非思考模式": {
-  "en": "The reply was cut off; shorten the sentence or turn on non-thinking mode",
-  "ja": "応答が途中で切れました。文を短くするか、思考モードをオフにしてください"
- },
- "模型回复达到输出长度上限，内容被截断；可缩短草稿或使用非思考模式": {
-  "en": "The reply hit the output length limit and was cut off; shorten the draft or use non-thinking mode",
-  "ja": "応答が出力の上限に達して途中で切れました。下書きを短くするか、思考モードをオフにしてください"
- },
- "模型未能判断这句话": {
-  "en": "The model couldn't assess this sentence",
-  "ja": "モデルはこの文を判断できませんでした"
- },
- "模型认为这句不是可以修改的草稿，没有给出建议": {
-  "en": "The model doesn't see this as a draft it can improve, so there are no suggestions",
-  "ja": "モデルはこれを修正できる下書きではないと判断し、候補を出しませんでした"
- },
- "模型返回了 %@ 条候选，但都未通过格式、语言或重复内容检查": {
-  "en": "The model returned %@ candidates, but none passed the format, language or duplicate checks",
-  "ja": "モデルが %@ 件の候補を返しましたが、形式・言語・重複のチェックをすべて通りませんでした"
- },
- "模型返回了 %@ 条候选，但都没通过格式或语言检查": {
-  "en": "The model returned %@ candidates, but none passed the format or language checks",
-  "ja": "モデルが %@ 件の候補を返しましたが、形式・言語のチェックをすべて通りませんでした"
- },
- "模型返回了空候选；这不代表原句一定自然": {
-  "en": "The model returned no candidates; this doesn't mean the sentence is natural",
-  "ja": "モデルは候補を返しませんでした。元の文が自然という意味ではありません"
- },
- "正在发送一条固定例句测试…（可能产生少量费用）": {
-  "en": "Sending a fixed test sentence… (may cost a little)",
-  "ja": "決まった例文でテスト中…（少額の料金がかかる場合があります）"
- },
- "正在获取建议…": {
-  "en": "Getting suggestions…",
-  "ja": "候補を取得中…"
- },
- "正在请求，请稍候；无需重复点击": {
-  "en": "Requesting, please wait; no need to click again",
-  "ja": "リクエスト中です。そのままお待ちください"
- },
- "此处预览前 100 条，将导入全部 %@ 条。": {
-  "en": "Previewing the first 100; all %@ will be imported.",
-  "ja": "最初の 100 件を表示しています。全 %@ 件を読み込みます。"
- },
- "此应用不支持这段文字的安全替换；建议已复制，请选中原句后粘贴": {
-  "en": "This app can't safely replace this text; the suggestion was copied. Select the original sentence and paste",
-  "ja": "このアプリではこのテキストを安全に置き換えられません。候補をコピーしたので、元の文を選択して貼り付けてください"
- },
- "每日请求上限": {
-  "en": "Daily request limit",
-  "ja": "1 日のリクエスト上限"
- },
- "每日请求上限请填写 0 或正整数。": {
-  "en": "Enter 0 or a positive whole number for the daily request limit.",
-  "ja": "1 日のリクエスト上限には 0 以上の整数を入力してください。"
- },
- "每日请求上限：%@": {
-  "en": "Daily request limit: %@",
-  "ja": "1 日のリクエスト上限：%@"
- },
- "没有取到文字：请把光标放进输入框，或先选中一句话再按快捷键。": {
-  "en": "No text found: put the cursor in a text field, or select a sentence, then press the shortcut.",
-  "ja": "テキストを取得できませんでした。入力欄にカーソルを置くか、文を選択してからショートカットを押してください。"
- },
- "没有可导入的词条。": {
-  "en": "Nothing to import.",
-  "ja": "読み込める項目がありません。"
- },
- "没有找到 NaturalKana 输入法，请先安装输入法。": {
-  "en": "The NaturalKana input method was not found. Install it first.",
-  "ja": "NaturalKana 入力方式が見つかりません。先にインストールしてください。"
- },
- "没认出这是日语、中文还是英语句子，没有发送。": {
-  "en": "Couldn't tell whether this is Japanese, Chinese or English, so nothing was sent.",
-  "ja": "日本語・中国語・英語のどれか判別できなかったため、送信しませんでした。"
- },
- "没选中文字时": {
-  "en": "When nothing is selected",
-  "ja": "何も選択していないとき"
- },
- "法语": {
-  "en": "French",
-  "ja": "フランス語"
- },
- "法语、俄语、韩语可离线补全词语，中文可离线把拼音转成汉字；记忆只保存在本机，关闭后只使用内置词库。": {
-  "en": "French, Russian and Korean complete words offline, and Chinese turns pinyin into characters offline. Memory stays on this device; when off, only the built-in word lists are used.",
-  "ja": "フランス語・ロシア語・韓国語はオフラインで単語を補完し、中国語はオフラインでピンインを漢字に変換します。記憶はこの端末だけに保存され、オフにすると内蔵の単語リストだけを使います。"
- },
- "中文用全拼：打拼音后在键盘上方选字词，空格选第一个，回车保留字母；ü 用 v 打。": {
-  "en": "Chinese uses full pinyin: type pinyin, then pick words above the keyboard. Space picks the first, Return keeps the letters, and ü is typed as v.",
-  "ja": "中国語は全拼入力です。ピンインを入力してキーボード上部から語を選びます。スペースで先頭の候補、改行で文字のまま確定、ü は v で入力します。"
- },
- "法语用 QWERTY，长按字母后右滑选重音字母或大写；俄语用 ЙЦУКЕН，长按 е 选 ё、ь 选 ъ，各字母长按可选大写。": {
-  "en": "French uses QWERTY: hold a letter and slide right for accents or capitals. Russian uses ЙЦУКЕН: hold е for ё, ь for ъ, or any letter for capitals.",
-  "ja": "フランス語はQWERTY配列です。文字を長押しして右にスライドするとアクセント付き文字や大文字を選べます。ロシア語はЙЦУКЕН配列で、еの長押しでё、ьでъ、各文字の長押しで大文字を選べます。"
- },
- "法语（QWERTY）": {
-  "en": "French (QWERTY)",
-  "ja": "フランス語（QWERTY）"
- },
- "活动": {
-  "en": "Activities",
-  "ja": "アクティビティ",
-  "fr": "Activités",
-  "ru": "Занятия",
-  "ko": "활동"
- },
- "流行": {
-  "en": "Trendy",
-  "ja": "流行語も"
- },
- "测试连接": {
-  "en": "Test Connection",
-  "ja": "接続テスト"
- },
- "添加": {
-  "en": "Add",
-  "ja": "追加"
- },
- "清空键盘词语记忆": {
-  "en": "Clear learned keyboard words",
-  "ja": "キーボードの単語学習を消去"
- },
- "清除后无法恢复，是否继续？": {
-  "en": "This can't be undone. Continue?",
-  "ja": "消去すると元に戻せません。続けますか？"
- },
- "清除失败，请重试": {
-  "en": "Couldn't clear; try again",
-  "ja": "消去できませんでした。もう一度お試しください"
- },
- "清除学习记录": {
-  "en": "Clear Learning History",
-  "ja": "学習履歴を消去"
- },
- "点一下，再按新的组合键": {
-  "en": "Click, then press the new key combination",
-  "ja": "クリックしてから新しいキーの組み合わせを押してください"
- },
- "点击或按 Ctrl+数字 采用 · Esc 关闭 · 可拖动": {
-  "en": "Click or press Ctrl+number to use · Esc to close · drag to move",
-  "ja": "クリックか Ctrl+数字で採用 · Esc で閉じる · ドラッグで移動"
- },
- "点击或按数字键采用 · ↑↓ 选择，Enter 采用 · 可拖动": {
-  "en": "Click or press a number to use · ↑↓ to choose, Enter to use · drag to move",
-  "ja": "クリックか数字キーで採用 · ↑↓ で選択、Enter で採用 · ドラッグで移動"
- },
- "点语言键按自选顺序切换；长按后滑动，可直接选择任一已开启的语言。选两种就来回切，选五种就五种循环。": {
-  "en": "Tap the language key to cycle in your chosen order. Hold and slide to select any enabled language directly. Choose two to switch back and forth, or five to cycle through all five.",
-  "ja": "言語キーをタップすると選んだ順に切り替わります。長押ししてスライドすると、有効な言語を直接選べます。2言語なら往復、5言語なら5つを順に切り替えます。"
- },
- "点语言键按自选顺序切换；长按打开列表，再点选任一已开启的语言。选两种就来回切，选五种就五种循环。": {
-  "en": "Tap the language key to cycle in your chosen order. Hold to open the list, then tap any enabled language. Choose two to switch back and forth, or five to cycle through all five.",
-  "ja": "言語キーをタップすると選んだ順に切り替わります。長押しで一覧を開き、有効な言語をタップして選べます。2言語なら往復、5言語なら5つを順に切り替えます。"
- },
- "物品": {
-  "en": "Objects",
-  "ja": "物",
-  "fr": "Objets",
-  "ru": "Предметы",
-  "ko": "사물"
- },
- "现有自定义方案": {
-  "en": "Current custom scheme",
-  "ja": "現在のカスタム設定"
- },
- "用户词典": {
-  "en": "User Dictionary",
-  "ja": "ユーザ辞書"
- },
- "用法：": {
-  "en": "Usage: ",
-  "ja": "用法："
- },
- "用蓝色标出和原句不同的部分": {
-  "en": "Show what differs from the original in blue",
-  "ja": "元の文と違う部分を青で表示"
- },
- "界面语言": {
-  "en": "Interface language",
-  "ja": "表示言語"
- },
- "留空则保留已保存的密钥": {
-  "en": "Leave blank to keep the saved key",
-  "ja": "空欄のままなら保存済みのキーを使います"
- },
- "登录 Windows 后自动在后台运行": {
-  "en": "Run in the background after signing in to Windows",
-  "ja": "Windows にサインインしたらバックグラウンドで起動"
- },
- "登录时自动启动": {
-  "en": "Open at Login",
-  "ja": "ログイン時に開く"
- },
- "确认后合并到本机词库，同名词条更新。内容来自你提供的文件，不代表已核实或仍在流行。": {
-  "en": "After you confirm, entries are merged into this device's lexicon and entries with the same word are updated. The content comes from your file and is not verified or guaranteed to be current.",
-  "ja": "確認すると、この端末の語彙に結合され、同じ語の項目は更新されます。内容は指定したファイルのもので、確認済みであることや現在も使われていることを保証するものではありません。"
- },
- "确认导入": {
-  "en": "Import",
-  "ja": "読み込む"
- },
- "确认输入": {
-  "en": "done",
-  "ja": "確定",
-  "fr": "OK",
-  "ru": "готово",
-  "ko": "확정"
- },
- "礼貌": {
-  "en": "Polite",
-  "ja": "丁寧"
- },
- "禁用应用 Bundle ID": {
-  "en": "Blocked app bundle IDs",
-  "ja": "提案しないアプリの Bundle ID"
- },
- "空格": {
-  "en": "space",
-  "ja": "空白",
-  "fr": "espace",
-  "ru": "пробел",
-  "ko": "스페이스"
- },
- "符号": {
-  "en": "Symbols",
-  "ja": "記号",
-  "fr": "Symboles",
-  "ru": "Символы",
-  "ko": "기호"
- },
- "第 %@ 行列数不一致；单元格内不要换行或插入制表符。": {
-  "en": "Row %@ has a different number of columns; don't put line breaks or tabs inside a cell.",
-  "ja": "%@ 行目の列数が一致しません。セル内で改行やタブを使わないでください。"
- },
- "第一个候选：Control +": {
-  "en": "First suggestion: Control +",
-  "ja": "1 つ目の候補：Control +"
- },
- "第二个候选：Control +": {
-  "en": "Second suggestion: Control +",
-  "ja": "2 つ目の候補：Control +"
- },
- "等待停顿": {
-  "en": "Waiting for a pause",
-  "ja": "入力の区切りを待っています"
- },
- "等待当前拼写转换完成；未联网": {
-  "en": "Waiting for the current conversion to finish; nothing was sent",
-  "ja": "変換が終わるのを待っています（未送信）"
- },
- "等待输入": {
-  "en": "Waiting for input",
-  "ja": "入力待ち"
- },
- "等待验证，请切换到键盘后返回": {
-  "en": "Waiting for verification: switch to the keyboard, then come back",
-  "ja": "確認待ちです。キーボードに切り替えてから戻ってください"
- },
- "粘贴": {
-  "en": "Paste",
-  "ja": "ペースト"
- },
- "紧急呼叫": {
-  "en": "Emergency Call",
-  "ja": "緊急連絡",
-  "fr": "Urgence",
-  "ru": "Экстренный вызов",
-  "ko": "긴급 통화"
- },
- "继续": {
-  "en": "continue",
-  "ja": "続行",
-  "fr": "continuer",
-  "ru": "продолжить",
-  "ko": "계속"
- },
- "缓存命中，无需联网": {
-  "en": "From cache, no network needed",
-  "ja": "キャッシュを使用（通信なし）"
- },
- "编辑": {
-  "en": "Edit",
-  "ja": "編集"
- },
- "网络用语": {
-  "en": "Internet slang",
-  "ja": "ネットスラング"
- },
- "网络连接失败，请检查网络、代理和接口地址": {
-  "en": "Network connection failed. Check your network, proxy and endpoint URL",
-  "ja": "ネットワークに接続できません。ネットワーク・プロキシ・エンドポイント URL を確認してください"
- },
- "网络连接失败，请检查网络和接口地址后重试": {
-  "en": "Network connection failed. Check your network and endpoint URL, then try again",
-  "ja": "ネットワークに接続できません。ネットワークとエンドポイント URL を確認して再試行してください"
- },
- "罗马字转假名（默认）": {
-  "en": "Romaji to kana (default)",
-  "ja": "ローマ字入力（標準）"
- },
- "自动": {
-  "en": "Automatic",
-  "ja": "自動"
- },
- "自动建议": {
-  "en": "Auto suggestions",
-  "ja": "自動提案"
- },
- "自动转换": {
-  "en": "Live Conversion",
-  "ja": "ライブ変換"
- },
- "自定义": {
-  "en": "Custom",
-  "ja": "カスタム"
- },
- "至少保留一种。未加入快捷切换的语言仍可通过长按选择。改动立即生效。": {
-  "en": "Keep at least one language. Other enabled languages remain available by holding the language key. Changes take effect at once.",
-  "ja": "少なくとも1言語を残してください。選んでいない言語も長押しで選べます。変更はすぐに反映されます。"
- },
- "英语": {
-  "en": "English",
-  "ja": "英語"
- },
- "表情": {
-  "en": "Emoji",
-  "ja": "絵文字",
-  "fr": "Émojis",
-  "ru": "Эмодзи",
-  "ko": "이모티콘"
- },
- "表达": {
-  "en": "Expression",
-  "ja": "表現"
- },
- "表达建议": {
-  "en": "Suggestions",
-  "ja": "表現の提案"
- },
- "记住键盘常用词": {
-  "en": "Learn frequently used keyboard words",
-  "ja": "よく使う単語を学習"
- },
- "设置…": {
-  "en": "Settings…",
-  "ja": "設定…"
- },
- "设置随机度": {
-  "en": "Set temperature",
-  "ja": "温度を設定"
- },
- "评选模型 ID（留空使用上面的模型）": {
-  "en": "Judge model ID (blank uses the model above)",
-  "ja": "評価用モデル ID（空欄なら上のモデル）"
- },
- "词典": {
-  "en": "Dictionary",
-  "ja": "辞書"
- },
- "词典学习": {
-  "en": "Dictionary learning",
-  "ja": "辞書の学習"
- },
- "词库最多支持 2000 条。": {
-  "en": "The lexicon holds at most 2000 entries.",
-  "ja": "語彙は最大 2000 件までです。"
- },
- "词表为空。": {
-  "en": "The word list is empty.",
-  "ja": "語彙リストが空です。"
- },
- "词语": {
-  "en": "Word",
-  "ja": "語"
- },
- "词语与释义不能为空；字段过长或含控制字符，请检查词表。": {
-  "en": "Word and meaning can't be empty, and fields can't be too long or contain control characters. Check the word list.",
-  "ja": "語と意味は空にできません。長すぎる項目や制御文字がないか、語彙リストを確認してください。"
- },
- "详细信息": {
-  "en": "Details",
-  "ja": "詳細",
-  "fr": "Détails",
-  "ru": "Подробности",
-  "ko": "자세히"
- },
- "语体": {
-  "en": "Register",
-  "ja": "文体"
- },
- "请为键盘允许完全访问": {
-  "en": "Allow Full Access for the keyboard",
-  "ja": "キーボードの「フルアクセスを許可」をオンにしてください"
- },
- "请保存所选服务商的 API 密钥": {
-  "en": "Save the API key for the selected provider",
-  "ja": "選択したサービス提供元の API キーを保存してください"
- },
- "请先在“系统设置 → 隐私与安全性 → 辅助功能”里允许 NaturalKana Helper，再按 %@。": {
-  "en": "First allow NaturalKana Helper in System Settings → Privacy & Security → Accessibility, then press %@.",
-  "ja": "先に「システム設定 → プライバシーとセキュリティ → アクセシビリティ」で NaturalKana Helper を許可してから、%@ を押してください。"
- },
- "请在设置里保存所选服务商的 API 密钥": {
-  "en": "Save the API key for the selected provider in Settings",
-  "ja": "設定で、選択したサービス提供元の API キーを保存してください"
- },
- "请在设置里填写有效的 HTTPS 接口地址和模型 ID": {
-  "en": "Enter a valid HTTPS endpoint URL and model ID in Settings",
-  "ja": "設定で有効な HTTPS のエンドポイント URL とモデル ID を入力してください"
- },
- "请填写有效的接口地址（https://，本机或局域网服务可用 http://）和模型 ID": {
-  "en": "Enter a valid endpoint URL (https://, or http:// for this device or the local network) and a model ID",
-  "ja": "有効なエンドポイント URL（https://。この端末やローカルネットワークなら http:// も可）とモデル ID を入力してください"
- },
- "请按下组合键（需含 Ctrl / Alt / Win）": {
-  "en": "Press a key combination (with Ctrl / Alt / Win)",
-  "ja": "キーの組み合わせを押してください（Ctrl / Alt / Win を含む）"
- },
- "请求参数被拒绝（HTTP %@），请检查模型是否支持 JSON Schema 等参数": {
-  "en": "Request parameters rejected (HTTP %@). Check whether the model supports JSON Schema and similar parameters",
-  "ja": "リクエストのパラメータが拒否されました（HTTP %@）。モデルが JSON Schema などに対応しているか確認してください"
- },
- "请求参数被拒绝（HTTP %@），请检查模型是否支持 JSON Schema、非思考模式等参数": {
-  "en": "Request parameters rejected (HTTP %@). Check whether the model supports JSON Schema, non-thinking mode and similar parameters",
-  "ja": "リクエストのパラメータが拒否されました（HTTP %@）。モデルが JSON Schema や思考モードのオフなどに対応しているか確認してください"
- },
- "请求完成": {
-  "en": "Done",
-  "ja": "完了"
- },
- "请求未完成，发生了未识别的错误，请重试": {
-  "en": "The request didn't finish because of an unknown error. Try again",
-  "ja": "不明なエラーでリクエストが完了しませんでした。もう一度お試しください"
- },
- "请求超时（20 秒），请稍后重试；Qwen 可开启非思考模式": {
-  "en": "The request timed out (20 s). Try again later; for Qwen, turn on non-thinking mode",
-  "ja": "リクエストがタイムアウトしました（20 秒）。しばらくしてから再試行してください。Qwen は思考モードをオフにできます"
- },
- "请求超时（20 秒），请稍后重试；兼容的 Qwen 模型可开启非思考模式": {
-  "en": "The request timed out (20 s). Try again later; supported Qwen models can use non-thinking mode",
-  "ja": "リクエストがタイムアウトしました（20 秒）。しばらくしてから再試行してください。対応する Qwen モデルは思考モードをオフにできます"
- },
- "请选择不超过 1 MB 的 UTF-8 词表。": {
-  "en": "Choose a UTF-8 word list of 1 MB or less.",
-  "ja": "1 MB 以下の UTF-8 の語彙リストを選んでください。"
- },
- "读音": {
-  "en": "Reading",
-  "ja": "読み"
- },
- "跟随系统": {
-  "en": "Same as system",
-  "ja": "システムと同じ"
- },
- "路线": {
-  "en": "route",
-  "ja": "経路",
-  "fr": "itinéraire",
-  "ru": "маршрут",
-  "ko": "경로"
- },
- "轻度": {
-  "en": "Light",
-  "ja": "控えめ"
- },
- "轻度（只用常见说法）": {
-  "en": "Light (common expressions only)",
-  "ja": "控えめ（よく使う表現のみ）"
- },
- "输入方式": {
-  "en": "Input method",
-  "ja": "入力方式"
- },
- "输入时自动转换": {
-  "en": "Convert while typing",
-  "ja": "入力中に自動で変換"
- },
- "输入框上下文": {
-  "en": "text field context",
-  "ja": "入力欄の内容"
- },
- "输入框里有好几行，一次只能检查一句。请选中要检查的那一句再按快捷键。": {
-  "en": "The field has several lines and only one sentence can be checked at a time. Select the sentence to check, then press the shortcut.",
-  "ja": "入力欄に複数の行があります。一度にチェックできるのは 1 文だけなので、チェックする文を選択してからショートカットを押してください。"
- },
- "输入框里的文字或光标已经变了，这条建议没有替换": {
-  "en": "The text or cursor has changed, so this suggestion was not applied",
-  "ja": "テキストまたはカーソルが変わったため、この候補は置き換えませんでした"
- },
- "输入状态：": {
-  "en": "Status: ",
-  "ja": "状態："
- },
- "输出长度参数": {
-  "en": "Output length parameter",
-  "ja": "出力長パラメータ"
- },
- "返回": {
-  "en": "Back",
-  "ja": "戻る",
-  "fr": "Retour",
-  "ru": "Назад",
-  "ko": "뒤로"
- },
- "这一行超过 200 字。请选中要检查的那一句，再按 %@。": {
-  "en": "This line is longer than 200 characters. Select the sentence to check, then press %@.",
-  "ja": "この行は 200 文字を超えています。チェックする文を選択してから %@ を押してください。"
- },
- "这个 App 不提供输入框里的文字。请先选中要检查的那一句，再按 %@。": {
-  "en": "This app doesn't share the text in its fields. Select the sentence to check, then press %@.",
-  "ja": "このアプリは入力欄のテキストを提供していません。チェックする文を選択してから %@ を押してください。"
- },
- "这句话已经很自然了": {
-  "en": "This sentence is already natural",
-  "ja": "この文はすでに自然です"
- },
- "这是密码输入框，不会检查。": {
-  "en": "This is a password field; it is never checked.",
-  "ja": "パスワード入力欄はチェックしません。"
- },
- "这看起来不是%@句子，没有发送。（设置里可以切换建议语言）": {
-  "en": "This doesn't look like a %@ sentence, so nothing was sent. (You can change the suggestion language in Settings.)",
-  "ja": "%@の文ではないようなので、送信しませんでした（提案の言語は設定で変更できます）。"
- },
- "连接成功（用时 %@ 秒）：%@": {
-  "en": "Connected (%@ s): %@",
-  "ja": "接続成功（%@ 秒）：%@"
- },
- "连接成功：返回 %@ 条建议，用时 %@ 秒。例：%@": {
-  "en": "Connected: %@ suggestions in %@ s. Example: %@",
-  "ja": "接続成功：%@ 件の候補（%@ 秒）。例：%@"
- },
- "退出": {
-  "en": "Quit",
-  "ja": "終了"
- },
- "选中一句%@，或直接按 %@": {
-  "en": "Select a %@ sentence, or just press %@",
-  "ja": "%@の文を選択するか、そのまま %@ を押してください"
- },
- "选中一句话，或直接按 %@": {
-  "en": "Select a sentence, or just press %@",
-  "ja": "文を選択するか、そのまま %@ を押してください"
- },
- "配置、钥匙串共享通过": {
-  "en": "settings and keychain sharing OK",
-  "ja": "設定とキーチェーンの共有は正常"
- },
- "重做": {
-  "en": "Redo",
-  "ja": "やり直す"
- },
- "重试": {
-  "en": "Retry",
-  "ja": "再試行"
- },
- "钥匙串不可用（%@）。请检查共享权限。": {
-  "en": "Keychain unavailable (%@). Check sharing permissions.",
-  "ja": "キーチェーンを利用できません（%@）。共有権限を確認してください。"
- },
- "钥匙串校验失败（%@）": {
-  "en": "keychain check failed (%@)",
-  "ja": "キーチェーンの確認に失敗（%@）"
- },
- "错误 %@": {
-  "en": "error %@",
-  "ja": "エラー %@"
- },
- "键盘": {
-  "en": "Keyboard",
-  "ja": "キーボード"
- },
- "键盘加入%@布局": {
-  "en": "Add %@ keyboard layout",
-  "ja": "%@キーボード配列を追加"
- },
- "键盘加入韩语布局": {
-  "en": "Korean layout in the keyboard",
-  "ja": "キーボードに韓国語レイアウトを追加"
- },
- "键盘设置即时生效。表达建议的配置请在对应页点击“保存设置”。": {
-  "en": "Keyboard settings apply immediately. For suggestion settings, click Save Settings on that tab.",
-  "ja": "キーボードの設定はすぐに反映されます。提案の設定は、そのタブで「設定を保存」をクリックしてください。"
- },
- "键盘词语记忆已清空": {
-  "en": "Learned keyboard words cleared",
-  "ja": "キーボードの単語学習を消去しました"
- },
- "関西弁（另给一组关西话说法，仅日语）": {
-  "en": "Kansai-ben (an extra Kansai group, Japanese only)",
-  "ja": "関西弁（関西弁の候補を追加、日本語のみ）"
- },
- "非思考模式": {
-  "en": "Non-thinking mode",
-  "ja": "思考モードをオフ"
- },
- "面孔与情感": {
-  "en": "Smileys & Emotion",
-  "ja": "顔と感情",
-  "fr": "Visages et émotions",
-  "ru": "Смайлики и эмоции",
-  "ko": "표정과 감정"
- },
- "韩语": {
-  "en": "Korean",
-  "ja": "韓国語"
- },
- "韩语长按 ㅂㅈㄷㄱㅅ 后右滑输入 ㅃㅉㄸㄲㅆ，长按 ㅐㅔ 后右滑输入 ㅒㅖ。": {
-  "en": "For Korean, hold ㅂㅈㄷㄱㅅ and slide right for ㅃㅉㄸㄲㅆ; hold ㅐㅔ and slide right for ㅒㅖ.",
-  "ja": "韓国語ではㅂㅈㄷㄱㅅを長押しして右にスライドするとㅃㅉㄸㄲㅆ、ㅐㅔではㅒㅖを入力できます。"
- },
- "韩语（QWERTY）": {
-  "en": "Korean (QWERTY)",
-  "ja": "韓国語（QWERTY）"
- },
- "预览导入：%@ 条": {
-  "en": "Import preview: %@ entries",
-  "ja": "読み込みのプレビュー：%@ 件"
- },
- "食物与饮料": {
-  "en": "Food & Drink",
-  "ja": "食事",
-  "fr": "Aliments et boissons",
-  "ru": "Еда и напитки",
-  "ko": "음식과 음료"
- },
- "高级设置": {
-  "en": "Advanced",
-  "ja": "詳細設定"
- },
- "高级（接口不兼容时再调整）": {
-  "en": "Advanced (change only if the API is incompatible)",
-  "ja": "詳細（API に互換性がない場合のみ変更）"
- },
- "（空）": {
-  "en": "(empty)",
-  "ja": "（空）"
- },
- "，共 %@ 字": {
-  "en": ", %@ characters",
-  "ja": "、計 %@ 文字"
- },
- "固定显示“扩展 → 编辑标签栏”里的全部项目。标签在左、候选在右，左右滑动可查看更多，键盘高度不变。": {
-  "en": "Keep all items from Extensions → Edit tab bar visible. Tabs stay on the left and candidates on the right. Swipe horizontally to see more; the keyboard height stays the same.",
-  "ja": "「拡張 → タブバーを編集」のすべての項目を常に表示します。左にタブ、右に候補を表示し、左右にスワイプすると続きを見られます。キーボードの高さは変わりません。"
- },
- "固定键盘顶部标签栏": {
-  "en": "Keep the keyboard tab bar visible",
-  "ja": "キーボード上部のタブバーを常に表示"
- },
- "两个快捷键不能相同。": {
-  "en": "The two shortcuts must be different.",
-  "ja": "2 つのショートカットは別の組み合わせにしてください。"
- },
- "全选输入框并检查": {
-  "en": "Select All and Check",
-  "ja": "入力欄を全選択してチェック"
- },
- "原句或选区已经变了，未替换。建议已复制，请重新选中原句。": {
-  "en": "The original text or selection changed, so nothing was replaced. The suggestion was copied; select the original text again.",
-  "ja": "原文または選択範囲が変わったため、置き換えませんでした。候補をコピーしました。原文を選び直してください。"
- },
- "快捷键…": {
-  "en": "Shortcuts…",
-  "ja": "ショートカット…"
- },
- "快捷键已保存，立即生效。": {
-  "en": "Shortcuts saved and applied.",
-  "ja": "ショートカットを保存し、適用しました。"
- },
- "恢复默认快捷键": {
-  "en": "Restore Default Shortcuts",
-  "ja": "初期ショートカットに戻す"
- },
- "请先把光标放进输入框。全选检查会选中全部文字；一次限一行、200 字以内。": {
-  "en": "Place the cursor in the text field first. Select All and Check selects all its text; check one line of up to 200 characters at a time.",
-  "ja": "先に入力欄にカーソルを置いてください。全選択チェックは入力欄の全文を選択します。1 回につき 1 行、200 文字までです。"
- },
- "请选择字母或数字，并搭配 Control、Option 或 Command；不要使用常用编辑快捷键。": {
-  "en": "Choose a letter or number with Control, Option, or Command. Avoid common editing shortcuts.",
-  "ja": "英数字と Control、Option、Command のいずれかを組み合わせてください。一般的な編集ショートカットは使えません。"
- },
- "检查当前文字": {
-  "en": "Check current text",
-  "ja": "現在のテキストをチェック"
- },
- "按语言开启联网建议": {
-  "en": "Online suggestions by language",
-  "ja": "言語ごとのオンライン提案"
- },
- "关闭的语言不会发送句子，也不消耗额度；离线候选和词语记忆照常使用。iPhone 跟随当前键盘语言。": {
-  "en": "Disabled languages send no drafts and use no quota. Offline candidates and word memory still work. On iPhone, this follows the current keyboard language.",
-  "ja": "オフの言語は文章を送信せず、利用枠も消費しません。オフライン候補と学習はそのまま使えます。iPhone では現在のキーボード言語に従います。"
- },
- "此语言的联网建议已关闭": {
-  "en": "Online suggestions are off for this language",
-  "ja": "この言語のオンライン提案はオフです"
- },
- "点按粘贴可输入文字并加入历史记录": {
-  "en": "Tap Paste to insert text and add it to history",
-  "ja": "「ペースト」で入力し、履歴に追加します",
-  "fr": "Touchez Coller pour insérer le texte et l’ajouter à l’historique",
-  "ru": "Нажмите «Вставить», чтобы ввести текст и добавить его в историю",
-  "ko": "붙여넣기를 눌러 입력하고 기록에 추가하세요"
- },
- "Qwen-MT 需要打开“允许整句翻译”，并使用 OpenAI Chat Completions 协议": {
-  "en": "Qwen-MT requires “Allow whole-sentence translation” and the OpenAI Chat Completions protocol.",
-  "ja": "Qwen-MT を使うには「文全体の翻訳を許可」をオンにし、OpenAI Chat Completions プロトコルを選んでください。"
- },
- "Qwen-MT：填入 qwen-mt-flash、qwen-mt-plus、qwen-mt-lite 或 qwen-mt-turbo，并打开整句翻译。每次返回一条译文，不使用语体、方言、网络用语和建议上限设置。": {
-  "en": "Qwen-MT: enter qwen-mt-flash, qwen-mt-plus, qwen-mt-lite or qwen-mt-turbo and enable whole-sentence translation. Returns one translation; register, dialect, slang and suggestion count settings do not apply.",
-  "ja": "Qwen-MT：qwen-mt-flash、qwen-mt-plus、qwen-mt-lite または qwen-mt-turbo を入力し、文全体の翻訳をオンにしてください。訳文は1件で、文体・方言・ネット用語・候補数の設定は適用されません。"
- },
- "允许整句翻译": {
-  "en": "Allow whole-sentence translation",
-  "ja": "文全体の翻訳を許可"
- },
- "打开后，整句外语或混合语言也会转成上面选定的建议语言；关闭后只优化原语言。": {
-  "en": "When enabled, foreign or mixed-language sentences are translated into the suggestion language selected above. When disabled, only the original language is polished.",
-  "ja": "オンにすると、他言語や複数言語が混ざった文も上で選んだ提案言語に翻訳します。オフの場合は元の言語の表現だけを改善します。"
- },
- "版本 %@": {
-  "en": "Version %@",
-  "ja": "バージョン %@"
- },
- "译文": {
-  "en": "Translation",
-  "ja": "訳文"
- },
- "为什么这样改？": {
-  "en": "Why this change?",
-  "ja": "なぜこう直すの？"
- },
- "解释第 %@ 条建议": {
-  "en": "Explain suggestion %@",
-  "ja": "候補 %@ を解説"
- },
- "正在解释…": {
-  "en": "Explaining…",
-  "ja": "解説中…"
- },
- "原句没有问题，也可以换个语气：": {
-  "en": "Your sentence is fine. Other tones:",
-  "ja": "原文で問題ありません。別の言い方："
- },
- "原句正确时也给口语说法": {
-  "en": "Casual versions of correct sentences",
-  "ja": "正しい文にもくだけた言い方を提案"
- },
- "原句已经正确时，默认只给更礼貌的说法；打开后，礼貌的原句也会给出口语版，会多用一些 token。": {
-  "en": "For a sentence that is already correct, only more polite versions are offered by default. When on, polite sentences also get casual versions, which uses more tokens.",
-  "ja": "正しい文には通常、より丁寧な言い方だけを提案します。オンにすると、丁寧な文にもくだけた言い方を提案し、トークンが少し増えます。"
- },
- "按数字键采用 · ⌥+数字查看解释 · Esc 关闭": {
-  "en": "Number key to use · ⌥+number to explain · Esc to close",
-  "ja": "数字キーで採用 · ⌥+数字で解説 · Esc で閉じる"
- },
- "通用": {
-  "en": "General",
-  "ja": "一般"
- },
- "语言": {
-  "en": "Languages",
-  "ja": "言語"
- },
- "高级": {
-  "en": "Advanced",
-  "ja": "詳細"
- },
- "显示": {
-  "en": "Display",
-  "ja": "表示"
- },
- "最多发送当前句子 200 字及命中的词库参考。": {
-  "en": "Sends at most 200 characters of the current sentence and matching lexicon references.",
-  "ja": "現在の文の最大 200 文字と、該当する辞書の参考情報だけを送信します。"
- },
- "关闭的语言不会发送句子，也不消耗额度。": {
-  "en": "Sentences in turned-off languages are never sent and use no quota.",
-  "ja": "オフの言語の文は送信されず、上限も消費しません。"
- },
- "光标附近没有可检查的句子。也可以先选中要检查的那一句，再按 %@。": {
-  "en": "There is no sentence to check near the cursor. You can also select the sentence first, then press %@.",
-  "ja": "カーソル付近にチェックできる文がありません。チェックしたい文を選択してから %@ を押すこともできます。"
- },
- "已识别为%@，这种语言的建议已关闭；可在设置的“语言”中开启。": {
-  "en": "Detected as %@; suggestions for this language are off. Turn them on under Languages in Settings.",
-  "ja": "%@と判定しましたが、この言語の提案はオフです。設定の「言語」でオンにできます。"
- },
- "AI解释语言": {
-  "en": "AI explanation language",
-  "ja": "AIの解説言語"
- },
- "仅控制修改原因的解释语言；润色句子保持原文语言。": {
-  "en": "Controls explanations only. Rewrites stay in the original language.",
-  "ja": "変更理由の解説言語を設定します。推敲文は原文の言語を保ちます。"
- },
- "按原意改写": {
-  "en": "Rewritten for your intent",
-  "ja": "意図に合わせた書き換え"
- },
- "返回原建议": {
-  "en": "Back to original",
-  "ja": "元の候補に戻る"
- },
- "原句语法通顺，也可以换个语气：": {
-  "en": "The grammar is natural. Other tones:",
-  "ja": "文法は自然です。別の言い方："
- },
- "原句语法通顺": {
-  "en": "The grammar is natural",
-  "ja": "文法は自然です"
- },
- "我想表达…": {
-  "en": "What I meant…",
-  "ja": "伝えたいこと…"
- },
- "补充原意以核对差别": {
-  "en": "Clarify intent to compare",
-  "ja": "意図を補って違いを確認"
- },
- "用中文等熟悉的语言填写你想表达的意思…": {
-  "en": "Describe what you meant in any language…",
-  "ja": "伝えたい意味を日本語や中国語などで入力…"
- },
- "核对": {
-  "en": "Check",
-  "ja": "確認"
- },
- "收起": {
-  "en": "Collapse",
-  "ja": "閉じる"
- },
- "正在核对原意…": {
-  "en": "Comparing with your intent…",
-  "ja": "意図と照合中…"
- },
- "未能核对这段原意，请直接描述你想表达的意思": {
-  "en": "Could not compare this intent. Describe directly what you want to say.",
-  "ja": "この意図は照合できませんでした。伝えたい内容をそのまま書いてください。"
- },
- "Esc 关闭": {
-  "en": "Esc to close",
-  "ja": "Esc で閉じる"
- },
- "控制原句释义、原意核对与修改原因的语言；润色句子保持原文语言。": {
-  "en": "Controls reader meaning, intent checks, and explanations. Rewrites stay in the original language.",
-  "ja": "伝わり方・意図の確認・変更理由の言語を設定します。推敲文は原文の言語を保ちます。"
- },
- "使用指南": {
-  "en": "User Guide",
-  "ja": "使い方ガイド"
- },
- "更新日志": {
-  "en": "Changelog",
-  "ja": "更新履歴"
- },
- "反馈问题…": {
-  "en": "Report an Issue…",
-  "ja": "問題を報告…"
- },
- "打开“辅助功能”设置…": {
-  "en": "Open Accessibility Settings…",
-  "ja": "「アクセシビリティ」設定を開く…"
- },
- "检查更新…": {
-  "en": "Check for Updates…",
-  "ja": "アップデートを確認…"
- },
- "正在检查更新…": {
-  "en": "Checking for Updates…",
-  "ja": "アップデートを確認中…"
- },
- "关于 NaturalKana Helper": {
-  "en": "About NaturalKana Helper",
-  "ja": "NaturalKana Helper について"
- },
- "发现新版本 %@": {
-  "en": "New Version Available (%@)",
-  "ja": "新しいバージョン %@ が利用可能です"
- },
- "当前版本：%@（构建 %@）": {
-  "en": "Current version: %@ (build %@)",
-  "ja": "現在のバージョン：%@（ビルド %@）"
- },
- "最新版本：%@": {
-  "en": "Latest version: %@",
-  "ja": "最新バージョン：%@"
- },
- "前往下载": {
-  "en": "Download Update",
-  "ja": "ダウンロードページを開く"
- },
- "稍后": {
-  "en": "Later",
-  "ja": "後で"
- },
- "已是最新版本": {
-  "en": "You’re Up to Date",
-  "ja": "最新バージョンです"
- },
- "当前版本 %@（构建 %@）已是最新正式版。": {
-  "en": "NaturalKana Helper %@ (build %@) is currently the newest version available.",
-  "ja": "現在のバージョン %@（ビルド %@）は最新の正式版です。"
- },
- "好": {
-  "en": "OK",
-  "ja": "OK"
- },
- "查看发布页": {
-  "en": "View Releases",
-  "ja": "リリースページを見る"
- },
- "检查更新失败": {
-  "en": "Update Check Failed",
-  "ja": "アップデートの確認に失敗しました"
- },
- "无法连接 GitHub 获取最新版本，请检查网络后重试，或直接打开发布页查看。": {
-  "en": "Couldn’t reach GitHub to check for updates. Check your connection and try again, or open the Releases page directly.",
-  "ja": "GitHub に接続して最新バージョンを確認できませんでした。ネットワークを確認して再試行するか、リリースページを直接開いてください。"
- },
- "打开发布页": {
-  "en": "Open Releases Page",
-  "ja": "リリースページを開く"
- },
- "轻量级 macOS 菜单栏 AI 润色小助手": {
-  "en": "A lightweight macOS menu-bar AI phrasing helper",
-  "ja": "軽量な macOS メニューバー用 AI 言い換えアシスタント"
- },
- "本地加密文件（免输密码）": {
-  "en": "Local encrypted file (no password prompts)",
-  "ja": "ローカル暗号化ファイル（パスワード不要）"
- },
- "系统钥匙串": {
-  "en": "macOS Keychain",
-  "ja": "システムキーチェーン"
- },
- "已保存。密钥已加密保存在本机。": {
-  "en": "Saved. Keys are encrypted and stored locally on this Mac.",
-  "ja": "保存しました。キーはこの端末に暗号化して保存されます。"
- },
- "已切换为本地加密存储并迁移密钥，后续更新免输密码。": {
-  "en": "Switched to local encrypted storage and migrated your keys. Future updates won’t ask for your password.",
-  "ja": "ローカル暗号化保存に切り替え、キーを移行しました。今後の更新ではパスワード入力が不要になります。"
- },
- "已切换为本地加密存储，后续更新免输密码。": {
-  "en": "Switched to local encrypted storage. Future updates won’t ask for your password.",
-  "ja": "ローカル暗号化保存に切り替えました。今後の更新ではパスワード入力が不要になります。"
- },
- "已切回系统钥匙串存储。": {
-  "en": "Switched back to macOS Keychain storage.",
-  "ja": "システムキーチェーン保存に切り替えました。"
- },
- "已切回系统钥匙串存储，本地加密文件已清除。": {
-  "en": "Switched back to macOS Keychain storage and removed the local encrypted file.",
-  "ja": "システムキーチェーン保存に切り替え、ローカル暗号化ファイルを削除しました。"
- },
- "本地密钥文件路径不安全，已拒绝读写。": {
-  "en": "Local key file path is unsafe; access was refused.",
-  "ja": "ローカルキーファイルのパスが安全ではないため、読み書きを拒否しました。"
- },
- "本地密钥加密失败，请重试或改用系统钥匙串。": {
-  "en": "Local key encryption failed. Try again or switch to macOS Keychain.",
-  "ja": "ローカルキーの暗号化に失敗しました。再試行するかシステムキーチェーンに切り替えてください。"
- },
- "本地密钥文件读写失败（错误 %@）。": {
-  "en": "Couldn’t read or write the local key file (error %@).",
-  "ja": "ローカルキーファイルの読み書きに失敗しました（エラー %@）。"
- },
- "密钥存储": {
-  "en": "Key storage",
-  "ja": "キーの保存先"
- },
- "密钥以 AES-GCM 加密保存在本机（0600 权限，排除备份），应用更新后无需重复输入系统密码。": {
-  "en": "Keys are AES-GCM encrypted locally (0600 permissions, excluded from backups) so app updates won’t repeatedly ask for your system password.",
-  "ja": "キーを端末内に AES-GCM で暗号化保存します（権限 0600・バックアップ対象外）。アプリ更新のたびにシステムパスワードを入力する必要がありません。"
- },
- "密钥保存在系统钥匙串；无开发者签名的版本在更新后可能需要重新输入系统密码。": {
-  "en": "Keys are stored in macOS Keychain; builds without an Apple Developer signature may ask for your system password after updates.",
-  "ja": "キーをシステムキーチェーンに保存します。Apple 開発者署名のないビルドでは更新後にシステムパスワードの入力を求められる場合があります。"
- },
- "密钥已加密保存在本机。测试连接会发送一条固定例句。": {
-  "en": "Keys are encrypted locally on this Mac. Test Connection sends one fixed sample sentence.",
-  "ja": "キーはこの端末に暗号化して保存されます。「接続テスト」は決まった例文を 1 つ送信します。"
- },
- "增强浏览器与 Electron 应用定位": {
-  "en": "Enhanced browser & Electron positioning",
-  "ja": "ブラウザー・Electron アプリの位置取得を強化"
- },
- "按快捷键时为 Chrome、Electron 等应用启用 AXManualAccessibility，以便获取文字位置与光标所在句；可能略微增加目标应用开销，或在 VS Code 系编辑器中触发屏幕阅读器提示。": {
-  "en": "Enables AXManualAccessibility for Chrome and Electron apps when pressing the shortcut so the panel follows the text and reads the sentence at the cursor. May add minor overhead or trigger a screen-reader notice in VS Code-based editors.",
-  "ja": "ショートカット実行時に Chrome や Electron アプリの AXManualAccessibility を有効化し、文字位置への追従やカーソル位置の文取得を行います。対象アプリの負荷が少し増えたり、VS Code 系エディターでスクリーンリーダー通知が出たりする場合があります。"
- },
- "无法读取历史记录文件。": {
-  "en": "Couldn’t read the history file.",
-  "ja": "履歴ファイルを読み込めませんでした。"
- },
- "更新历史状态失败。": {
-  "en": "Couldn’t update the history entry status.",
-  "ja": "履歴のステータスを更新できませんでした。"
- },
- "删除历史记录失败。": {
-  "en": "Couldn’t delete the history entry.",
-  "ja": "履歴項目を削除できませんでした。"
- },
- "历史记录已清空。": {
-  "en": "History cleared.",
-  "ja": "履歴を消去しました。"
- },
- "清空历史记录失败。": {
-  "en": "Couldn’t clear history.",
-  "ja": "履歴を消去できませんでした。"
- },
- "已在浏览器打开 Yomitan 采词页面。": {
-  "en": "Opened the Yomitan mining page in your browser.",
-  "ja": "ブラウザーで Yomitan 採録ページを開きました。"
- },
- "无法在浏览器打开历史页面。": {
-  "en": "Couldn’t open the history page in your browser.",
-  "ja": "ブラウザーで履歴ページを開けませんでした。"
- },
- "已复制 Agent 制卡指令。": {
-  "en": "Copied the Agent card-creation instruction.",
-  "ja": "Agent 向けカード作成指示をコピーしました。"
- },
- "全部": {
-  "en": "All",
-  "ja": "すべて"
- },
- "待制卡": {
-  "en": "Pending",
-  "ja": "未作成"
- },
- "已制卡": {
-  "en": "Added",
-  "ja": "作成済み"
- },
- "已跳过": {
-  "en": "Skipped",
-  "ja": "スキップ"
- },
- "搜索原句、改写、释义或解释": {
-  "en": "Search original, rewrite, reading, or notes",
-  "ja": "原文・言い換え・意味・説明を検索"
- },
- "全部语言": {
-  "en": "All languages",
-  "ja": "すべての言語"
- },
- "待制卡 %@ / 共 %@": {
-  "en": "Pending %@ / Total %@",
-  "ja": "未作成 %@ / 合計 %@"
- },
- "在浏览器打开（Yomitan）": {
-  "en": "Open in Browser (Yomitan)",
-  "ja": "ブラウザーで開く（Yomitan）"
- },
- "复制 Agent 制卡指令": {
-  "en": "Copy Agent Instruction",
-  "ja": "Agent 指示をコピー"
- },
- "清空历史…": {
-  "en": "Clear History…",
-  "ja": "履歴を消去…"
- },
- "暂无已采纳的改写记录": {
-  "en": "No accepted rewrites yet",
-  "ja": "採用された言い換えはまだありません"
- },
- "只有当你采纳并替换一条建议时才会记录到这里，方便后续用 Yomitan 或 Agent 制作 Anki Lapis 卡片。": {
-  "en": "Only suggestions you adopt and replace are saved here, ready for Yomitan or an Agent to build Anki Lapis cards.",
-  "ja": "採用して置き換えた提案のみここに保存され、Yomitan や Agent で Anki Lapis カードを作るときに使えます。"
- },
- "没有符合筛选条件的记录": {
-  "en": "No entries match your filters",
-  "ja": "条件に一致する履歴がありません"
- },
- "复制采纳句": {
-  "en": "Copy Accepted Sentence",
-  "ja": "採用文をコピー"
- },
- "已复制采纳句。": {
-  "en": "Copied accepted sentence.",
-  "ja": "採用文をコピーしました。"
- },
- "复制 Lapis 例句（<b> 高亮）": {
-  "en": "Copy Lapis Sentence (<b> highlight)",
-  "ja": "Lapis 例文をコピー（<b> 強調）"
- },
- "已复制 Lapis 例句 HTML。": {
-  "en": "Copied Lapis sentence HTML.",
-  "ja": "Lapis 例文 HTML をコピーしました。"
- },
- "标记为待制卡": {
-  "en": "Mark as Pending",
-  "ja": "未作成にする"
- },
- "标记为已制卡": {
-  "en": "Mark as Added",
-  "ja": "作成済みにする"
- },
- "标记为已跳过": {
-  "en": "Mark as Skipped",
-  "ja": "スキップにする"
- },
- "确定清空全部历史记录吗？": {
-  "en": "Clear all history entries?",
-  "ja": "すべての履歴を消去しますか？"
- },
- "此操作只会删除本地 history.json 中的记录，不会影响 Anki 中已创建的卡片。": {
-  "en": "This only removes entries from local history.json and will not affect cards already created in Anki.",
-  "ja": "ローカルの history.json から削除されるだけで、Anki に作成済みのカードには影響しません。"
- },
- "原意改写": {
-  "en": "Intent rewrite",
-  "ja": "意図ベースの書き換え"
- },
- "原句：%@": {
-  "en": "Original: %@",
-  "ja": "原文：%@"
- },
- "原意：%@": {
-  "en": "Intent: %@",
-  "ja": "意図：%@"
- },
- "偏差：%@": {
-  "en": "Gap: %@",
-  "ja": "ずれ：%@"
- },
- "原句理解：%@": {
-  "en": "Reading: %@",
-  "ja": "元の解釈：%@"
- },
- "说明：%@": {
-  "en": "Note: %@",
-  "ja": "説明：%@"
- },
- "复制 Lapis 例句": {
-  "en": "Copy Lapis Sentence",
-  "ja": "Lapis 例文をコピー"
- },
- "记录已采纳的改写历史": {
-  "en": "Record accepted rewrite history",
-  "ja": "採用した言い換えの履歴を保存"
- },
- "仅在采纳并替换建议时保存到本机 history.json，方便后续复盘或制作 Anki 卡片。": {
-  "en": "Saves only suggestions you adopt and replace to local history.json for later review or creating Anki cards.",
-  "ja": "採用して置き換えた提案のみローカルの history.json に保存し、振り返りや Anki カード作成に使えます。"
- },
- "历史记录…": {
-  "en": "History…",
-  "ja": "履歴…"
- },
- "复制制卡指令": {
-  "en": "Copy Agent Prompt",
-  "ja": "Agent 指示をコピー"
- },
- "已复制": {
-  "en": "Copied",
-  "ja": "コピー済み"
- },
- "更多": {
-  "en": "More",
-  "ja": "その他"
- },
- "搜索历史…": {
-  "en": "Search",
-  "ja": "検索"
- },
- "制卡指令": {
-  "en": "Agent Prompt",
-  "ja": "Agent 指示"
- },
- "清除搜索": {
-  "en": "Clear search",
-  "ja": "検索をクリア"
- },
- "采纳建议后会自动记录到这里，方便用 Yomitan 或 Agent 制作 Anki 卡片。": {
-  "en": "Accepted suggestions appear here automatically for Yomitan or Anki Lapis card creation.",
-  "ja": "提案を採用するとここに自動保存され、Yomitan や Agent で Anki Lapis カードを作成できます。"
- },
- "已忽略": {
-  "en": "Ignored",
-  "ja": "無視"
- },
- "忽略": {
-  "en": "Ignore",
-  "ja": "無視"
- },
- "忽略此句": {
-  "en": "Ignore Sentence",
-  "ja": "この文を無視"
- },
- "取消忽略": {
-  "en": "Restore",
-  "ja": "元に戻す"
- },
- "移回待制卡": {
-  "en": "Move to Pending",
-  "ja": "未作成に戻す"
- },
- "在浏览器打开": {
-  "en": "Open in Browser",
-  "ja": "ブラウザーで開く"
- },
- "清空…": {
-  "en": "Clear…",
-  "ja": "消去…"
- },
- "暂无待制卡的句子": {
-  "en": "No Pending Sentences",
-  "ja": "未作成の文はありません"
- },
- "采纳建议后会自动进入这里；不想制卡的句子可点“忽略”。": {
-  "en": "Accepted rewrites appear here for Anki card creation. Ignore any sentence you don’t want to study.",
-  "ja": "採用した言い換えがここに表示されます。カードにしない文は「無視」できます。"
- },
- "暂无已制卡的句子": {
-  "en": "No Added Sentences",
-  "ja": "作成済みの文はありません"
- },
- "通过 Agent 或手动标记为已制卡的句子会归档到这里。": {
-  "en": "Sentences added to Anki or marked as added are archived here.",
-  "ja": "Anki に追加または作成済みにした文がここに保管されます。"
- },
- "暂无已忽略的句子": {
-  "en": "No Ignored Sentences",
-  "ja": "無視した文はありません"
- },
- "已忽略的句子不会进入待制卡列表，再次采纳同一句也不会重复出现。": {
-  "en": "Ignored sentences stay out of Inbox, even if you accept the same sentence again.",
-  "ja": "無視した文は候補リストに入らず、同じ文を再度採用しても再表示されません。"
- },
- "整理": {
-  "en": "Manage",
-  "ja": "整理"
- },
- "清空已制卡": {
-  "en": "Clear Added",
-  "ja": "作成済みを消去"
- },
- "清空已忽略": {
-  "en": "Clear Ignored",
-  "ja": "無視した項目を消去"
- },
- "清空全部历史…": {
-  "en": "Clear All History…",
-  "ja": "すべての履歴を消去…"
- },
- "已标为已制卡": {
-  "en": "Marked as Added",
-  "ja": "作成済みにしました"
- },
- "已移回待制卡": {
-  "en": "Moved to Pending",
-  "ja": "未作成に戻しました"
- },
- "已删除": {
-  "en": "Deleted",
-  "ja": "削除しました"
- },
- "已批量更新": {
-  "en": "Updated",
-  "ja": "更新しました"
- },
- "已清空已制卡": {
-  "en": "Cleared Added",
-  "ja": "作成済みを消去しました"
- },
- "已清空已忽略": {
-  "en": "Cleared Ignored",
-  "ja": "無視した項目を消去しました"
- },
- "复制此句制卡指令": {
-  "en": "Copy Agent Prompt for This Sentence",
-  "ja": "この文の Agent 指示をコピー"
- },
- "复制采纳句（按住 ⌥ 复制 <b> 高亮 HTML）": {
-  "en": "Copy sentence (⌥-click for <b> HTML)",
-  "ja": "採用文をコピー（⌥クリックで <b> HTML）"
- },
- "历史记录… (%@)": {
-  "en": "History… (%@)",
-  "ja": "履歴… (%@)"
- },
- "备选：%@": {
-  "en": "Alternatives: %@",
-  "ja": "別案：%@"
- },
- "其他分类中有匹配项：": {
-  "en": "Matches in other tabs:",
-  "ja": "他のタブに一致項目があります："
- },
- "待挑选": {
-  "en": "Inbox",
-  "ja": "候補"
- },
- "取消选择": {
-  "en": "Deselect",
-  "ja": "選択解除"
- },
- "复制制卡指令 (%@)": {
-  "en": "Copy Agent Prompt (%@)",
-  "ja": "Agent 指示をコピー (%@)"
- },
- "已复制 (%@)": {
-  "en": "Copied (%@)",
-  "ja": "コピー済み (%@)"
- },
- "请先勾选需要制卡的句子": {
-  "en": "Select sentences to turn into Anki cards first",
-  "ja": "先にカードにしたい文を選択してください"
- },
- "将所选标为已制卡 (%@)": {
-  "en": "Mark Selected as Added (%@)",
-  "ja": "選択項目を作成済みにする (%@)"
- },
- "选择此句": {
-  "en": "Select Sentence",
-  "ja": "この文を選択"
- },
- "取消选择此句": {
-  "en": "Deselect Sentence",
-  "ja": "選択を解除"
- },
- "移回待挑选": {
-  "en": "Move to Inbox",
-  "ja": "候補に戻す"
- },
- "已移回待挑选": {
-  "en": "Moved to Inbox",
-  "ja": "候補に戻しました"
- },
- "暂无待挑选的句子": {
-  "en": "No Sentences in Inbox",
-  "ja": "候補の文はありません"
- },
- "采纳建议后会自动进入这里；勾选值得记忆的句子，一键交由 Agent 总结错因并制卡。": {
-  "en": "Accepted rewrites appear here. Select the ones worth studying and copy the Agent prompt to summarize mistakes into Anki cards.",
-  "ja": "採用した言い換えがここに表示されます。覚えたい文を選択して Agent 指示をコピーすると、誤りの要点をまとめたカードを作成できます。"
- },
- "更多详情": {
-  "en": "Details",
-  "ja": "詳細"
- },
- "将所选标为已制卡": {
-  "en": "Mark Selected as Added",
-  "ja": "選択項目を作成済みにする"
- },
- "将所选标为已忽略": {
-  "en": "Mark Selected as Ignored",
-  "ja": "選択項目を無視にする"
- },
- "将所选标为已忽略 (%@)": {
-  "en": "Mark Selected as Ignored (%@)",
-  "ja": "選択項目を無視にする (%@)"
- },
- "复制句子": {
-  "en": "Copy Sentence",
-  "ja": "文をコピー"
- },
- "全局快捷键": {
-  "en": "Keyboard shortcuts",
-  "ja": "ショートカット"
- },
- "修改…": {
-  "en": "Customize…",
-  "ja": "変更…"
- },
- "复制原句": {
-  "en": "Copy Original",
-  "ja": "元の文をコピー"
- },
- "删除所选": {
-  "en": "Delete Selected",
-  "ja": "選択項目を削除"
- },
- "删除所选 (%@)": {
-  "en": "Delete Selected (%@)",
-  "ja": "選択項目を削除 (%@)"
- },
- "删除…": {
-  "en": "Delete…",
-  "ja": "削除…"
- },
- "删除所选…": {
-  "en": "Delete Selected…",
-  "ja": "選択項目を削除…"
- },
- "删除所选 (%@)…": {
-  "en": "Delete Selected (%@)…",
-  "ja": "選択項目を削除 (%@)…"
- },
- "清空已制卡…": {
-  "en": "Clear Added…",
-  "ja": "作成済みを消去…"
- },
- "清空已忽略…": {
-  "en": "Clear Ignored…",
-  "ja": "無視した項目を消去…"
- },
- "确定删除这条历史记录吗？": {
-  "en": "Delete this history entry?",
-  "ja": "この履歴項目を削除しますか？"
- },
- "确定删除所选的 %@ 条历史记录吗？": {
-  "en": "Delete %@ selected history entries?",
-  "ja": "選択した %@ 件の履歴項目を削除しますか？"
- },
- "确定清空全部已制卡记录吗？": {
-  "en": "Clear all added entries?",
-  "ja": "作成済みの履歴をすべて消去しますか？"
- },
- "确定清空全部已忽略记录吗？": {
-  "en": "Clear all ignored entries?",
-  "ja": "無視した履歴をすべて消去しますか？"
- },
- "清空全部历史": {
-  "en": "Clear All History",
-  "ja": "すべての履歴を消去"
- }
+  "AI解释语言": {
+    "en": "AI explanation language",
+    "ja": "AIの解説言語"
+  },
+  "API 密钥": {
+    "en": "API key",
+    "ja": "API キー"
+  },
+  "API 模型 ID": {
+    "en": "API model ID",
+    "ja": "API モデル ID"
+  },
+  "Esc 关闭": {
+    "en": "Esc to close",
+    "ja": "Esc で閉じる"
+  },
+  "HTTP 为明文传输，仅建议用于本机或可信局域网。": {
+    "en": "HTTP is unencrypted; use only on localhost or a trusted LAN.",
+    "ja": "HTTP は暗号化されません。ローカルまたは信頼できる LAN のみで使用してください。"
+  },
+  "JSON 格式": {
+    "en": "JSON format",
+    "ja": "JSON 形式"
+  },
+  "OpenAI 兼容": {
+    "en": "OpenAI compatible",
+    "ja": "OpenAI 互換"
+  },
+  "Qwen / 百炼": {
+    "en": "Qwen / Model Studio",
+    "ja": "Qwen / Model Studio"
+  },
+  "一次只能检查一行，请缩小选区。": {
+    "en": "Check one line at a time. Select a smaller range.",
+    "ja": "一度にチェックできるのは1行までです。選択範囲を狭めてください。"
+  },
+  "两个快捷键不能相同。": {
+    "en": "The two shortcuts must be different.",
+    "ja": "2 つのショートカットは別の組み合わせにしてください。"
+  },
+  "中文": {
+    "en": "Chinese",
+    "ja": "中国語"
+  },
+  "为什么这样改？": {
+    "en": "Why this change?",
+    "ja": "なぜこう直すの？"
+  },
+  "主应用：共享配置可读，密钥%@。键盘：%@。": {
+    "en": "App: shared settings readable, key %@. Keyboard: %@.",
+    "ja": "アプリ：共有設定は読み取り可能、キーは%@。キーボード：%@。"
+  },
+  "仅保存已采纳的改写；仅在按快捷键时发送当前句（最多 200 字）。": {
+    "en": "Saves adopted rewrites locally. Sentences (up to 200 chars) are sent only on shortcut.",
+    "ja": "採用した提案のみ保存し、ショートカット実行時のみ現在の文（最大 200 文字）を送信します。"
+  },
+  "仅口语": {
+    "en": "Casual only",
+    "ja": "くだけた表現のみ"
+  },
+  "仅提示词": {
+    "en": "Prompt only",
+    "ja": "プロンプトのみ"
+  },
+  "仅敬语": {
+    "en": "Polite only",
+    "ja": "丁寧語のみ"
+  },
+  "仅礼貌": {
+    "en": "Polite only",
+    "ja": "丁寧な表現のみ"
+  },
+  "今日已用 %@ 次": {
+    "en": "Used today: %@",
+    "ja": "本日の使用：%@ 回"
+  },
+  "使用指南": {
+    "en": "User Guide",
+    "ja": "使い方ガイド"
+  },
+  "例如 %@": {
+    "en": "e.g. %@",
+    "ja": "例: %@"
+  },
+  "俄语": {
+    "en": "Russian",
+    "ja": "ロシア語"
+  },
+  "候选显示": {
+    "en": "Display",
+    "ja": "表示"
+  },
+  "偏差：%@": {
+    "en": "Gap: %@",
+    "ja": "ずれ：%@"
+  },
+  "允许“辅助功能”权限…": {
+    "en": "Allow Accessibility Access…",
+    "ja": "「アクセシビリティ」を許可…"
+  },
+  "光标附近没有可检查的句子。也可以先选中要检查的那一句，再按 %@。": {
+    "en": "There is no sentence to check near the cursor. You can also select the sentence first, then press %@.",
+    "ja": "カーソル付近にチェックできる文がありません。チェックしたい文を選択してから %@ を押すこともできます。"
+  },
+  "全局快捷键": {
+    "en": "Keyboard Shortcuts",
+    "ja": "ショートカット"
+  },
+  "全选": {
+    "en": "Select All",
+    "ja": "すべてを選択"
+  },
+  "全选并检查": {
+    "en": "Select all and check",
+    "ja": "すべて選択してチェック"
+  },
+  "全选输入框并检查": {
+    "en": "Select All and Check",
+    "ja": "入力欄を全選択してチェック"
+  },
+  "公网接口必须使用 HTTPS；http:// 只支持本机或局域网地址（如 localhost、192.168.x.x、*.local）": {
+    "en": "Internet endpoints must use HTTPS; http:// only works for this device or local network addresses (localhost, 192.168.x.x, *.local)",
+    "ja": "インターネット上のエンドポイントには HTTPS が必要です。http:// はこの端末かローカルネットワークのアドレス（localhost、192.168.x.x、*.local など）でのみ使えます"
+  },
+  "关于 NaturalKana Helper": {
+    "en": "About NaturalKana Helper",
+    "ja": "NaturalKana Helper について"
+  },
+  "关闭": {
+    "en": "Close",
+    "ja": "閉じる"
+  },
+  "关闭窗口": {
+    "en": "Close window",
+    "ja": "ウインドウを閉じる"
+  },
+  "其他分类中有匹配项：": {
+    "en": "Matches in other tabs:",
+    "ja": "他のタブに一致項目があります："
+  },
+  "删除": {
+    "en": "Delete",
+    "ja": "削除"
+  },
+  "删除…": {
+    "en": "Delete…",
+    "ja": "削除…"
+  },
+  "删除历史记录失败。": {
+    "en": "Couldn’t delete the history entry.",
+    "ja": "履歴項目を削除できませんでした。"
+  },
+  "删除所选 (%@)": {
+    "en": "Delete Selected (%@)",
+    "ja": "選択項目を削除 (%@)"
+  },
+  "删除所选 (%@)…": {
+    "en": "Delete Selected (%@)…",
+    "ja": "選択項目を削除 (%@)…"
+  },
+  "删除所选…": {
+    "en": "Delete Selected…",
+    "ja": "選択項目を削除…"
+  },
+  "前往下载": {
+    "en": "Download Update",
+    "ja": "ダウンロードページを開く"
+  },
+  "剪切": {
+    "en": "Cut",
+    "ja": "カット"
+  },
+  "功能关闭，或尚未同意发送草稿": {
+    "en": "Off, or sending drafts hasn't been allowed yet",
+    "ja": "オフになっているか、下書きの送信がまだ許可されていません"
+  },
+  "协议": {
+    "en": "Protocol",
+    "ja": "プロトコル"
+  },
+  "历史记录": {
+    "en": "History",
+    "ja": "履歴"
+  },
+  "历史记录…": {
+    "en": "History…",
+    "ja": "履歴…"
+  },
+  "历史记录… (%@)": {
+    "en": "History… (%@)",
+    "ja": "履歴… (%@)"
+  },
+  "历史记录已清空。": {
+    "en": "History cleared.",
+    "ja": "履歴を消去しました。"
+  },
+  "原句已通顺时默认仅提供更礼貌的说法。": {
+    "en": "By default, natural sentences offer only more polite alternatives.",
+    "ja": "既定では自然な文にはより丁寧な言い換えのみ表示します。"
+  },
+  "原句或选区已经变了，未替换。建议已复制，请重新选中原句。": {
+    "en": "The original text or selection changed, so nothing was replaced. The suggestion was copied; select the original text again.",
+    "ja": "原文または選択範囲が変わったため、置き換えませんでした。候補をコピーしました。原文を選び直してください。"
+  },
+  "原句理解：%@": {
+    "en": "Reading: %@",
+    "ja": "元の解釈：%@"
+  },
+  "原句语法通顺": {
+    "en": "The grammar is natural",
+    "ja": "文法は自然です"
+  },
+  "原句语法通顺，也可以换个语气：": {
+    "en": "The grammar is natural. Other tones:",
+    "ja": "文法は自然です。別の言い方："
+  },
+  "原句通顺时也给口语版": {
+    "en": "Casual variants for natural sentences",
+    "ja": "自然な文にもくだけた表現を提案"
+  },
+  "原意：%@": {
+    "en": "Intent: %@",
+    "ja": "意図：%@"
+  },
+  "双模型评选": {
+    "en": "Compare two models",
+    "ja": "2 つのモデルで比較"
+  },
+  "反馈问题…": {
+    "en": "Report an Issue…",
+    "ja": "問題を報告…"
+  },
+  "发现新版本 %@": {
+    "en": "New Version Available (%@)",
+    "ja": "新しいバージョン %@ が利用可能です"
+  },
+  "取消": {
+    "en": "Cancel",
+    "ja": "キャンセル"
+  },
+  "取消忽略": {
+    "en": "Restore",
+    "ja": "元に戻す"
+  },
+  "取消选择": {
+    "en": "Deselect",
+    "ja": "選択解除"
+  },
+  "取词与定位": {
+    "en": "Text & Positioning",
+    "ja": "テキスト取得と配置"
+  },
+  "口语": {
+    "en": "Casual",
+    "ja": "カジュアル"
+  },
+  "口语与礼貌": {
+    "en": "Casual & Polite",
+    "ja": "くだけた表現と丁寧語"
+  },
+  "同时请求两家服务商并择优，每次最多 3 个请求。": {
+    "en": "Queries two providers per check (up to 3 requests).",
+    "ja": "2 つのプロバイダーに同時送信して比較します（最大 3 リクエスト）。"
+  },
+  "增强浏览器与 Electron 应用定位": {
+    "en": "Enhanced browser & Electron positioning",
+    "ja": "ブラウザー・Electron アプリの位置取得を強化"
+  },
+  "备选：%@": {
+    "en": "Alternatives: %@",
+    "ja": "別案：%@"
+  },
+  "复制": {
+    "en": "Copy",
+    "ja": "コピー"
+  },
+  "复制制卡指令": {
+    "en": "Copy Agent Prompt",
+    "ja": "Agent 指示をコピー"
+  },
+  "复制制卡指令 (%@)": {
+    "en": "Copy Agent Prompt (%@)",
+    "ja": "Agent 指示をコピー (%@)"
+  },
+  "复制原句": {
+    "en": "Copy Original",
+    "ja": "元の文をコピー"
+  },
+  "复制句子": {
+    "en": "Copy Sentence",
+    "ja": "文をコピー"
+  },
+  "复制采纳句（按住 ⌥ 复制 <b> 高亮 HTML）": {
+    "en": "Copy sentence (⌥-click for <b> HTML)",
+    "ja": "採用文をコピー（⌥クリックで <b> HTML）"
+  },
+  "多模型对比": {
+    "en": "Model Comparison",
+    "ja": "モデル比較"
+  },
+  "好": {
+    "en": "OK",
+    "ja": "OK"
+  },
+  "密钥与连接": {
+    "en": "API Key & Connection",
+    "ja": "API キーと接続"
+  },
+  "密钥在本机加密保存，更新应用免输系统密码。": {
+    "en": "Encrypted locally; no password prompt after updates.",
+    "ja": "端末内に暗号化保存され、更新時もパスワード入力は不要です。"
+  },
+  "密钥验证失败（HTTP 401），请检查密钥及接口地区": {
+    "en": "Key rejected (HTTP 401). Check the key and the endpoint region",
+    "ja": "キーの認証に失敗しました（HTTP 401）。キーとエンドポイントのリージョンを確認してください"
+  },
+  "对比接口地址": {
+    "en": "Comparison endpoint",
+    "ja": "比較先の URL"
+  },
+  "对比服务商": {
+    "en": "Comparison provider",
+    "ja": "比較するサービス"
+  },
+  "对比模型 ID": {
+    "en": "Comparison model ID",
+    "ja": "比較先のモデル ID"
+  },
+  "将所选标为已制卡": {
+    "en": "Mark Selected as Added",
+    "ja": "選択項目を作成済みにする"
+  },
+  "将所选标为已制卡 (%@)": {
+    "en": "Mark Selected as Added (%@)",
+    "ja": "選択項目を作成済みにする (%@)"
+  },
+  "将所选标为已忽略": {
+    "en": "Mark Selected as Ignored",
+    "ja": "選択項目を無視にする"
+  },
+  "将所选标为已忽略 (%@)": {
+    "en": "Mark Selected as Ignored (%@)",
+    "ja": "選択項目を無視にする (%@)"
+  },
+  "尚未取得当前行文字；未联网": {
+    "en": "The current line hasn't been read yet; nothing was sent",
+    "ja": "現在の行をまだ取得していません（未送信）"
+  },
+  "已删除": {
+    "en": "Deleted",
+    "ja": "削除しました"
+  },
+  "已删除“%@”。": {
+    "en": "Deleted “%@”.",
+    "ja": "「%@」を削除しました。"
+  },
+  "已制卡": {
+    "en": "Added",
+    "ja": "作成済み"
+  },
+  "已复制 (%@)": {
+    "en": "Copied (%@)",
+    "ja": "コピー済み (%@)"
+  },
+  "已忽略": {
+    "en": "Ignored",
+    "ja": "無視"
+  },
+  "已忽略的句子不会进入待制卡列表，再次采纳同一句也不会重复出现。": {
+    "en": "Ignored sentences stay out of Inbox, even if you accept the same sentence again.",
+    "ja": "無視した文は候補リストに入らず、同じ文を再度採用しても再表示されません。"
+  },
+  "已批量更新": {
+    "en": "Updated",
+    "ja": "更新しました"
+  },
+  "已授权": {
+    "en": "Granted",
+    "ja": "許可済み"
+  },
+  "已是最新版本": {
+    "en": "You’re Up to Date",
+    "ja": "最新バージョンです"
+  },
+  "已标为已制卡": {
+    "en": "Marked as Added",
+    "ja": "作成済みにしました"
+  },
+  "已清空已制卡": {
+    "en": "Cleared Added",
+    "ja": "作成済みを消去しました"
+  },
+  "已清空已忽略": {
+    "en": "Cleared Ignored",
+    "ja": "無視した項目を消去しました"
+  },
+  "已移回待挑选": {
+    "en": "Moved to Inbox",
+    "ja": "候補に戻しました"
+  },
+  "已识别为%@，这种语言的建议已关闭；可在设置的“语言”中开启。": {
+    "en": "Detected as %@; suggestions for this language are off. Turn them on under Languages in Settings.",
+    "ja": "%@と判定しましたが、この言語の提案はオフです。設定の「言語」でオンにできます。"
+  },
+  "已达到本机今日请求上限": {
+    "en": "Today's request limit on this device has been reached",
+    "ja": "この端末の本日のリクエスト上限に達しました"
+  },
+  "帮助": {
+    "en": "Help",
+    "ja": "ヘルプ"
+  },
+  "建议": {
+    "en": "Suggestions",
+    "ja": "提案"
+  },
+  "建议上限：%@ 条": {
+    "en": "Max suggestions: %@",
+    "ja": "候補の上限：%@ 件"
+  },
+  "建议数量上限": {
+    "en": "Max suggestions",
+    "ja": "候補の上限"
+  },
+  "当前句子与建议语言不符，或属于翻译/指令内容；未联网": {
+    "en": "The sentence doesn't match the suggestion language, or is a translation/instruction request; nothing was sent",
+    "ja": "文が提案の言語と一致しないか、翻訳・指示の依頼です（未送信）"
+  },
+  "当前版本 %@（构建 %@）已是最新正式版。": {
+    "en": "NaturalKana Helper %@ (build %@) is currently the newest version available.",
+    "ja": "現在のバージョン %@（ビルド %@）は最新の正式版です。"
+  },
+  "当前版本：%@（构建 %@）": {
+    "en": "Current version: %@ (build %@)",
+    "ja": "現在のバージョン：%@（ビルド %@）"
+  },
+  "当前输入框或应用禁止建议；未联网": {
+    "en": "This field or app doesn't allow suggestions; nothing was sent",
+    "ja": "この入力欄またはアプリでは提案できません（未送信）"
+  },
+  "当前送检文字不足 %@ 字；未联网": {
+    "en": "Fewer than %@ characters; nothing was sent",
+    "ja": "文字数が %@ 文字未満です（未送信）"
+  },
+  "待挑选": {
+    "en": "Inbox",
+    "ja": "候補"
+  },
+  "待机": {
+    "en": "Idle",
+    "ja": "待機中"
+  },
+  "快捷键 %@ 已被其他软件占用，请换一个。": {
+    "en": "The shortcut %@ is used by another app. Choose another.",
+    "ja": "ショートカット %@ は他のアプリが使用しています。別のキーにしてください。"
+  },
+  "快捷键 %@ 被其他软件占用了，只能从这里检查。": {
+    "en": "The shortcut %@ is used by another app; check from this menu instead.",
+    "ja": "ショートカット %@ は他のアプリが使用しています。このメニューからチェックしてください。"
+  },
+  "忽略": {
+    "en": "Ignore",
+    "ja": "無視"
+  },
+  "忽略此句": {
+    "en": "Ignore Sentence",
+    "ja": "この文を無視"
+  },
+  "恢复默认": {
+    "en": "Restore Defaults",
+    "ja": "初期値に戻す"
+  },
+  "恢复默认地址": {
+    "en": "Restore Default URL",
+    "ja": "既定の URL に戻す"
+  },
+  "我想表达…": {
+    "en": "What I meant…",
+    "ja": "伝えたいこと…"
+  },
+  "打开“辅助功能”设置…": {
+    "en": "Open Accessibility Settings…",
+    "ja": "「アクセシビリティ」設定を開く…"
+  },
+  "打开发布页": {
+    "en": "Open Releases Page",
+    "ja": "リリースページを開く"
+  },
+  "打开设置…": {
+    "en": "Open Settings…",
+    "ja": "設定を開く…"
+  },
+  "拖动可移动建议框，双击恢复默认位置": {
+    "en": "Drag to move the suggestion panel; double-click to reset its position",
+    "ja": "ドラッグで候補パネルを移動、ダブルクリックで元の位置に戻します"
+  },
+  "按下快捷键…": {
+    "en": "Press shortcut…",
+    "ja": "ショートカットを押してください…"
+  },
+  "按原意改写": {
+    "en": "Rewritten for your intent",
+    "ja": "意図に合わせた書き換え"
+  },
+  "按数字键采用 · ⌥+数字查看解释 · Esc 关闭": {
+    "en": "Number key to use · ⌥+number to explain · Esc to close",
+    "ja": "数字キーで採用 · ⌥+数字で解説 · Esc で閉じる"
+  },
+  "接口兼容": {
+    "en": "API Compatibility",
+    "ja": "API 互換性"
+  },
+  "接口兼容（%@）": {
+    "en": "API Compatibility (%@)",
+    "ja": "API 互換設定（%@）"
+  },
+  "接口地址": {
+    "en": "Endpoint URL",
+    "ja": "エンドポイント URL"
+  },
+  "接口或模型不存在（HTTP 404），请检查接口地址和模型 ID": {
+    "en": "Endpoint or model not found (HTTP 404). Check the endpoint URL and model ID",
+    "ja": "エンドポイントまたはモデルが見つかりません（HTTP 404）。URL とモデル ID を確認してください"
+  },
+  "搜索历史…": {
+    "en": "Search",
+    "ja": "検索"
+  },
+  "撤销": {
+    "en": "Undo",
+    "ja": "取り消す"
+  },
+  "收起": {
+    "en": "Collapse",
+    "ja": "閉じる"
+  },
+  "改善 Chrome、VS Code 等应用的取词定位，可能触发无障碍提示。": {
+    "en": "Improves caret tracking in Chrome and Electron; may show a screen-reader notice.",
+    "ja": "Chrome や Electron での文取得と追従を改善します（スクリーンリーダー通知が出る場合があります）。"
+  },
+  "整理": {
+    "en": "Manage",
+    "ja": "整理"
+  },
+  "无": {
+    "en": "None",
+    "ja": "なし"
+  },
+  "无法删除密钥。": {
+    "en": "Couldn't delete the key.",
+    "ja": "キーを削除できませんでした。"
+  },
+  "无法更改登录项，请在“系统设置 → 通用 → 登录项”里手动添加。": {
+    "en": "Couldn't change the login item. Add it in System Settings → General → Login Items.",
+    "ja": "ログイン項目を変更できませんでした。「システム設定 → 一般 → ログイン項目」で追加してください。"
+  },
+  "无法读取历史记录文件。": {
+    "en": "Couldn’t read the history file.",
+    "ja": "履歴ファイルを読み込めませんでした。"
+  },
+  "无法连接 GitHub 获取最新版本，请检查网络后重试，或直接打开发布页查看。": {
+    "en": "Couldn’t reach GitHub to check for updates. Check your connection and try again, or open the Releases page directly.",
+    "ja": "GitHub に接続して最新バージョンを確認できませんでした。ネットワークを確認して再試行するか、リリースページを直接開いてください。"
+  },
+  "无需修改": {
+    "en": "Already natural",
+    "ja": "修正不要"
+  },
+  "日语": {
+    "en": "Japanese",
+    "ja": "日本語"
+  },
+  "日语方言": {
+    "en": "Japanese dialect",
+    "ja": "日本語の方言"
+  },
+  "暂无已制卡的句子": {
+    "en": "No Added Sentences",
+    "ja": "作成済みの文はありません"
+  },
+  "暂无已忽略的句子": {
+    "en": "No Ignored Sentences",
+    "ja": "無視した文はありません"
+  },
+  "暂无待挑选的句子": {
+    "en": "No Sentences in Inbox",
+    "ja": "候補の文はありません"
+  },
+  "更多详情": {
+    "en": "Details",
+    "ja": "詳細"
+  },
+  "更新历史状态失败。": {
+    "en": "Couldn’t update the history entry status.",
+    "ja": "履歴のステータスを更新できませんでした。"
+  },
+  "更新日志": {
+    "en": "Changelog",
+    "ja": "更新履歴"
+  },
+  "最新版本：%@": {
+    "en": "Latest version: %@",
+    "ja": "最新バージョン：%@"
+  },
+  "有选区查选区，否则查光标所在句。": {
+    "en": "Checks the selection, or the sentence at the cursor.",
+    "ja": "選択範囲、または未選択時はカーソル位置の文をチェックします。"
+  },
+  "服务商": {
+    "en": "Provider",
+    "ja": "サービス提供元"
+  },
+  "服务商与模型": {
+    "en": "Provider & Model",
+    "ja": "プロバイダーとモデル"
+  },
+  "服务商已响应，但返回内容不符合候选 JSON 格式，请重试或检查模型兼容性": {
+    "en": "The provider replied, but not in the expected JSON format. Try again or check model compatibility",
+    "ja": "応答はありましたが、候補の JSON 形式ではありませんでした。再試行するか、モデルの互換性を確認してください"
+  },
+  "服务商拒绝生成此内容，请调整草稿后重试": {
+    "en": "The provider refused to generate this content. Edit the draft and try again",
+    "ja": "サービス提供元がこの内容の生成を拒否しました。下書きを変えて再試行してください"
+  },
+  "服务商拒绝访问（HTTP 403），请检查账户和模型权限": {
+    "en": "Access denied (HTTP 403). Check your account and model permissions",
+    "ja": "アクセスが拒否されました（HTTP 403）。アカウントとモデルの権限を確認してください"
+  },
+  "服务商暂时出错（HTTP %@），请稍后重试": {
+    "en": "The provider had a temporary error (HTTP %@). Try again later",
+    "ja": "サービス提供元で一時的なエラーが発生しました（HTTP %@）。しばらくしてから再試行してください"
+  },
+  "服务商请求失败（HTTP %@），请检查服务商配置": {
+    "en": "Request failed (HTTP %@). Check the provider settings",
+    "ja": "リクエストに失敗しました（HTTP %@）。サービス提供元の設定を確認してください"
+  },
+  "服务商返回余额或额度不足，请检查服务商账户": {
+    "en": "The provider reports insufficient balance or quota. Check your provider account",
+    "ja": "残高または利用枠が不足しています。サービス提供元のアカウントを確認してください"
+  },
+  "服务商限制了请求（HTTP 429），请稍后重试并检查账户限额": {
+    "en": "Rate limited by the provider (HTTP 429). Try again later and check your account limits",
+    "ja": "リクエストが制限されました（HTTP 429）。しばらくしてから再試行し、アカウントの上限を確認してください"
+  },
+  "未授权": {
+    "en": "Not granted",
+    "ja": "未許可"
+  },
+  "未能核对这段原意，请直接描述你想表达的意思": {
+    "en": "Could not compare this intent. Describe directly what you want to say.",
+    "ja": "この意図は照合できませんでした。伝えたい内容をそのまま書いてください。"
+  },
+  "本地密钥加密失败，请重试。": {
+    "en": "Failed to encrypt local API keys. Please try again.",
+    "ja": "ローカル API キーの暗号化に失敗しました。もう一度お試しください。"
+  },
+  "本地密钥文件读写失败（错误 %@）。": {
+    "en": "Couldn’t read or write the local key file (error %@).",
+    "ja": "ローカルキーファイルの読み書きに失敗しました（エラー %@）。"
+  },
+  "本地密钥文件路径不安全，已拒绝读写。": {
+    "en": "Local key file path is unsafe; access was refused.",
+    "ja": "ローカルキーファイルのパスが安全ではないため、読み書きを拒否しました。"
+  },
+  "本次联网耗时 %.2f 秒": {
+    "en": "Request took %.2f s",
+    "ja": "今回の通信時間：%.2f 秒"
+  },
+  "查看发布页": {
+    "en": "View Releases",
+    "ja": "リリースページを見る"
+  },
+  "标出改动": {
+    "en": "Highlight changes",
+    "ja": "変更箇所を強調"
+  },
+  "标记为已制卡": {
+    "en": "Mark as Added",
+    "ja": "作成済みにする"
+  },
+  "核对": {
+    "en": "Check",
+    "ja": "確認"
+  },
+  "检查当前句": {
+    "en": "Check current sentence",
+    "ja": "現在の文をチェック"
+  },
+  "检查当前句子": {
+    "en": "Check Current Sentence",
+    "ja": "現在の文をチェック"
+  },
+  "检查更新…": {
+    "en": "Check for Updates…",
+    "ja": "アップデートを確認…"
+  },
+  "检查更新失败": {
+    "en": "Update Check Failed",
+    "ja": "アップデートの確認に失敗しました"
+  },
+  "检查语言": {
+    "en": "Check language",
+    "ja": "チェック対象言語"
+  },
+  "模型 ID 不能含空格；请填写服务商 API 文档中的 ID": {
+    "en": "A model ID can't contain spaces; use the ID from the provider's API docs",
+    "ja": "モデル ID に空白は使えません。サービス提供元の API ドキュメントにある ID を入力してください"
+  },
+  "模型不存在或无访问权限，请核对 API 模型 ID": {
+    "en": "The model doesn't exist or you have no access. Check the API model ID",
+    "ja": "モデルが存在しないか、アクセス権がありません。API モデル ID を確認してください"
+  },
+  "模型不支持当前参数；请在接口兼容设置中调整 JSON 格式或输出参数": {
+    "en": "The model doesn't support these parameters; adjust the JSON format or output settings under API Compatibility",
+    "ja": "モデルがこのパラメータに対応していません。「API 互換性」で JSON 形式や出力パラメータを調整してください"
+  },
+  "模型回复达到输出长度上限，内容被截断；可缩短草稿或使用非思考模式": {
+    "en": "The reply hit the output length limit and was cut off; shorten the draft or use non-thinking mode",
+    "ja": "応答が出力の上限に達して途中で切れました。下書きを短くするか、思考モードをオフにしてください"
+  },
+  "模型未能判断这句话": {
+    "en": "The model couldn't assess this sentence",
+    "ja": "モデルはこの文を判断できませんでした"
+  },
+  "模型返回了 %@ 条候选，但都未通过格式、语言或重复内容检查": {
+    "en": "The model returned %@ candidates, but none passed the format, language or duplicate checks",
+    "ja": "モデルが %@ 件の候補を返しましたが、形式・言語・重複のチェックをすべて通りませんでした"
+  },
+  "模型返回了空候选；这不代表原句一定自然": {
+    "en": "The model returned no candidates; this doesn't mean the sentence is natural",
+    "ja": "モデルは候補を返しませんでした。元の文が自然という意味ではありません"
+  },
+  "正在核对原意…": {
+    "en": "Comparing with your intent…",
+    "ja": "意図と照合中…"
+  },
+  "正在测试…": {
+    "en": "Testing…",
+    "ja": "テスト中…"
+  },
+  "正在检查更新…": {
+    "en": "Checking for Updates…",
+    "ja": "アップデートを確認中…"
+  },
+  "正在获取建议…": {
+    "en": "Getting suggestions…",
+    "ja": "候補を取得中…"
+  },
+  "正在解释…": {
+    "en": "Explaining…",
+    "ja": "解説中…"
+  },
+  "正在请求，请稍候；无需重复点击": {
+    "en": "Requesting, please wait; no need to click again",
+    "ja": "リクエスト中です。そのままお待ちください"
+  },
+  "此操作只会删除本地 history.json 中的记录，不会影响 Anki 中已创建的卡片。": {
+    "en": "This only removes entries from local history.json and will not affect cards already created in Anki.",
+    "ja": "ローカルの history.json から削除されるだけで、Anki に作成済みのカードには影響しません。"
+  },
+  "每日上限": {
+    "en": "Daily limit",
+    "ja": "1 日の上限"
+  },
+  "没有符合筛选条件的记录": {
+    "en": "No entries match your filters",
+    "ja": "条件に一致する履歴がありません"
+  },
+  "法语": {
+    "en": "French",
+    "ja": "フランス語"
+  },
+  "流行": {
+    "en": "Trendy",
+    "ja": "流行語も"
+  },
+  "测试": {
+    "en": "Test",
+    "ja": "テスト"
+  },
+  "清空全部历史": {
+    "en": "Clear All History",
+    "ja": "すべての履歴を消去"
+  },
+  "清空全部历史…": {
+    "en": "Clear All History…",
+    "ja": "すべての履歴を消去…"
+  },
+  "清空历史记录失败。": {
+    "en": "Couldn’t clear history.",
+    "ja": "履歴を消去できませんでした。"
+  },
+  "清空已制卡": {
+    "en": "Clear Added",
+    "ja": "作成済みを消去"
+  },
+  "清空已制卡…": {
+    "en": "Clear Added…",
+    "ja": "作成済みを消去…"
+  },
+  "清空已忽略": {
+    "en": "Clear Ignored",
+    "ja": "無視した項目を消去"
+  },
+  "清空已忽略…": {
+    "en": "Clear Ignored…",
+    "ja": "無視した項目を消去…"
+  },
+  "清除": {
+    "en": "Clear",
+    "ja": "クリア"
+  },
+  "清除搜索": {
+    "en": "Clear search",
+    "ja": "検索をクリア"
+  },
+  "用中文等熟悉的语言填写你想表达的意思…": {
+    "en": "Describe what you meant in any language…",
+    "ja": "伝えたい意味を日本語や中国語などで入力…"
+  },
+  "用于原句释义、原意核对与修改说明。": {
+    "en": "Used for reader meaning, intent checks, and explanations.",
+    "ja": "伝わり方・意図確認・変更理由の表示言語です。"
+  },
+  "用于读取选中文本并原位替换。": {
+    "en": "Required to read and replace selected text.",
+    "ja": "テキストの読み取りと置換に必要です。"
+  },
+  "界面与历史": {
+    "en": "Interface & History",
+    "ja": "表示と履歴"
+  },
+  "界面语言": {
+    "en": "Interface language",
+    "ja": "表示言語"
+  },
+  "留空则使用主模型": {
+    "en": "Blank uses primary model",
+    "ja": "空欄ならメインモデル"
+  },
+  "登录时自动启动": {
+    "en": "Open at login",
+    "ja": "ログイン時に自動で開く"
+  },
+  "目标语言": {
+    "en": "Target Language",
+    "ja": "対象言語"
+  },
+  "确定删除所选的 %@ 条历史记录吗？": {
+    "en": "Delete %@ selected history entries?",
+    "ja": "選択した %@ 件の履歴項目を削除しますか？"
+  },
+  "确定删除这条历史记录吗？": {
+    "en": "Delete this history entry?",
+    "ja": "この履歴項目を削除しますか？"
+  },
+  "确定清空全部历史记录吗？": {
+    "en": "Clear all history entries?",
+    "ja": "すべての履歴を消去しますか？"
+  },
+  "确定清空全部已制卡记录吗？": {
+    "en": "Clear all added entries?",
+    "ja": "作成済みの履歴をすべて消去しますか？"
+  },
+  "确定清空全部已忽略记录吗？": {
+    "en": "Clear all ignored entries?",
+    "ja": "無視した履歴をすべて消去しますか？"
+  },
+  "礼貌": {
+    "en": "Polite",
+    "ja": "丁寧"
+  },
+  "移回待挑选": {
+    "en": "Move to Inbox",
+    "ja": "候補に戻す"
+  },
+  "稍后": {
+    "en": "Later",
+    "ja": "後で"
+  },
+  "等待停顿": {
+    "en": "Waiting for a pause",
+    "ja": "入力の区切りを待っています"
+  },
+  "等待当前拼写转换完成；未联网": {
+    "en": "Waiting for the current conversion to finish; nothing was sent",
+    "ja": "変換が終わるのを待っています（未送信）"
+  },
+  "粘贴": {
+    "en": "Paste",
+    "ja": "ペースト"
+  },
+  "粘贴 API 密钥…": {
+    "en": "Paste API key…",
+    "ja": "API キーを貼り付け…"
+  },
+  "系统与权限": {
+    "en": "System & Permissions",
+    "ja": "システムと権限"
+  },
+  "缓存命中，无需联网": {
+    "en": "From cache, no network needed",
+    "ja": "キャッシュを使用（通信なし）"
+  },
+  "编辑": {
+    "en": "Edit",
+    "ja": "編集"
+  },
+  "网络用语": {
+    "en": "Internet slang",
+    "ja": "ネットスラング"
+  },
+  "网络连接失败，请检查网络和接口地址后重试": {
+    "en": "Network connection failed. Check your network and endpoint URL, then try again",
+    "ja": "ネットワークに接続できません。ネットワークとエンドポイント URL を確認して再試行してください"
+  },
+  "自动": {
+    "en": "Automatic",
+    "ja": "自動"
+  },
+  "自动识别每句语种；纯汉字短句等难以区分时按回退语言处理。": {
+    "en": "Detects language per sentence; ambiguous text (like short kanji phrases) uses the fallback language.",
+    "ja": "文ごとに言語を自動判別し、漢字のみの短文など判別しにくい場合は上の言語として扱います。"
+  },
+  "自定义": {
+    "en": "Custom",
+    "ja": "カスタム"
+  },
+  "自定义随机度": {
+    "en": "Custom temperature",
+    "ja": "温度を指定"
+  },
+  "英语": {
+    "en": "English",
+    "ja": "英語"
+  },
+  "补充原意以核对差别": {
+    "en": "Clarify intent to compare",
+    "ja": "意図を補って違いを確認"
+  },
+  "表达风格": {
+    "en": "Style & Tone",
+    "ja": "文体・スタイル"
+  },
+  "解释第 %@ 条建议": {
+    "en": "Explain suggestion %@",
+    "ja": "候補 %@ を解説"
+  },
+  "解释语言": {
+    "en": "Explanation Language",
+    "ja": "説明言語"
+  },
+  "记录改写历史": {
+    "en": "Record rewrite history",
+    "ja": "言い換え履歴を保存"
+  },
+  "设置…": {
+    "en": "Settings…",
+    "ja": "設定…"
+  },
+  "评选模型 ID": {
+    "en": "Judge model ID",
+    "ja": "評価モデル ID"
+  },
+  "语体": {
+    "en": "Register",
+    "ja": "文体"
+  },
+  "语言": {
+    "en": "Languages",
+    "ja": "言語"
+  },
+  "说明：%@": {
+    "en": "Note: %@",
+    "ja": "説明：%@"
+  },
+  "请保存所选服务商的 API 密钥": {
+    "en": "Save the API key for the selected provider",
+    "ja": "選択したサービス提供元の API キーを保存してください"
+  },
+  "请先勾选需要制卡的句子": {
+    "en": "Select sentences to turn into Anki cards first",
+    "ja": "先にカードにしたい文を選択してください"
+  },
+  "请先在“系统设置 → 隐私与安全性 → 辅助功能”里允许 NaturalKana Helper，再按 %@。": {
+    "en": "First allow NaturalKana Helper in System Settings → Privacy & Security → Accessibility, then press %@.",
+    "ja": "先に「システム設定 → プライバシーとセキュリティ → アクセシビリティ」で NaturalKana Helper を許可してから、%@ を押してください。"
+  },
+  "请先填写接口地址": {
+    "en": "Enter endpoint URL first",
+    "ja": "先に URL を入力"
+  },
+  "请先填写模型 ID": {
+    "en": "Enter model ID first",
+    "ja": "先にモデル ID を入力"
+  },
+  "请先选中要检查的那一句，再按 %@。": {
+    "en": "Select the sentence to check, then press %@.",
+    "ja": "確認したい文を選択してから、%@ を押してください。"
+  },
+  "请先配置密钥": {
+    "en": "Enter API key first",
+    "ja": "先にキーを設定"
+  },
+  "请填写有效的接口地址（https://，本机或局域网服务可用 http://）和模型 ID": {
+    "en": "Enter a valid endpoint URL (https://, or http:// for this device or the local network) and a model ID",
+    "ja": "有効なエンドポイント URL（https://。この端末やローカルネットワークなら http:// も可）とモデル ID を入力してください"
+  },
+  "请求参数被拒绝（HTTP %@），请检查模型是否支持 JSON Schema、非思考模式等参数": {
+    "en": "Request parameters rejected (HTTP %@). Check whether the model supports JSON Schema, non-thinking mode and similar parameters",
+    "ja": "リクエストのパラメータが拒否されました（HTTP %@）。モデルが JSON Schema や思考モードのオフなどに対応しているか確認してください"
+  },
+  "请求完成": {
+    "en": "Done",
+    "ja": "完了"
+  },
+  "请求未完成，发生了未识别的错误，请重试": {
+    "en": "The request didn't finish because of an unknown error. Try again",
+    "ja": "不明なエラーでリクエストが完了しませんでした。もう一度お試しください"
+  },
+  "请求超时（20 秒），请稍后重试；兼容的 Qwen 模型可开启非思考模式": {
+    "en": "The request timed out (20 s). Try again later; supported Qwen models can use non-thinking mode",
+    "ja": "リクエストがタイムアウトしました（20 秒）。しばらくしてから再試行してください。対応する Qwen モデルは思考モードをオフにできます"
+  },
+  "请求限额": {
+    "en": "Request Quota",
+    "ja": "リクエスト上限"
+  },
+  "请选择字母或数字，并搭配 Control、Option 或 Command；不要使用常用编辑快捷键。": {
+    "en": "Choose a letter or number with Control, Option, or Command. Avoid common editing shortcuts.",
+    "ja": "英数字と Control、Option、Command のいずれかを組み合わせてください。一般的な編集ショートカットは使えません。"
+  },
+  "跟随系统": {
+    "en": "Same as system",
+    "ja": "システムと同じ"
+  },
+  "轻度": {
+    "en": "Light",
+    "ja": "控えめ"
+  },
+  "轻量级 macOS 菜单栏 AI 润色小助手": {
+    "en": "A lightweight macOS menu-bar AI phrasing helper",
+    "ja": "軽量な macOS メニューバー用 AI 言い換えアシスタント"
+  },
+  "辅助功能权限": {
+    "en": "Accessibility permission",
+    "ja": "アクセシビリティ権限"
+  },
+  "返回原建议": {
+    "en": "Back to original",
+    "ja": "元の候補に戻る"
+  },
+  "这个 App 不提供输入框里的文字。请先选中要检查的那一句，再按 %@。": {
+    "en": "This app doesn't share the text in its fields. Select the sentence to check, then press %@.",
+    "ja": "このアプリは入力欄のテキストを提供していません。チェックする文を選択してから %@ を押してください。"
+  },
+  "这是密码输入框，不会检查。": {
+    "en": "This is a password field; it is never checked.",
+    "ja": "パスワード入力欄はチェックしません。"
+  },
+  "连接失败": {
+    "en": "Connection failed",
+    "ja": "接続失敗"
+  },
+  "连接成功（%.2f 秒）": {
+    "en": "Connected (%.2fs)",
+    "ja": "接続成功（%.2f 秒）"
+  },
+  "连接测试": {
+    "en": "Connection test",
+    "ja": "接続テスト"
+  },
+  "退出": {
+    "en": "Quit",
+    "ja": "終了"
+  },
+  "适用服务商": {
+    "en": "Target provider",
+    "ja": "対象プロバイダー"
+  },
+  "选中的内容或当前句子超过 200 字。请缩小选区后再按 %@。": {
+    "en": "The selection or current sentence exceeds 200 characters. Select a smaller range, then press %@.",
+    "ja": "選択範囲または現在の文が200文字を超えています。選択範囲を狭めてから %@ を押してください。"
+  },
+  "通用": {
+    "en": "General",
+    "ja": "一般"
+  },
+  "通过 Agent 或手动标记为已制卡的句子会归档到这里。": {
+    "en": "Sentences added to Anki or marked as added are archived here.",
+    "ja": "Anki に追加または作成済みにした文がここに保管されます。"
+  },
+  "采纳建议后会自动进入这里；勾选值得记忆的句子，一键交由 Agent 总结错因并制卡。": {
+    "en": "Accepted rewrites appear here. Select the ones worth studying and copy the Agent prompt to summarize mistakes into Anki cards.",
+    "ja": "採用した言い換えがここに表示されます。覚えたい文を選択して Agent 指示をコピーすると、誤りの要点をまとめたカードを作成できます。"
+  },
+  "重做": {
+    "en": "Redo",
+    "ja": "やり直す"
+  },
+  "重试": {
+    "en": "Retry",
+    "ja": "再試行"
+  },
+  "长度参数": {
+    "en": "Token parameter",
+    "ja": "トークン長パラメータ"
+  },
+  "限制每日请求数": {
+    "en": "Limit daily requests",
+    "ja": "1 日のリクエスト数を制限"
+  },
+  "随机度数值": {
+    "en": "Temperature",
+    "ja": "温度"
+  },
+  "非思考模式": {
+    "en": "Non-thinking mode",
+    "ja": "思考モードをオフ"
+  },
+  "韩语": {
+    "en": "Korean",
+    "ja": "韓国語"
+  },
+  "高级": {
+    "en": "Advanced",
+    "ja": "詳細"
+  },
+  "默认回退语言": {
+    "en": "Fallback language",
+    "ja": "判別不能時の言語"
+  }
 }

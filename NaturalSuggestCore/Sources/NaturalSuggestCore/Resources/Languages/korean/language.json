@@ -4,6 +4,7 @@
   "promptName": "Korean",
   "locale": "ko",
   "testDraft": "저는 어제 친구가 만났어요.",
+  "exampleRewrite": "저는 어제 친구를 만났어요.",
   "registerTitles": {
     "casual": "반말",
     "polite": "존댓말"

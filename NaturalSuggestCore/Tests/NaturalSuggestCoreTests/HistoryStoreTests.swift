@@ -2,7 +2,6 @@ import Foundation
 import Testing
 import NaturalSuggestCore
 #if os(macOS)
-import Darwin
 import NaturalSuggestUI
 #endif
 
@@ -47,22 +46,27 @@ private func waitUntil(_ condition: @escaping @MainActor () -> Bool) async {
         #expect(decoded.recordHistory == false)
     }
 
-    @Test func lapisFieldsSanitizeRubyAndEnforceSingleSelector() {
-        #expect(LapisCardFields.sanitizePlainFurigana("<ruby>気<rp>(</rp><rt>き</rt><rp>)</rp></ruby>がする") == "気[き]がする")
-        #expect(LapisCardFields.sanitizePlainFurigana("<ruby>漢<rt>かん</rt></ruby><ruby>字<rt>じ</rt></ruby>") == "漢[かん]字[じ]")
-        #expect(LapisCardFields.sanitizePlainFurigana("食[た]べる") == "食[た]べる")
-
-        let fields = LapisCardFields(
-            Expression: "気がする",
-            ExpressionFurigana: "<ruby>気<rt>き</rt></ruby>がする",
-            IsClickCard: "yes",
-            IsSentenceCard: "x"
-        ).normalized()
-        #expect(fields.ExpressionFurigana == "気[き]がする")
-        #expect(fields.IsWordAndSentenceCard == "")
-        #expect(fields.IsClickCard == "x")
-        #expect(fields.IsSentenceCard == "")
-        #expect(fields.IsAudioCard == "")
+    @Test func legacyLapisFieldsJSONDecodesCleanlyWithoutBreakingHistoryEntry() throws {
+        let json = """
+        {
+          "id": "legacy-1",
+          "createdAt": "2026-12-20T05:00:00Z",
+          "language": "japanese",
+          "originalDraft": "雨が降るがする",
+          "acceptedText": "雨が降る気がする",
+          "register": "casual",
+          "cardStatus": "created",
+          "ankiNoteID": 123,
+          "ankiModel": "Lapis",
+          "ankiDeck": "Japanese::Mining",
+          "lapisFields": {"Expression": "気がする", "ExpressionFurigana": "気[き]がする"}
+        }
+        """
+        let entry = try JSONDecoder().decode(HistoryEntry.self, from: Data(json.utf8))
+        #expect(entry.id == "legacy-1")
+        #expect(entry.ankiNoteID == 123)
+        #expect(entry.ankiModel == "Lapis")
+        #expect(entry.ankiDeck == "Japanese::Mining")
     }
 
     @Test func highlightedHTMLAndMiscInfoEscapeSafely() {
@@ -185,7 +189,7 @@ private func waitUntil(_ condition: @escaping @MainActor () -> Bool) async {
     }
 
     #if os(macOS)
-    @Test func historyStoreRoundTripDeduplicatesUpdatesStatusAndWritesYomitanHTML() throws {
+    @Test func historyStoreRoundTripDeduplicatesAndUpdatesStatus() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("nk-history-\(UUID().uuidString)", isDirectory: true)
         let dir = root.appendingPathComponent("store", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: root) }
@@ -235,13 +239,6 @@ private func waitUntil(_ condition: @escaping @MainActor () -> Bool) async {
         #expect(updated[0].ankiNoteID == 123456789)
         #expect(updated[0].exportedAt != nil)
         #expect(updated[0].note == "Added")
-
-        // Yomitan HTML isolates `<p class="sentence" lang="ja">...</p>` from metadata.
-        let htmlURL = try store.writeYomitanReviewHTML(entries: updated)
-        let html = try String(contentsOf: htmlURL, encoding: .utf8)
-        #expect(html.contains("<p class=\"sentence\" lang=\"ja\">今日は雨が降る<b>気がする</b></p>"))
-        #expect(html.contains("<div class=\"meta\">"))
-        #expect(html.contains("表达主观感觉。"))
 
         try store.remove(id: "id-1")
         #expect(try store.load().isEmpty)
@@ -374,13 +371,6 @@ private func waitUntil(_ condition: @escaping @MainActor () -> Bool) async {
         try store.replaceAll(snapshot)
         #expect(try store.load().count == 3)
         #expect(store.pendingCount() == 1)
-
-        // Yomitan HTML includes progress toggle button while preserving isolated sentence node.
-        let htmlURL = try store.writeYomitanReviewHTML(entries: [p1])
-        let html = try String(contentsOf: htmlURL, encoding: .utf8)
-        #expect(html.contains("<p class=\"sentence\" lang=\"ja\">今日は雨が降る<b>気がする</b></p>"))
-        #expect(html.contains("data-done-for=\"p1\""))
-        #expect(html.contains("nk_yomitan_done"))
     }
 
     @Test func ankiModelAndDeckDecodeAndBatchIDStatusUpdate() throws {
@@ -563,6 +553,70 @@ private func waitUntil(_ condition: @escaping @MainActor () -> Bool) async {
         #expect(toggled == false)
         configured.onOpenShortcutSettings?()
         #expect(openedShortcuts == true)
+
+        var recorded: (HelperShortcut, HelperShortcut)?
+        var recordingState: Bool?
+        var openedAccessibility = false
+        let extended = StandaloneAppControls(
+            isConfigured: true,
+            launchAtLogin: false,
+            checkShortcut: .check,
+            selectShortcut: .selectAndCheck,
+            accessibilityGranted: true,
+            onUpdateShortcuts: { check, select in
+                recorded = (check, select)
+                return nil
+            },
+            onSetShortcutRecording: { recordingState = $0 },
+            onOpenAccessibilitySettings: { openedAccessibility = true }
+        )
+        #expect(extended.checkShortcut == .check)
+        #expect(extended.selectShortcut == .selectAndCheck)
+        #expect(extended.accessibilityGranted == true)
+        extended.onSetShortcutRecording?(true)
+        #expect(recordingState == true)
+        #expect(extended.onUpdateShortcuts?(HelperShortcut(keyCode: 34, modifiers: HelperShortcut.control | HelperShortcut.option), .selectAndCheck) == nil)
+        #expect(recorded?.0.label == "⌃⌥I")
+        extended.onOpenAccessibilitySettings?()
+        #expect(openedAccessibility == true)
+    }
+
+    @Test func normalizeForStandaloneHelperEnforcesInvariants() {
+        var settings = SuggestionSettings()
+        settings.consent = false
+        settings.enabled = false
+        settings.disabledSuggestionLanguages = ["chinese", "english"]
+        settings.minimumLength = 8
+        settings.blockedApps = ["com.example.app"]
+        settings.normalizeForStandaloneHelper()
+        #expect(settings.consent == true)
+        #expect(settings.enabled == true)
+        #expect(settings.disabledSuggestionLanguages.isEmpty)
+        #expect(settings.minimumLength == 1)
+        #expect(settings.blockedApps.isEmpty)
+    }
+
+    @Test func providerExampleModelIDsAreNonEmptyAndWhitespaceFree() {
+        for kind in ProviderKind.allCases {
+            #expect(!kind.exampleModelID.isEmpty)
+            #expect(!kind.exampleModelID.contains(where: { $0.isWhitespace || $0.isNewline }))
+        }
+    }
+
+    @Test @MainActor func dailyBudgetUsedTodayTracksCurrentDayOnly() {
+        let suiteName = "nk-budget-test-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let budget = DailyBudget(defaults: defaults)
+        let day1 = Date(timeIntervalSince1970: 1_760_000_000)
+        let day2 = day1.addingTimeInterval(86_400)
+        #expect(budget.usedToday(now: day1) == 0)
+        #expect(budget.reserve(3, limit: 10, now: day1) == true)
+        #expect(budget.usedToday(now: day1) == 3)
+        #expect(budget.usedToday(now: day2) == 0)
+        #expect(budget.reserve(2, limit: 10, now: day2) == true)
+        #expect(budget.usedToday(now: day2) == 2)
     }
 
     @Test func batchRemoveDeletesOnlySelectedIDs() throws {
@@ -588,190 +642,6 @@ private func waitUntil(_ condition: @escaping @MainActor () -> Bool) async {
         try store.remove(ids: ["r1", "r3"])
         let remaining = try store.load()
         #expect(remaining.map(\.id) == ["r2"])
-    }
-
-    @Test func browserServerEnforcesAuthAndSyncsTwoWay() async throws {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("nk-hist-srv-\(UUID().uuidString)", isDirectory: true)
-        let dir = root.appendingPathComponent("store", isDirectory: true)
-        defer { try? FileManager.default.removeItem(at: root) }
-
-        let store = HistoryStore(directory: dir)
-        let entry1 = HistoryEntry(
-            id: "s1",
-            createdAt: "2026-12-21T01:00:00Z",
-            language: .japanese,
-            originalDraft: "今日は雨が降るがする",
-            acceptedText: "今日は雨が降る気がする",
-            register: .casual,
-            segments: [
-                SuggestionSpan(text: "今日は雨が降る", changed: false),
-                SuggestionSpan(text: "気がする", changed: true),
-            ],
-            changedSpans: ["気がする"],
-            highlightedSentenceHTML: "今日は雨が降る<b>気がする</b>",
-            alternatives: []
-        )
-        try store.record(entry1)
-
-        let server = HistoryBrowserServer(store: store)
-        defer { server.stop() }
-        let url = try server.browserURL(initialTab: "pending", selectedIDs: ["s1"], interfaceLanguage: .english)
-        let port = server.port
-        let token = server.token
-
-        // Use an ephemeral session with cookies disabled for explicit auth verification.
-        let config = URLSessionConfiguration.ephemeral
-        config.httpShouldSetCookies = false
-        config.httpCookieAcceptPolicy = .never
-        let session = URLSession(configuration: config)
-
-        // 1. GET / without token -> 403.
-        let noTokenURL = URL(string: "http://127.0.0.1:\(port)/")!
-        let (_, noTokenResp) = try await session.data(from: noTokenURL)
-        #expect((noTokenResp as? HTTPURLResponse)?.statusCode == 403)
-
-        // 2. GET / with wrong Host header -> 403 (DNS rebinding guard) via raw socket.
-        let wrongHostStatus = try Self.sendRawHTTP(
-            port: port,
-            request: "GET /?token=\(token) HTTP/1.1\r\nHost: evil.example\r\nConnection: close\r\n\r\n"
-        )
-        #expect(wrongHostStatus.hasPrefix("HTTP/1.1 403"))
-
-        // 3. GET /?token=... -> 200 HTML with isolated sentence node, token meta, unified 3 tabs, confirm modal, and undo toast.
-        let (indexData, indexResp) = try await session.data(from: url)
-        #expect((indexResp as? HTTPURLResponse)?.statusCode == 200)
-        let indexHTML = String(decoding: indexData, as: UTF8.self)
-        #expect(indexHTML.contains("<p class=\"sentence\" lang=\"ja\">今日は雨が降る<b>気がする</b></p>"))
-        #expect(indexHTML.contains("<meta name=\"nk-api-token\" content=\"\(token)\">"))
-        #expect(!indexHTML.contains("data-filter=\"selected\""))
-        #expect(!indexHTML.contains("data-filter=\"all\""))
-        #expect(indexHTML.contains("data-filter=\"pending\""))
-        #expect(indexHTML.contains("data-filter=\"created\""))
-        #expect(indexHTML.contains("data-filter=\"skipped\""))
-        #expect(indexHTML.contains("data-select-for=\"s1\""))
-        #expect(indexHTML.contains("id=\"confirm-modal\""))
-        #expect(indexHTML.contains("id=\"undo-toast\""))
-
-        // 3b. GET /api/prompt?ids=s1 enforces X-NK-Token and matches agentCardInstruction.
-        let promptURL = URL(string: "http://127.0.0.1:\(port)/api/prompt?ids=s1")!
-        let (_, unauthPromptResp) = try await session.data(from: promptURL)
-        #expect((unauthPromptResp as? HTTPURLResponse)?.statusCode == 403)
-
-        var authPromptReq = URLRequest(url: promptURL)
-        authPromptReq.setValue(token, forHTTPHeaderField: "X-NK-Token")
-        let (promptData, promptResp) = try await session.data(for: authPromptReq)
-        #expect((promptResp as? HTTPURLResponse)?.statusCode == 200)
-        let promptJSON = try JSONSerialization.jsonObject(with: promptData) as? [String: Any]
-        #expect(promptJSON?["ok"] as? Bool == true)
-        let expectedPrompt = HistoryStore.agentCardInstruction(
-            for: [entry1],
-            cliPath: "tools/nk_history.py",
-            historyPath: store.fileURL.path
-        )
-        #expect(promptJSON?["prompt"] as? String == expectedPrompt)
-
-        // 4. POST /api/action without X-NK-Token -> 403.
-        var unauthPost = URLRequest(url: URL(string: "http://127.0.0.1:\(port)/api/action")!)
-        unauthPost.httpMethod = "POST"
-        unauthPost.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        unauthPost.httpBody = Data(#"{"action":"setStatus","id":"s1","status":"created"}"#.utf8)
-        let (_, unauthPostResp) = try await session.data(for: unauthPost)
-        #expect((unauthPostResp as? HTTPURLResponse)?.statusCode == 403)
-
-        // 5. POST /api/action (setStatus -> created) with token updates history.json on disk.
-        var authPost = unauthPost
-        authPost.setValue(token, forHTTPHeaderField: "X-NK-Token")
-        let (postData, postResp) = try await session.data(for: authPost)
-        #expect((postResp as? HTTPURLResponse)?.statusCode == 200)
-        let postJSON = try JSONSerialization.jsonObject(with: postData) as? [String: Any]
-        #expect(postJSON?["ok"] as? Bool == true)
-        #expect(postJSON?["canUndo"] as? Bool == true)
-        let rev1 = try #require(postJSON?["rev"] as? String)
-        #expect(try store.load().first?.cardStatus == .created)
-
-        // 6. GET /api/state?since=<rev1> -> changed: false when nothing changed.
-        var stateReq1 = URLRequest(url: URL(string: "http://127.0.0.1:\(port)/api/state?since=\(rev1)")!)
-        stateReq1.setValue(token, forHTTPHeaderField: "X-NK-Token")
-        let (s1Data, s1Resp) = try await session.data(for: stateReq1)
-        #expect((s1Resp as? HTTPURLResponse)?.statusCode == 200)
-        let s1JSON = try JSONSerialization.jsonObject(with: s1Data) as? [String: Any]
-        #expect(s1JSON?["changed"] as? Bool == false)
-
-        // 7. Recording a new entry in HistoryStore makes GET /api/state?since=<rev1> return changed: true with 2 entries.
-        var entry2 = entry1
-        entry2.id = "s2"
-        entry2.acceptedText = "明日は晴れる気がする"
-        try store.record(entry2)
-
-        let (s2Data, s2Resp) = try await session.data(for: stateReq1)
-        #expect((s2Resp as? HTTPURLResponse)?.statusCode == 200)
-        let s2JSON = try JSONSerialization.jsonObject(with: s2Data) as? [String: Any]
-        #expect(s2JSON?["changed"] as? Bool == true)
-        let entriesArray = s2JSON?["entries"] as? [[String: Any]]
-        #expect(entriesArray?.count == 2)
-
-        // 8. POST /api/action (clearStatus created) clears only created, then undo restores it.
-        var actionReq = URLRequest(url: URL(string: "http://127.0.0.1:\(port)/api/action")!)
-        actionReq.httpMethod = "POST"
-        actionReq.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        actionReq.setValue(token, forHTTPHeaderField: "X-NK-Token")
-        actionReq.httpBody = Data(#"{"action":"clearStatus","status":"created"}"#.utf8)
-        let (_, clearStatusResp) = try await session.data(for: actionReq)
-        #expect((clearStatusResp as? HTTPURLResponse)?.statusCode == 200)
-        #expect(try store.load().map(\.id) == ["s2"])
-
-        actionReq.httpBody = Data(#"{"action":"undo"}"#.utf8)
-        let (_, undoStatusResp) = try await session.data(for: actionReq)
-        #expect((undoStatusResp as? HTTPURLResponse)?.statusCode == 200)
-        #expect(Set(try store.load().map(\.id)) == ["s1", "s2"])
-
-        // 9. POST /api/action (delete s1) removes it from disk, then undo restores it.
-        actionReq.httpBody = Data(#"{"action":"delete","id":"s1"}"#.utf8)
-        let (_, delResp) = try await session.data(for: actionReq)
-        #expect((delResp as? HTTPURLResponse)?.statusCode == 200)
-        #expect(try store.load().map(\.id) == ["s2"])
-
-        actionReq.httpBody = Data(#"{"action":"undo"}"#.utf8)
-        let (_, undoDelResp) = try await session.data(for: actionReq)
-        #expect((undoDelResp as? HTTPURLResponse)?.statusCode == 200)
-        #expect(Set(try store.load().map(\.id)) == ["s1", "s2"])
-
-        // 10. POST /api/action (clearAll) empties store, then undo restores both entries.
-        actionReq.httpBody = Data(#"{"action":"clearAll"}"#.utf8)
-        let (_, clearAllResp) = try await session.data(for: actionReq)
-        #expect((clearAllResp as? HTTPURLResponse)?.statusCode == 200)
-        #expect(try store.load().isEmpty)
-
-        actionReq.httpBody = Data(#"{"action":"undo"}"#.utf8)
-        let (_, undoAllResp) = try await session.data(for: actionReq)
-        #expect((undoAllResp as? HTTPURLResponse)?.statusCode == 200)
-        #expect(Set(try store.load().map(\.id)) == ["s1", "s2"])
-    }
-
-    private static func sendRawHTTP(port: UInt16, request: String) throws -> String {
-        let fd = Darwin.socket(AF_INET, SOCK_STREAM, 0)
-        guard fd >= 0 else { throw URLError(.cannotConnectToHost) }
-        defer { Darwin.close(fd) }
-
-        var addr = sockaddr_in()
-        addr.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
-        addr.sin_family = sa_family_t(AF_INET)
-        addr.sin_port = port.bigEndian
-        addr.sin_addr = in_addr(s_addr: in_addr_t(INADDR_LOOPBACK).bigEndian)
-
-        let connected = withUnsafePointer(to: &addr) { ptr in
-            ptr.withMemoryRebound(to: sockaddr.self, capacity: 1) { sockPtr in
-                Darwin.connect(fd, sockPtr, socklen_t(MemoryLayout<sockaddr_in>.size))
-            }
-        }
-        guard connected == 0 else { throw URLError(.cannotConnectToHost) }
-
-        let reqBytes = Array(request.utf8)
-        _ = reqBytes.withUnsafeBytes { Darwin.send(fd, $0.baseAddress, reqBytes.count, 0) }
-        var buf = [UInt8](repeating: 0, count: 1024)
-        let n = Darwin.recv(fd, &buf, buf.count, 0)
-        guard n > 0 else { return "" }
-        return String(decoding: buf[..<n], as: UTF8.self)
     }
     #endif
 }

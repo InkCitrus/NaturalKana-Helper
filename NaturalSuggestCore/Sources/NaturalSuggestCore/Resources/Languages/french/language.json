@@ -4,6 +4,7 @@
   "promptName": "French",
   "locale": "fr",
   "testDraft": "Je suis aller au magasin hier.",
+  "exampleRewrite": "Je suis allé au magasin hier.",
   "registerTitles": {
     "casual": "Familier",
     "polite": "Poli"

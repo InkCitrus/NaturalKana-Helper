@@ -120,7 +120,7 @@ public struct ResponseValidator: Sendable {
                               assessment: Assessment?, isIntentRewrite: Bool) -> (suggestions: [Suggestion], punctuationOnly: Int, echoes: Int) {
         let original = TextNormalization.nfkc(draft)
         let extra = extraContext.map(TextNormalization.nfkc) ?? ""
-        let maxLength = isIntentRewrite ? min(300, max(80, max(3 * original.count, 3 * extra.count))) : 3 * original.count
+        let maxLength = isIntentRewrite ? min(300, max(80, max(3 * original.count, 3 * extra.count))) : max(3 * original.count, original.count + 16)
         let contextForCandidate = extra.isEmpty ? original : original + " " + extra
         var seen = Set<String>()
         var punctuationOnly = 0, echoes = 0

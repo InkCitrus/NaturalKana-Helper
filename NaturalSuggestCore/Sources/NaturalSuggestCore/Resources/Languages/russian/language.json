@@ -4,6 +4,7 @@
   "promptName": "Russian",
   "locale": "ru",
   "testDraft": "Я завтра идти на работу.",
+  "exampleRewrite": "Я завтра иду на работу.",
   "registerTitles": {
     "casual": "Разговорно",
     "polite": "Вежливо"

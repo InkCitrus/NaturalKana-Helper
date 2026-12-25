@@ -81,4 +81,26 @@ struct PanelPlacementTests {
         // Reject off-screen rect.
         #expect(!PanelPlacement.isPlausibleTextAnchor(CGRect(x: 5000, y: 5000, width: 100, height: 20), fieldFrame: nil, windowFrame: nil, screens: screens))
     }
+
+    @Test func bottomComposerAndMouseAnchorsStayDirectlyAboveTheSelection() {
+        let screens = [screen]
+        let window = CGRect(x: 0, y: 0, width: 1440, height: 900)
+        // Compact bottom composer (e.g. 104pt tall with an embedded toolbar) must be accepted for anchoring.
+        let composer = CGRect(x: 400, y: 28, width: 780, height: 104)
+        #expect(PanelPlacement.isPlausibleTextAnchor(composer, fieldFrame: composer, windowFrame: window, screens: screens))
+
+        let textAnchor = CGRect(x: 420, y: 62, width: 56, height: 22)
+        let mouseAnchor = CGRect(x: 440, y: 68, width: 0, height: 0)
+        let savedOffset = CGSize(width: -27.15, height: 2.86)
+
+        for anchor in [textAnchor, composer, mouseAnchor] {
+            let placement = PanelPlacement(anchor: anchor, screen: screen, height: pill.height)
+            #expect(placement.above)
+            let frame = placement.frame(anchor: anchor, screen: screen, size: pill, offset: savedOffset)
+            #expect(screen.contains(frame))
+            #expect(!frame.intersects(anchor))
+            #expect(frame.minY >= anchor.maxY + PanelPlacement.gap)
+            #expect(frame.minY < anchor.maxY + PanelPlacement.gap + 20)
+        }
+    }
 }

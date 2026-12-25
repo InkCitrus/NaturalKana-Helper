@@ -13,7 +13,6 @@ import NaturalSuggestUI
     private var checkShortcut = HelperShortcut.check
     private var selectShortcut = HelperShortcut.selectAndCheck
     private var shortcut: String { checkShortcut.label }
-    private let shortcutSettings = ShortcutSettings()
     private var selectHotkey: GlobalHotkey?
     private var operation: Task<Void, Never>?
     private let model = SuggestionModel()
@@ -22,6 +21,9 @@ import NaturalSuggestUI
         isConfigured: true,
         launchAtLogin: SMAppService.mainApp.status == .enabled,
         shortcutsSummary: "\(checkShortcut.label) · \(selectShortcut.label)",
+        checkShortcut: checkShortcut,
+        selectShortcut: selectShortcut,
+        accessibilityGranted: AXIsProcessTrusted(),
         onToggleLaunchAtLogin: { [weak self] enabled in
             guard let self else { return nil }
             do {
@@ -38,7 +40,16 @@ import NaturalSuggestUI
             }
         },
         onOpenShortcutSettings: { [weak self] in
-            self?.openShortcutSettings()
+            self?.openGeneralSettings()
+        },
+        onUpdateShortcuts: { [weak self] check, select in
+            self?.saveShortcuts(check, select)
+        },
+        onSetShortcutRecording: { [weak self] recording in
+            self?.setShortcutRecording(recording)
+        },
+        onOpenAccessibilitySettings: { [weak self] in
+            self?.openAccessibilitySettings()
         },
         onRefresh: { [weak self] in
             self?.refreshStandaloneControls()
@@ -47,10 +58,12 @@ import NaturalSuggestUI
     private var settingsWindow: NSWindow?
     private var settingsTabs: NSTabViewController?
     private var settingsLanguage: AnyCancellable?
+    private var settingsKeyObserver: NSObjectProtocol?
+    private var settingsCloseObserver: NSObjectProtocol?
+    private var isRecordingShortcut = false
     private var historyWindow: NSWindow?
     private lazy var historyViewModel = HistoryViewModel()
     private var historyKeyObserver: NSObjectProtocol?
-    private var standalone: Bool { Bundle.main.object(forInfoDictionaryKey: "NaturalKanaStandalone") as? Bool == true }
     private var statusItem: NSStatusItem?
     private var hotkey: GlobalHotkey?
     private let panel = HelperPanel()
@@ -91,13 +104,13 @@ import NaturalSuggestUI
         }
         if !AXIsProcessTrusted() { requestAccessibility() }
         if !UserDefaults.standard.bool(forKey: "helper.shownShortcutSettings") {
-            if standalone { openSettings() } else { openShortcutSettings() }
+            openSettings()
             UserDefaults.standard.set(true, forKey: "helper.shownShortcutSettings")
         }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if standalone { openSettings() } else { openShortcutSettings() }
+        openSettings()
         return true
     }
 
@@ -135,21 +148,13 @@ import NaturalSuggestUI
         menu.addItem(.separator())
 
         // Section 2: History, permissions & preferences.
-        if standalone {
-            let pending = HistoryStore().pendingCount()
-            let historyTitle = pending > 0 ? UIText.t("历史记录… (%@)", "\(pending)") : UIText.t("历史记录…")
-            menu.addItem(.init(title: historyTitle, action: #selector(openHistory), keyEquivalent: "y"))
-        }
+        let pending = HistoryStore().pendingCount()
+        let historyTitle = pending > 0 ? UIText.t("历史记录… (%@)", "\(pending)") : UIText.t("历史记录…")
+        menu.addItem(.init(title: historyTitle, action: #selector(openHistory), keyEquivalent: "y"))
         if !AXIsProcessTrusted() {
             menu.addItem(.init(title: UIText.t("允许“辅助功能”权限…"), action: #selector(requestAccessibility), keyEquivalent: ""))
         }
         menu.addItem(.init(title: UIText.t("设置…"), action: #selector(openSettings), keyEquivalent: ","))
-        if !standalone {
-            menu.addItem(.init(title: UIText.t("快捷键…"), action: #selector(openShortcutSettings), keyEquivalent: ""))
-            let login = NSMenuItem(title: UIText.t("登录时自动启动"), action: #selector(toggleLogin), keyEquivalent: "")
-            login.state = SMAppService.mainApp.status == .enabled ? .on : .off
-            menu.addItem(login)
-        }
 
         menu.addItem(.separator())
 
@@ -189,6 +194,16 @@ import NaturalSuggestUI
     private func startCheck(selectAll: Bool = false) {
         runOperation { [weak self] in await self?.check(selectAll: selectAll) }
     }
+    private func setShortcutRecording(_ recording: Bool) {
+        guard isRecordingShortcut != recording else { return }
+        isRecordingShortcut = recording
+        if recording {
+            hotkey = nil
+            selectHotkey = nil
+        } else {
+            registerShortcuts()
+        }
+    }
     private func registerShortcuts() {
         hotkey = GlobalHotkey(id: 1, keyCode: checkShortcut.keyCode, modifiers: checkShortcut.modifiers) { [weak self] in self?.startCheck() }
         selectHotkey = GlobalHotkey(id: 2, keyCode: selectShortcut.keyCode, modifiers: selectShortcut.modifiers) { [weak self] in self?.startCheck(selectAll: true) }
@@ -213,12 +228,22 @@ import NaturalSuggestUI
         return nil
     }
     private func refreshStandaloneControls() {
-        standaloneControls.isConfigured = true
-        standaloneControls.launchAtLogin = SMAppService.mainApp.status == .enabled
-        standaloneControls.shortcutsSummary = "\(checkShortcut.label) · \(selectShortcut.label)"
+        if !standaloneControls.isConfigured { standaloneControls.isConfigured = true }
+        let loginEnabled = SMAppService.mainApp.status == .enabled
+        if standaloneControls.launchAtLogin != loginEnabled { standaloneControls.launchAtLogin = loginEnabled }
+        if standaloneControls.checkShortcut != checkShortcut { standaloneControls.checkShortcut = checkShortcut }
+        if standaloneControls.selectShortcut != selectShortcut { standaloneControls.selectShortcut = selectShortcut }
+        let summary = "\(checkShortcut.label) · \(selectShortcut.label)"
+        if standaloneControls.shortcutsSummary != summary { standaloneControls.shortcutsSummary = summary }
+        let trusted = AXIsProcessTrusted()
+        if standaloneControls.accessibilityGranted != trusted { standaloneControls.accessibilityGranted = trusted }
+    }
+    private func openGeneralSettings() {
+        openSettings()
+        settingsTabs?.selectedTabViewItemIndex = 0
     }
     @objc private func openShortcutSettings() {
-        shortcutSettings.show(check: checkShortcut, select: selectShortcut) { [weak self] check, select in self?.saveShortcuts(check, select) }
+        openGeneralSettings()
     }
     @objc private func checkFromMenu() { startCheck() }
     @objc private func selectFromMenu() { startCheck(selectAll: true) }
@@ -226,51 +251,49 @@ import NaturalSuggestUI
         // Shows the system prompt that leads to System Settings > Privacy & Security > Accessibility.
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
     }
-    /// The settings live in the input method; reopening it shows its settings window.
     @objc private func openSettings() {
-        if standalone {
-            refreshStandaloneControls()
-            if settingsWindow == nil {
-                settingsModel.languages = SuggestionLanguage.allCases
-                // Toolbar tabs like the system apps' settings; each page sizes the window to its content.
-                let tabs = NSTabViewController()
-                tabs.tabStyle = .toolbar
-                for page in SettingsPage.allCases {
-                    let controller = NSHostingController(rootView: NaturalSettingsView(model: settingsModel, page: page, standaloneControls: standaloneControls))
-                    controller.sizingOptions = .preferredContentSize
-                    controller.title = page.title
-                    let item = NSTabViewItem(viewController: controller)
-                    item.label = page.title
-                    item.image = NSImage(systemSymbolName: page.symbol, accessibilityDescription: page.title)
-                    tabs.addTabViewItem(item)
-                }
-                let window = NSWindow(contentViewController: tabs)
-                window.styleMask = [.titled, .closable]
-                window.toolbarStyle = .preference
-                window.isReleasedWhenClosed = false
-                window.center()
-                settingsWindow = window; settingsTabs = tabs
-                // Tab names follow the interface language, which applies as soon as it is picked.
-                settingsLanguage = settingsModel.$settings.map(\.interfaceLanguage).removeDuplicates().dropFirst().sink { [weak self] _ in
-                    DispatchQueue.main.async { self?.relabelSettingsTabs() }
+        refreshStandaloneControls()
+        if settingsWindow == nil {
+            settingsModel.languages = SuggestionLanguage.allCases
+            // Toolbar tabs like the system apps' settings; each page sizes the window to its content.
+            let tabs = NSTabViewController()
+            tabs.tabStyle = .toolbar
+            tabs.transitionOptions = []
+            for page in SettingsPage.allCases {
+                let controller = NSHostingController(rootView: NaturalSettingsView(model: settingsModel, page: page, standaloneControls: standaloneControls))
+                controller.preferredContentSize = NSSize(width: 560, height: 480)
+                controller.title = page.title
+                let item = NSTabViewItem(viewController: controller)
+                item.label = page.title
+                item.image = NSImage(systemSymbolName: page.symbol, accessibilityDescription: page.title)
+                tabs.addTabViewItem(item)
+            }
+            let window = NSWindow(contentViewController: tabs)
+            window.styleMask = [.titled, .closable]
+            window.toolbarStyle = .preference
+            window.setContentSize(NSSize(width: 560, height: 480))
+            window.isReleasedWhenClosed = false
+            window.center()
+            settingsWindow = window; settingsTabs = tabs
+            settingsKeyObserver = NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: window, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.refreshStandaloneControls()
+                    self?.settingsModel.reload()
                 }
             }
-            settingsWindow?.makeKeyAndOrderFront(nil)
-            NSApp.activate(ignoringOtherApps: true)
-            return
+            settingsCloseObserver = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.settingsWindow?.makeFirstResponder(nil)
+                    self?.setShortcutRecording(false)
+                }
+            }
+            // Tab names follow the interface language, which applies as soon as it is picked.
+            settingsLanguage = settingsModel.$settings.map(\.interfaceLanguage).removeDuplicates().dropFirst().sink { [weak self] _ in
+                DispatchQueue.main.async { self?.relabelSettingsTabs() }
+            }
         }
-        guard let id = Bundle.main.object(forInfoDictionaryKey: "NaturalKanaInputMethodBundleID") as? String,
-              let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else {
-            panel.show(notice: UIText.t("没有找到 NaturalKana 输入法，请先安装输入法。"), near: nil); return
-        }
-        let running = !NSRunningApplication.runningApplications(withBundleIdentifier: id).isEmpty
-        Task {
-            _ = try? await NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
-            guard !running else { return }
-            // A freshly launched input method only shows its settings when reopened.
-            try? await Task.sleep(for: .seconds(1.5))
-            _ = try? await NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
-        }
+        settingsWindow?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
     }
     private func installMainMenu() {
         let mainMenu = NSMenu()
@@ -281,11 +304,9 @@ import NaturalSuggestUI
         let settingsItem = NSMenuItem(title: UIText.t("设置…"), action: #selector(openSettings), keyEquivalent: ",")
         settingsItem.target = self
         appMenu.addItem(settingsItem)
-        if standalone {
-            let historyItem = NSMenuItem(title: UIText.t("历史记录…"), action: #selector(openHistory), keyEquivalent: "y")
-            historyItem.target = self
-            appMenu.addItem(historyItem)
-        }
+        let historyItem = NSMenuItem(title: UIText.t("历史记录…"), action: #selector(openHistory), keyEquivalent: "y")
+        historyItem.target = self
+        appMenu.addItem(historyItem)
         appMenu.addItem(.separator())
         appMenu.addItem(.init(title: UIText.t("退出"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         appMenuItem.submenu = appMenu
@@ -370,7 +391,6 @@ import NaturalSuggestUI
     }
 
     @objc private func openHistory() {
-        guard standalone else { return }
         if historyWindow == nil {
             let controller = NSHostingController(rootView: HistoryView(viewModel: historyViewModel))
             let window = HistoryWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 430),
@@ -412,6 +432,13 @@ import NaturalSuggestUI
         historyViewModel.reload()
         historyWindow?.title = UIText.t("历史记录")
         historyWindow?.makeKeyAndOrderFront(nil)
+        if historyViewModel.query.isEmpty {
+            historyWindow?.makeFirstResponder(nil)
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.historyViewModel.query.isEmpty else { return }
+                self.historyWindow?.makeFirstResponder(nil)
+            }
+        }
         NSApp.activate(ignoringOtherApps: true)
     }
     private func relabelSettingsTabs() {
@@ -421,11 +448,6 @@ import NaturalSuggestUI
         }
         settingsWindow?.title = tabs.tabViewItems[tabs.selectedTabViewItemIndex].label
         historyWindow?.title = UIText.t("历史记录")
-    }
-    @objc private func toggleLogin() {
-        do {
-            if SMAppService.mainApp.status == .enabled { try SMAppService.mainApp.unregister() } else { try SMAppService.mainApp.register() }
-        } catch { panel.show(notice: UIText.t("无法更改登录项，请在“系统设置 → 通用 → 登录项”里手动添加。"), near: nil) }
     }
     private var appVersion: String {
         (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "1.9"
@@ -658,7 +680,7 @@ import NaturalSuggestUI
 
     /// Where the panel goes for text in `field`: first `AXBoundsForRange` (with single-character boundary fallback),
     /// then `AXSelectedTextMarkerRange` / `AXBoundsForTextMarkerRange` (for WebKit, Safari, Chromium, and Electron),
-    /// then a small field's frame, and finally the mouse pointer when the app does not expose text geometry.
+    /// then a compact field's frame, and finally the mouse pointer when the app does not expose text geometry.
     private func anchor(_ field: FocusedField?, _ range: NSRange?) -> NSRect {
         let frame = field?.frame
         let windowFrame = field?.windowFrame
@@ -668,7 +690,7 @@ import NaturalSuggestUI
         }
         if let field, let range, let rect = field.bounds(for: range, matching: isPlausible) { return rect }
         if let field, let rect = NativeTextSelection.current(in: field, logUnavailable: false)?.bounds, isPlausible(rect) { return rect }
-        if let frame, frame.height > 0, frame.height <= 120 { return frame }
+        if let frame, frame.height > 0, frame.height <= 120, isPlausible(frame) { return frame }
         return NSRect(origin: NSEvent.mouseLocation, size: .zero)
     }
 
