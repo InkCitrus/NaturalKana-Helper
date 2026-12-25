@@ -72,4 +72,20 @@ private final class ObservingHostingView<Content: View>: NSHostingView<Content> 
 private final class TopAlignedDocument: NSView {
     override var isFlipped: Bool { true }
 }
+
+/// Drags the panel it sits in; a double click calls `reset`.
+public struct PanelDragHandle: NSViewRepresentable {
+    let reset: () -> Void
+    public init(reset: @escaping () -> Void) { self.reset = reset }
+    public final class HandleView: NSView {
+        var reset: (() -> Void)?
+        public override func mouseDown(with event: NSEvent) {
+            if event.clickCount == 2 { reset?() } else { window?.performDrag(with: event) }
+        }
+        public override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+        public override func resetCursorRects() { addCursorRect(bounds, cursor: .openHand) }
+    }
+    public func makeNSView(context: Context) -> HandleView { let view = HandleView(); view.reset = reset; return view }
+    public func updateNSView(_ view: HandleView, context: Context) { view.reset = reset }
+}
 #endif

@@ -29,29 +29,29 @@ public enum ProviderKind: String, Codable, CaseIterable, Sendable {
         if self == .claude { config.apiProtocol = .anthropicMessages }
         return config
     }
+    public var exampleModelID: String {
+        switch self {
+        case .openAI: "gpt-4.1-mini"
+        case .qwen: "qwen-plus"
+        case .deepSeek: "deepseek-chat"
+        case .kimi: "kimi-latest"
+        case .gemini: "gemini-2.5-flash"
+        case .claude: "claude-haiku-4-5"
+        case .custom: "model-id"
+        }
+    }
 }
 public enum ProviderProtocol: String, Codable, CaseIterable, Sendable { case chatCompletions, anthropicMessages }
 public enum JSONResponseMode: String, Codable, CaseIterable, Sendable { case automatic, schema, object, prompt }
 public enum TokenParameter: String, Codable, CaseIterable, Sendable { case automatic, maxTokens, maxCompletionTokens }
 public enum RegisterPreference: String, Codable, CaseIterable, Sendable { case both, friendsCasual, politeCasual }
 public enum SlangLevel: String, Codable, CaseIterable, Sendable { case off, light, trendy }
-/// Where the standalone macOS helper stores provider API keys.
-/// iOS and App Group input-method builds always use the shared Keychain regardless of this setting.
-public enum CredentialStorageMode: String, Codable, CaseIterable, Sendable {
-    case localEncrypted, keychain
-    public var title: String {
-        switch self {
-        case .localEncrypted: UIText.t("本地加密文件（免输密码）")
-        case .keychain: UIText.t("系统钥匙串")
-        }
-    }
-}
 /// Regional dialect offered as an extra candidate group. Japanese only; add a case plus prompt examples per dialect.
 public enum Dialect: String, Codable, CaseIterable, Sendable {
     case off, kansai
     public var title: String {
         switch self {
-        case .off: UIText.t("关闭")
+        case .off: UIText.t("无")
         case .kansai: "関西弁"
         }
     }
@@ -153,55 +153,10 @@ public struct SuggestionSettings: Codable, Hashable, Sendable {
     public var interfaceLanguage: InterfaceLanguage = .system
     /// Independent from the interface and the language of the sentence being polished.
     public var explanationLanguage: InterfaceLanguage = .system
-    public var extraKeyboardLayouts: [String] = []
-    public var keyboardWordLearning: Bool = true
-    public var pinKeyboardTabBar: Bool = false
-    /// Nil follows all enabled layouts; a saved list selects and orders the quick switch cycle.
-    public var keyboardSwitchOrder: [String]?
-    public var availableKeyboardLanguages: [KeyboardSwitchLanguage] {
-        [.japanese, .english] + enabledKeyboardLayouts.compactMap { KeyboardSwitchLanguage(rawValue: $0.rawValue) }
-    }
-    public var keyboardSwitchLanguages: [KeyboardSwitchLanguage] {
-        let available = availableKeyboardLanguages
-        guard let keyboardSwitchOrder else { return available }
-        var seen: Set<KeyboardSwitchLanguage> = []
-        let selected = keyboardSwitchOrder.compactMap(KeyboardSwitchLanguage.init(rawValue:))
-            .filter { available.contains($0) && seen.insert($0).inserted }
-        return selected.isEmpty ? available : selected
-    }
-    public mutating func setQuickSwitchLanguage(_ language: KeyboardSwitchLanguage, enabled: Bool) {
-        var selected = keyboardSwitchLanguages
-        guard availableKeyboardLanguages.contains(language) else { return }
-        if enabled {
-            if !selected.contains(language) { selected.append(language) }
-        } else if selected.count > 1 {
-            selected.removeAll { $0 == language }
-        }
-        keyboardSwitchOrder = selected.map(\.rawValue)
-    }
-    public mutating func moveQuickSwitchLanguage(_ language: KeyboardSwitchLanguage, by offset: Int) {
-        var selected = keyboardSwitchLanguages
-        guard let index = selected.firstIndex(of: language), selected.indices.contains(index + offset) else { return }
-        selected.swapAt(index, index + offset)
-        keyboardSwitchOrder = selected.map(\.rawValue)
-    }
-    /// Compatibility accessor for callers using the original Korean switch.
-    public var koreanKeyboard: Bool {
-        get { extraKeyboardLayouts.contains("korean") }
-        set { setKeyboardLayout(.korean, enabled: newValue) }
-    }
-    public var enabledKeyboardLayouts: [ExtraKeyboardLayout] {
-        ExtraKeyboardLayout.allCases.filter { extraKeyboardLayouts.contains($0.rawValue) }
-    }
-    public mutating func setKeyboardLayout(_ layout: ExtraKeyboardLayout, enabled: Bool) {
-        extraKeyboardLayouts.removeAll { $0 == layout.rawValue }
-        if enabled { extraKeyboardLayouts.append(layout.rawValue) }
-    }
     public var provider: ProviderKind = .openAI
     public var openAI = ProviderConfiguration(baseURL: "https://api.openai.com/v1")
     public var qwen = ProviderConfiguration(baseURL: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1")
     public var additionalProviders: [String: ProviderConfiguration] = [:]
-    public var credentialStorage: CredentialStorageMode = .localEncrypted
     /// Requests Chromium/Electron apps to expose their macOS Accessibility tree (`AXManualAccessibility`) on shortcut check.
     public var enableManualAccessibility = false
     /// Stores accepted rewrites locally for review and Anki/Lapis export.
@@ -225,6 +180,14 @@ public struct SuggestionSettings: Codable, Hashable, Sendable {
     public var blockedApps: [String] = []
     public var acceptKeys = ["1", "2"] // Control modifier fixed to avoid ordinary typing conflicts.
     public init() {}
+    /// Enforces shortcut-triggered standalone macOS helper invariants without altering raw struct defaults.
+    public mutating func normalizeForStandaloneHelper() {
+        consent = true
+        enabled = true
+        disabledSuggestionLanguages = []
+        minimumLength = 1
+        blockedApps = []
+    }
     public func configuration(for kind: ProviderKind) -> ProviderConfiguration {
         switch kind {
         case .openAI: openAI
@@ -252,8 +215,7 @@ public struct SuggestionSettings: Codable, Hashable, Sendable {
         let encoder = JSONEncoder(); encoder.outputFormatting = .sortedKeys
         return SHA256.hash(data: (try? encoder.encode(self)) ?? Data()).map { String(format: "%02x", $0) }.joined()
     }
-    private enum LegacyCodingKeys: String, CodingKey { case koreanKeyboard }
-    private enum CodingKeys: String, CodingKey { case enabled, consent, language, autoLanguage, disabledSuggestionLanguages, interfaceLanguage, explanationLanguage, extraKeyboardLayouts, keyboardSwitchOrder, keyboardWordLearning, pinKeyboardTabBar, provider, openAI, qwen, additionalProviders, credentialStorage, enableManualAccessibility, recordHistory, highlightChanges, qualityPartner, registerPreference, casualForCorrectDrafts, slangLevel, dialect, debounceMilliseconds, minimumLength, maximumSuggestions, qualityMode, dailyCap, blockedApps, acceptKeys }
+    private enum CodingKeys: String, CodingKey { case enabled, consent, language, autoLanguage, disabledSuggestionLanguages, interfaceLanguage, explanationLanguage, provider, openAI, qwen, additionalProviders, enableManualAccessibility, recordHistory, highlightChanges, qualityPartner, registerPreference, casualForCorrectDrafts, slangLevel, dialect, debounceMilliseconds, minimumLength, maximumSuggestions, qualityMode, dailyCap, blockedApps, acceptKeys }
     public init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         enabled = try values.decodeIfPresent(Bool.self, forKey: .enabled) ?? false
@@ -264,17 +226,10 @@ public struct SuggestionSettings: Codable, Hashable, Sendable {
         interfaceLanguage = (try? values.decodeIfPresent(InterfaceLanguage.self, forKey: .interfaceLanguage)) ?? .system
         explanationLanguage = (try? values.decodeIfPresent(InterfaceLanguage.self, forKey: .explanationLanguage)) ?? interfaceLanguage
         disabledSuggestionLanguages = try values.decodeIfPresent([String].self, forKey: .disabledSuggestionLanguages) ?? []
-        let legacy = try decoder.container(keyedBy: LegacyCodingKeys.self)
-        keyboardWordLearning = try values.decodeIfPresent(Bool.self, forKey: .keyboardWordLearning) ?? true
-        pinKeyboardTabBar = try values.decodeIfPresent(Bool.self, forKey: .pinKeyboardTabBar) ?? false
-        let korean = try legacy.decodeIfPresent(Bool.self, forKey: .koreanKeyboard) ?? false
-        extraKeyboardLayouts = try values.decodeIfPresent([String].self, forKey: .extraKeyboardLayouts) ?? (korean ? ["korean"] : [])
-        keyboardSwitchOrder = try values.decodeIfPresent([String].self, forKey: .keyboardSwitchOrder)
         provider = try values.decodeIfPresent(ProviderKind.self, forKey: .provider) ?? .openAI
         openAI = try values.decodeIfPresent(ProviderConfiguration.self, forKey: .openAI) ?? ProviderKind.openAI.defaultConfiguration
         qwen = try values.decodeIfPresent(ProviderConfiguration.self, forKey: .qwen) ?? ProviderKind.qwen.defaultConfiguration
         additionalProviders = try values.decodeIfPresent([String: ProviderConfiguration].self, forKey: .additionalProviders) ?? [:]
-        credentialStorage = (try? values.decodeIfPresent(CredentialStorageMode.self, forKey: .credentialStorage)) ?? .localEncrypted
         enableManualAccessibility = try values.decodeIfPresent(Bool.self, forKey: .enableManualAccessibility) ?? false
         recordHistory = try values.decodeIfPresent(Bool.self, forKey: .recordHistory) ?? true
         highlightChanges = try values.decodeIfPresent(Bool.self, forKey: .highlightChanges) ?? true
@@ -318,7 +273,6 @@ public enum Diagnostics: Equatable, Sendable {
     case languageDisabled(SuggestionLanguage)
     case network, timeout, invalidResponse, truncated, refused, providerQuota
     case invalidModelID, modelUnavailable, unsupportedParameter
-    case requiresFullAccess, contextUnavailable
     case httpStatus(Int)
 
     public init(error: Error) {
@@ -369,8 +323,6 @@ public enum Diagnostics: Equatable, Sendable {
         case .ready: UIText.t("请求完成")
         case .natural: UIText.t("无需修改")
         case .unsupportedDraft: UIText.t("模型未能判断这句话")
-        case .requiresFullAccess: UIText.t("请为键盘允许完全访问")
-        case .contextUnavailable: UIText.t("当前输入位置暂不支持建议")
         case .noSuggestions: UIText.t("模型返回了空候选；这不代表原句一定自然")
         case .invalidModelID: UIText.t("模型 ID 不能含空格；请填写服务商 API 文档中的 ID")
         case .modelUnavailable: UIText.t("模型不存在或无访问权限，请核对 API 模型 ID")

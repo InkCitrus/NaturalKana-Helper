@@ -4,14 +4,14 @@
 
 A lightweight macOS menu-bar AI phrasing helper that works alongside whatever input method you already use. Finish a sentence, press a shortcut to see how a native speaker would read it and how to phrase it more naturally, then apply it in place with a click or number key.
 
-Current version: **2.0.1** (Apple Silicon Mac, zero bundled third-party dependencies). Independently maintained from the menu-bar helper in [NaturalKana](https://github.com/cyber917/NaturalKana).
+Current version: **2.1.0** (Apple Silicon Mac, zero bundled third-party dependencies). Independently maintained from the menu-bar helper in [NaturalKana](https://github.com/cyber917/NaturalKana).
 
 <p align="center">
   <img src="docs/images/suggestion-intent-card.png" alt="NaturalKana Helper reader gloss and intent rewrite card" width="560">
 </p>
 
 <p align="center">
-  <img src="docs/images/history-browser-sync.png" alt="Desktop History window and live-synced Browser view" width="820">
+  <img src="docs/images/history-window.png" alt="NaturalKana Helper Rewrite History window" width="560">
 </p>
 
 ## What It Does
@@ -22,8 +22,8 @@ Current version: **2.0.1** (Apple Silicon Mac, zero bundled third-party dependen
 - **Alternative tones for correct sentences**: When your sentence is already grammatically natural, the card marks it as such and offers more polite or formal alternatives (such as Japanese 丁寧語 or written-style English). Casual variants for polite drafts can be turned on in Settings.
 - **On-demand explanations**: Click `?` or press `Option + number` to see a concise reason behind a rewrite. Nothing is sent unless you ask, and the AI explanation language can be chosen independently of the app interface language.
 - **Six languages & whole-word highlights**: Supports Japanese, English, Chinese, Korean, French, and Russian with auto-detection and per-language toggles. Highlights whole changed expressions and leaves punctuation alone.
-- **Standalone settings**: Works with OpenAI, DeepSeek, Qwen, Gemini, Claude, Kimi, or local/LAN servers. API keys default to a device-bound AES-256-GCM encrypted local file (`0600` permissions, excluded from backups) so updates don't keep prompting for your system password, with a one-click switch to macOS Keychain in Settings.
-- **Accepted-rewrite history & flexible Anki card creation**: Records entries strictly when you accept/replace a suggestion into local `history.json`. Open **History…** (`⌘Y`) to pick sentences in **Inbox**, copy the Agent prompt to inspect your installed Anki note types (`anki-info`) and pick the best matching template for any language via `add-note` or custom-column TSV export, or click **Open in Browser** for a loopback web view synced two-way in real time with `history.json` (keeping isolated `<p class="sentence">` nodes for optional Yomitan hover). For Japanese vocabulary when `Lapis` is installed, `add-lapis` is available as an optional helper, and **Yomitan / Yomitan API** (`127.0.0.1:19633`) is completely optional and skipped automatically when unconfigured (see [ANKI_LAPIS_AGENT.md](docs/ANKI_LAPIS_AGENT.md)).
+- **Standalone settings**: Works with OpenAI, DeepSeek, Qwen, Gemini, Claude, Kimi, or local/LAN servers. API keys are stored exclusively in a device-bound AES-256-GCM encrypted local file (`0600` permissions, excluded from backups) so updates don't keep prompting for your system password (with one-way silent migration from legacy Keychain items if present).
+- **Accepted-rewrite history & flexible Anki card creation**: Records entries strictly when you accept/replace a suggestion into local `history.json`. Open **History…** (`⌘Y`) to pick sentences in **Inbox** and copy the Agent prompt to inspect your installed Anki note types (`anki-info`) and pick the best matching template for any language via `add-note` or custom-column TSV export. **Yomitan API** (`127.0.0.1:19633`) is completely optional and skipped automatically when unconfigured (see [ANKI_LAPIS_AGENT.md](docs/ANKI_LAPIS_AGENT.md)).
 
 ## Shortcuts
 
@@ -64,5 +64,5 @@ The built app lands at `.build-local/standalone/NaturalKana Helper.app`; move it
 
 ## Privacy & Credits
 
-- Checks send only the current sentence (up to 200 characters), your phrasing preferences, and any matching lexicon entries directly to the provider you configure. API keys stay locally in an AES-256-GCM encrypted `0600` file excluded from backups (or macOS Keychain via a one-click setting under **Settings → Provider**).
+- Checks send only the current sentence (up to 200 characters), your phrasing preferences, and any matching lexicon entries directly to the provider you configure. API keys stay locally in an AES-256-GCM encrypted `0600` file excluded from backups.
 - Derived from [NaturalKana](https://github.com/cyber917/NaturalKana) (built on azooKey and azooKey-Desktop). Original git history and licenses are preserved in [LICENSE](LICENSE), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), and [UPSTREAM.md](docs/UPSTREAM.md).

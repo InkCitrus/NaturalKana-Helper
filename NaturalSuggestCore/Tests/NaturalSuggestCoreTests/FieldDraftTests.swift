@@ -122,24 +122,3 @@ struct FieldDraftTests {
         #expect((accent as NSString).replacingCharacters(in: selectedAccent.range, with: "é") == "  café. Next sentence.  ")
     }
 }
-
-#if os(macOS)
-@testable import NaturalSuggestUI
-
-@MainActor struct SettingsMigrationTests {
-    @Test func legacySettingsMoveToTheSharedGroupOnce() throws {
-        let legacyName = "NaturalKana.tests.legacy." + UUID().uuidString, groupName = "NaturalKana.tests.group." + UUID().uuidString
-        let legacy = try #require(UserDefaults(suiteName: legacyName)), group = try #require(UserDefaults(suiteName: groupName))
-        defer { legacy.removePersistentDomain(forName: legacyName); group.removePersistentDomain(forName: groupName) }
-        legacy.set(Data("old".utf8), forKey: "nk.settings"); legacy.set(Data("words".utf8), forKey: "nk.personalLexicon"); legacy.set(7, forKey: "nk.budget.used")
-        SuggestionModel.migrateLegacyDefaults(from: legacy, to: group)
-        #expect(group.data(forKey: "nk.settings") == Data("old".utf8))
-        #expect(group.data(forKey: "nk.personalLexicon") == Data("words".utf8))
-        #expect(group.integer(forKey: "nk.budget.used") == 7)
-        // Settings already in the group (for example saved by the helper) are never overwritten.
-        legacy.set(Data("older".utf8), forKey: "nk.settings")
-        SuggestionModel.migrateLegacyDefaults(from: legacy, to: group)
-        #expect(group.data(forKey: "nk.settings") == Data("old".utf8))
-    }
-}
-#endif

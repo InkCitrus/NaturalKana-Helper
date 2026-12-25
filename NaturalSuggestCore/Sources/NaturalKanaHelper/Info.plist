@@ -14,8 +14,10 @@
 	<string>NaturalKana Helper</string>
 	<key>CFBundleExecutable</key>
 	<string>NaturalKanaHelper</string>
+	<key>CFBundleIconFile</key>
+	<string>NaturalKana</string>
 	<key>CFBundleIdentifier</key>
-	<string>org.naturalkana.inputmethod.naturalkana.helper</string>
+	<string>com.inkorange.naturalkana.helper.standalone</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
@@ -23,17 +25,15 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.1</string>
+	<string>2.1.0</string>
 	<key>CFBundleVersion</key>
-	<string>2</string>
+	<string>27</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>13.0</string>
 	<key>LSUIElement</key>
 	<true/>
-	<key>NaturalKanaAppGroup</key>
-	<string>group.org.naturalkana.mac</string>
-	<key>NaturalKanaInputMethodBundleID</key>
-	<string>org.naturalkana.inputmethod.naturalkana</string>
+	<key>NaturalKanaStandalone</key>
+	<true/>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>

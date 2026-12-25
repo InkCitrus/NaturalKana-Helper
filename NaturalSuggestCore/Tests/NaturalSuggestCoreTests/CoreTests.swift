@@ -66,6 +66,25 @@ struct ValidatorTests {
         var settings = SuggestionSettings(); settings.registerPreference = .politeCasual
         XCTAssertTrue(try ResponseValidator().validate(Data(#"{"suggestions":[{"text":"今何してる？","register":"casual"}]}"#.utf8), draft: "今何にしていますか", settings: settings).isEmpty)
     }
+    @Test func testShortCasualDraftsKeepPoliteAlternatives() throws {
+        let validator = ResponseValidator()
+        let cases: [(draft: String, polite: String, expected: String)] = [
+            ("何？", "何でしょうか？", "何でしょうか?"),
+            ("誰？", "どなたでしょうか？", "どなたでしょうか?"),
+            ("いい？", "よろしいでしょうか？", "よろしいでしょうか?")
+        ]
+        for item in cases {
+            let json = #"{"assessment":"natural","reading":"对方通常会按字面理解","suggestions":[{"text":"\#(item.polite)","register":"polite"}]}"#
+            let report = try validator.inspect(Data(json.utf8), draft: item.draft, settings: .init())
+            #expect(report.assessment == .natural, "\(item.draft)")
+            #expect(report.suggestions.map(\.text) == [item.expected], "\(item.draft)")
+            #expect(report.suggestions.map(\.register) == [.polite], "\(item.draft)")
+        }
+        // Runaway hallucinations on short drafts are still rejected.
+        let runaway = #"{"assessment":"natural","reading":"原句","suggestions":[{"text":"今日はとてもいい天気なので公園に行って散歩をしようと思っています。","register":"polite"}]}"#
+        let rejected = try validator.inspect(Data(runaway.utf8), draft: "いい？", settings: .init())
+        XCTAssertTrue(rejected.suggestions.isEmpty)
+    }
 }
 struct ProviderTests {
     @Test func testPayloadAndSchema() async throws {

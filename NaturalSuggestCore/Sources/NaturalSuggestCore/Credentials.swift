@@ -65,36 +65,6 @@ public struct KeychainStore: Sendable {
         attributes[kSecMatchLimit as String] = kSecMatchLimitOne
         return SecItemCopyMatching(attributes as CFDictionary, nil)
     }
-    public func write(_ key: String, account: String) throws {
-        let attributes = query(account)
-        if key.isEmpty {
-            let status = SecItemDelete(attributes as CFDictionary)
-            guard status == errSecSuccess || status == errSecItemNotFound else { throw KeychainFailure(status) }
-            return
-        }
-        // Standalone macOS login keychain items keep their original creator's ACL across SecItemUpdate.
-        // Recreating the item when no shared access group is used binds ownership cleanly to the current signer.
-        // If a legacy item owned by a different signer refuses SecItemDelete (-25244), fall through to SecItemUpdate.
-        if accessGroup == nil {
-            let deleted = SecItemDelete(attributes as CFDictionary)
-            if deleted == errSecSuccess || deleted == errSecItemNotFound {
-                var new = attributes; new[kSecValueData as String] = Data(key.utf8)
-                new[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-                let added = SecItemAdd(new as CFDictionary, nil)
-                guard added == errSecSuccess else { throw KeychainFailure(added) }
-                return
-            }
-            guard deleted == errSecInvalidOwnerEdit else { throw KeychainFailure(deleted) }
-        }
-        let update: [String: Any] = [kSecValueData as String: Data(key.utf8)]
-        let status = SecItemUpdate(attributes as CFDictionary, update as CFDictionary)
-        if status == errSecItemNotFound {
-            var new = attributes; new[kSecValueData as String] = Data(key.utf8)
-            new[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-            let added = SecItemAdd(new as CFDictionary, nil)
-            guard added == errSecSuccess else { throw KeychainFailure(added) }
-        } else if status != errSecSuccess { throw KeychainFailure(status) }
-    }
 }
 
 #if os(macOS)

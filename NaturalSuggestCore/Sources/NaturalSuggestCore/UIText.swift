@@ -4,14 +4,23 @@ import Foundation
 public enum InterfaceLanguage: String, Codable, CaseIterable, Sendable {
     case system, chinese, english, japanese
 
-    /// Each language names itself, so a user who cannot read the current interface can still find theirs.
+    /// Localized in the current interface language so every language picker uses consistent naming.
     public var title: String {
         switch self {
         case .system: UIText.t("跟随系统")
-        case .chinese: "中文"
-        case .english: "English"
-        case .japanese: "日本語"
+        case .chinese: UIText.t("中文")
+        case .english: UIText.t("英语")
+        case .japanese: UIText.t("日语")
         }
+    }
+    public func title(in interfaceLanguage: InterfaceLanguage) -> String {
+        let key = switch self {
+        case .system: "跟随系统"
+        case .chinese: "中文"
+        case .english: "英语"
+        case .japanese: "日语"
+        }
+        return UIText.translate(key, into: interfaceLanguage.resolved)
     }
     /// The concrete language to display; `system` follows the device's preferred languages.
     public var resolved: InterfaceLanguage {
@@ -45,20 +54,6 @@ public enum UIText {
               let table = try? JSONDecoder().decode([String: [String: String]].self, from: data) else { return [:] }
         return table
     }()
-
-    public static func keyboard(_ chinese: String, language: KeyboardSwitchLanguage) -> String {
-        // The table is keyed by the Chinese wording.
-        guard language != .chinese else { return chinese }
-        let code: String = switch language {
-        case .japanese: "ja"
-        case .english: "en"
-        case .korean: "ko"
-        case .french: "fr"
-        case .russian: "ru"
-        case .chinese: "zh"
-        }
-        return table[chinese]?[code] ?? table[chinese]?["en"] ?? chinese
-    }
 
     public static func t(_ chinese: String, _ arguments: String...) -> String {
         translate(chinese, arguments, into: language.resolved)

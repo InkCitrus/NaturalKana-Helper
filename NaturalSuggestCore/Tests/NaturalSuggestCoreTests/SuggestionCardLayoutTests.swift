@@ -185,5 +185,114 @@ import NaturalSuggestUI
         pillHost.setFrameSize(pillHost.fittingSize); pillHost.layoutSubtreeIfNeeded()
         #expect(pillHost.fittingSize.height < cardHost.fittingSize.height)
     }
+
+    @Test func inlineSecureKeyFieldClearCancelAndCommitFlows() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("nk-keyfield-\(UUID().uuidString)", isDirectory: true)
+        let credDir = root.appendingPathComponent("creds", isDirectory: true)
+        let suiteName = "nk-keyfield-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer {
+            try? FileManager.default.removeItem(at: root)
+            defaults.removePersistentDomain(forName: suiteName)
+        }
+
+        let store = LocalCredentialStore(directory: credDir, machineSecret: Data("keyfield-test-secret".utf8))
+        let model = SuggestionModel(defaults: defaults, credentialStore: store)
+        model.settings.provider = .deepSeek
+        #expect(model.saveKey("sk-original", for: .deepSeek))
+
+        let view = NaturalSettingsView(model: model, page: .provider)
+        let hosting = NSHostingView(rootView: view)
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 560, height: 480),
+            styleMask: [.titled],
+            backing: .buffered,
+            defer: false
+        )
+        window.contentView = hosting
+
+        func pump(_ cycles: Int = 5) {
+            hosting.layoutSubtreeIfNeeded()
+            for _ in 0..<cycles {
+                RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+            }
+            hosting.layoutSubtreeIfNeeded()
+        }
+
+        func findPair(in view: NSView) -> (NSSecureTextField, NSButton)? {
+            if let field = view.subviews.compactMap({ $0 as? NSSecureTextField }).first,
+               let button = view.subviews.compactMap({ $0 as? NSButton }).first {
+                return (field, button)
+            }
+            for sub in view.subviews {
+                if let pair = findPair(in: sub) { return pair }
+            }
+            return nil
+        }
+
+        pump(8)
+        let (field, clearButton) = try #require(findPair(in: hosting))
+        let sentinel = String(repeating: "\u{2063}", count: 12)
+        #expect(field.stringValue == sentinel)
+        #expect(!clearButton.isHidden)
+        #expect(field.currentEditor() == nil)
+
+        // 1. Unfocused click ⊗ -> Esc restores saved key and sentinel mask.
+        clearButton.performClick(nil)
+        pump()
+        #expect(store.hasKey(ProviderKind.deepSeek.rawValue))
+        #expect(try store.read(ProviderKind.deepSeek.rawValue) == "sk-original")
+        let editor1 = try #require(field.currentEditor())
+        #expect(editor1.string.isEmpty)
+        #expect(clearButton.isHidden)
+
+        editor1.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
+        pump()
+        #expect(try store.read(ProviderKind.deepSeek.rawValue) == "sk-original")
+        #expect(field.stringValue == sentinel)
+        #expect(!clearButton.isHidden)
+        #expect(field.currentEditor() == nil)
+
+        // 2. Unfocused click ⊗ -> type replacement -> Esc restores original key.
+        clearButton.performClick(nil)
+        pump()
+        let editor2 = try #require(field.currentEditor())
+        editor2.insertText("sk-replacement")
+        pump()
+        #expect(editor2.string == "sk-replacement")
+        #expect(!clearButton.isHidden)
+        #expect(try store.read(ProviderKind.deepSeek.rawValue) == "sk-original")
+
+        editor2.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
+        pump()
+        #expect(try store.read(ProviderKind.deepSeek.rawValue) == "sk-original")
+        #expect(field.stringValue == sentinel)
+        #expect(!clearButton.isHidden)
+        #expect(field.currentEditor() == nil)
+
+        // 3. Unfocused click ⊗ -> type replacement -> Return saves new key and masks it.
+        clearButton.performClick(nil)
+        pump()
+        let editor3 = try #require(field.currentEditor())
+        editor3.insertText("sk-replacement")
+        pump()
+        editor3.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+        pump()
+        #expect(try store.read(ProviderKind.deepSeek.rawValue) == "sk-replacement")
+        #expect(field.stringValue == sentinel)
+        #expect(!clearButton.isHidden)
+        #expect(field.currentEditor() == nil)
+
+        // 4. Unfocused click ⊗ -> Return deletes saved key.
+        clearButton.performClick(nil)
+        pump()
+        let editor4 = try #require(field.currentEditor())
+        editor4.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+        pump()
+        #expect(!store.hasKey(ProviderKind.deepSeek.rawValue))
+        #expect(field.stringValue.isEmpty)
+        #expect(clearButton.isHidden)
+        #expect(field.currentEditor() == nil)
+    }
 }
 #endif

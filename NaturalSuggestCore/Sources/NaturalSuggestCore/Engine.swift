@@ -27,6 +27,11 @@ public struct LRUCache<Key: Hashable, Value> {
         guard limit <= 0 || used + requests <= limit else { return false }
         defaults.set(used + requests, forKey: "nk.budget.used"); return true
     }
+    public func usedToday(now: Date = Date()) -> Int {
+        let day = Int(Calendar.current.startOfDay(for: now).timeIntervalSince1970)
+        guard defaults.integer(forKey: "nk.budget.day") == day else { return 0 }
+        return max(0, defaults.integer(forKey: "nk.budget.used"))
+    }
 }
 /// An explanation the user asked for, keyed by suggestion text.
 public enum ExplanationState: Equatable, Sendable {
@@ -98,7 +103,6 @@ public struct AcceptedSuggestionRecord: Equatable, Sendable {
     public var languages = SuggestionLanguage.available
     /// Language of the current suggestions (the detected one when auto language is on).
     public private(set) var language: SuggestionLanguage = .japanese
-    private var personalEntries: [PersonalLexiconEntry] = []
     public var onChange: (([Suggestion], Diagnostics) -> Void)?
     private var task: Task<Void, Never>?
     private var generation = 0
@@ -138,10 +142,6 @@ public struct AcceptedSuggestionRecord: Equatable, Sendable {
         dismissedSnapshot = current ?? dismissedSnapshot
         cancel()
     }
-    public func setPersonalLexicon(_ entries: [PersonalLexiconEntry]) {
-        guard entries != personalEntries else { return }
-        personalEntries = entries; cancel(clearCache: true)
-    }
     private func publish(_ items: [Suggestion], _ state: Diagnostics) { suggestions = items; status = state; onChange?(items, state) }
     public func update(_ snapshot: DraftSnapshot, settings chosen: SuggestionSettings, provider: any SuggestionProvider, explicit: Bool = false) {
         // Unrecognised drafts keep the primary language here and are filtered by its gate below.
@@ -180,7 +180,7 @@ public struct AcceptedSuggestionRecord: Equatable, Sendable {
                 guard generation == version else { return }
                 guard budget.reserve(settings.qualityMode ? 3 : 1, limit: settings.dailyCap) else { publish([], .quota); return }
                 lastRequest = .now; publish([], .requesting)
-                let request = try prompt.make(draft: snapshot.text, settings: settings, lexicon: lexicon, personalEntries: personalEntries)
+                let request = try prompt.make(draft: snapshot.text, settings: settings, lexicon: lexicon)
                 let started = ContinuousClock.now
                 let response = try await provider.suggest(request, quality: settings.qualityMode)
                 try Task.checkCancellation()
@@ -258,7 +258,7 @@ public struct AcceptedSuggestionRecord: Equatable, Sendable {
         intentTask = Task { [weak self] in
             guard let self else { return }
             do {
-                let request = try prompt.intentCheck(draft: draft, intent: bounded, settings: settings, lexicon: lexicon, personalEntries: personalEntries)
+                let request = try prompt.intentCheck(draft: draft, intent: bounded, settings: settings, lexicon: lexicon)
                 let response = try await provider.suggest(request, quality: settings.qualityMode)
                 try Task.checkCancellation()
                 guard generation == version else { return }
