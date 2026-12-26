@@ -85,6 +85,31 @@ struct ValidatorTests {
         let rejected = try validator.inspect(Data(runaway.utf8), draft: "いい？", settings: .init())
         XCTAssertTrue(rejected.suggestions.isEmpty)
     }
+    @Test func testJapaneseRewriteDropsPureScriptEchoesWhileKeepingKanjiFixesAndAteji() throws {
+        let validator = ResponseValidator()
+        let settings = SuggestionSettings()
+
+        let tasteJSON = #"{"assessment":"rewrite","reading":"味道很好吃","suggestions":[{"text":"味はおいしい","register":"casual"},{"text":"味がいい","register":"casual"},{"text":"味はおいしいです","register":"polite"},{"text":"味がいいです","register":"polite"},{"text":"おいしいです","register":"polite"}]}"#
+        let tasteReport = try validator.inspect(Data(tasteJSON.utf8), draft: "味は美味しいです", settings: settings)
+        #expect(tasteReport.suggestions.map(\.text) == ["味がいい", "味がいいです", "おいしいです"])
+
+        let placeJSON = #"{"assessment":"rewrite","reading":"地方不错","suggestions":[{"text":"ところはいいね","register":"casual"},{"text":"ここはいいね","register":"casual"},{"text":"ところはいいですね","register":"polite"},{"text":"ここはいいですね","register":"polite"}]}"#
+        let placeReport = try validator.inspect(Data(placeJSON.utf8), draft: "所はいいですね", settings: settings)
+        #expect(placeReport.suggestions.map(\.text) == ["ここはいいね", "ここはいいですね"])
+
+        let friendJSON = #"{"assessment":"rewrite","reading":"昨天能见到朋友","suggestions":[{"text":"昨日友達に会う","register":"casual"}]}"#
+        let friendReport = try validator.inspect(Data(friendJSON.utf8), draft: "昨日友達に合う", settings: settings)
+        #expect(friendReport.suggestions.map(\.text) == ["昨日友達に会う"])
+
+        let answerJSON = #"{"assessment":"rewrite","reading":"发了问卷回答","suggestions":[{"text":"アンケートの回答を送りました","register":"polite"}]}"#
+        let answerReport = try validator.inspect(Data(answerJSON.utf8), draft: "アンケートの解答を送りました", settings: settings)
+        #expect(answerReport.suggestions.map(\.text) == ["アンケートの回答を送りました"])
+
+        // Non-destructive fallback when every candidate shares the draft's spoken reading (ateji simplification).
+        let atejiJSON = #"{"assessment":"rewrite","reading":"非常感谢","suggestions":[{"text":"ありがとうございます","register":"polite"}]}"#
+        let atejiReport = try validator.inspect(Data(atejiJSON.utf8), draft: "有難う御座います", settings: settings)
+        #expect(atejiReport.suggestions.map(\.text) == ["ありがとうございます"])
+    }
 }
 struct ProviderTests {
     @Test func testPayloadAndSchema() async throws {
