@@ -1,4 +1,5 @@
 import Foundation
+import CoreFoundation
 #if canImport(OSLog)
 import OSLog
 #endif
@@ -25,6 +26,68 @@ public struct ResponseValidator: Sendable {
         return strippingSentenceFinalMarks(candidate)
     }
     static func ignoringPunctuation(_ text: String) -> String { String(text.filter { !$0.isPunctuation }) }
+    static func japanesePhoneticReading(_ text: String) -> String {
+        let compact = String(ignoringPunctuation(text).filter { !$0.isWhitespace })
+        guard !compact.isEmpty else { return "" }
+        let cf = compact as CFString
+        let range = CFRange(location: 0, length: CFStringGetLength(cf))
+        let locale = Locale(identifier: "ja") as CFLocale
+        guard let tokenizer = CFStringTokenizerCreate(kCFAllocatorDefault, cf, range, kCFStringTokenizerUnitWordBoundary, locale) else {
+            return compact
+        }
+        let ns = compact as NSString
+        var out = ""
+        var index = 0
+        while CFStringTokenizerAdvanceToNextToken(tokenizer) != [] {
+            let tokenRange = CFStringTokenizerGetCurrentTokenRange(tokenizer)
+            if tokenRange.location > index {
+                out += ns.substring(with: NSRange(location: index, length: tokenRange.location - index))
+            }
+            if let latin = CFStringTokenizerCopyCurrentTokenAttribute(tokenizer, kCFStringTokenizerAttributeLatinTranscription) as? String {
+                out += latin.lowercased()
+            } else {
+                out += ns.substring(with: NSRange(location: tokenRange.location, length: tokenRange.length))
+            }
+            index = tokenRange.location + tokenRange.length
+        }
+        if index < ns.length {
+            out += ns.substring(from: index)
+        }
+        return out
+    }
+    static func strippingJapanesePoliteCopula(_ text: String) -> String {
+        let compact = String(ignoringPunctuation(text).filter { !$0.isWhitespace })
+        for suffix in ["ですね", "ですよ", "ですか", "ですよね"] {
+            if compact.hasSuffix(suffix) {
+                let particle = String(suffix.dropFirst(2))
+                return String(compact.dropLast(suffix.count)) + particle
+            }
+        }
+        if compact.hasSuffix("です") {
+            return String(compact.dropLast(2))
+        }
+        return compact
+    }
+    /// True when a Japanese rewrite candidate introduces no new kanji/alphanumerics and has the exact same spoken
+    /// reading as the draft (or the draft with polite copula `です` removed)—i.e. a pure kanji/katakana↔kana spelling echo.
+    static func isPureJapaneseScriptEcho(_ candidate: String, of original: String) -> Bool {
+        func distinctIdeographsAndAlnum(_ s: String) -> Set<Unicode.Scalar> {
+            Set(s.unicodeScalars.filter {
+                $0.properties.isIdeographic || ($0.properties.isAlphabetic && $0.isASCII) || ($0.value >= 0x30 && $0.value <= 0x39)
+            })
+        }
+        guard distinctIdeographsAndAlnum(candidate).isSubset(of: distinctIdeographsAndAlnum(original)) else {
+            return false
+        }
+        let origFull = japanesePhoneticReading(original)
+        let candFull = japanesePhoneticReading(candidate)
+        if !origFull.isEmpty && candFull == origFull {
+            return true
+        }
+        let origPlain = japanesePhoneticReading(strippingJapanesePoliteCopula(original))
+        let candPlain = japanesePhoneticReading(strippingJapanesePoliteCopula(candidate))
+        return !origPlain.isEmpty && candPlain == origPlain
+    }
     public enum Assessment: String, Sendable { case natural, rewrite, unsupported }
     public struct Report: Sendable {
         public let suggestions: [Suggestion]
@@ -124,7 +187,7 @@ public struct ResponseValidator: Sendable {
         let contextForCandidate = extra.isEmpty ? original : original + " " + extra
         var seen = Set<String>()
         var punctuationOnly = 0, echoes = 0
-        let suggestions = rows.compactMap { row -> Suggestion? in
+        let allValid = rows.compactMap { row -> Suggestion? in
             guard Set(row.keys).isSubset(of: ["text", "register", "segments"]), let raw = row["text"] as? String,
                   let registerName = row["register"] as? String, let register = Register(rawValue: registerName) else { return nil }
             let text = Self.keepingDraftEnding(TextNormalization.nfkc(raw), draft: original)
@@ -151,7 +214,15 @@ public struct ResponseValidator: Sendable {
             let segments = settings.highlightChanges ? AIHighlights.validate(row["segments"], raw: raw, candidate: display,
                                                                              preservePunctuation: settings.language.pack.keepPunctuation == true) : nil
             return Suggestion(text: display, register: register, segments: segments)
-        }.prefix(settings.suggestionLimit).map { $0 }
+        }
+        let deduplicated: [Suggestion]
+        if !isIntentRewrite && assessment == .rewrite && settings.language == .japanese {
+            let nonEchoes = allValid.filter { !Self.isPureJapaneseScriptEcho($0.text, of: original) }
+            deduplicated = nonEchoes.isEmpty ? allValid : nonEchoes
+        } else {
+            deduplicated = allValid
+        }
+        let suggestions = Array(deduplicated.prefix(settings.suggestionLimit))
         // Keep model ranking within each register and use the same order for display, cache and acceptance.
         let grouped = Register.allCases.flatMap { register in suggestions.filter { $0.register == register } }
         return (grouped, punctuationOnly, echoes)
