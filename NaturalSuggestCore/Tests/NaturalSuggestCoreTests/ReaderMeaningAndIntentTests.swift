@@ -61,6 +61,35 @@ private actor SchemaCapturingTransport: HTTPTransport {
 }
 
 struct ReaderMeaningPromptAndValidatorTests {
+    @Test func japaneseGuidanceIsIndependentOfTheDraft() throws {
+        let builder = try PromptBuilder()
+        let clipped = try builder.make(draft: "性格悪", settings: .init())
+        let mixed = try builder.make(draft: "この文章をprintしてくれる？", settings: .init())
+        #expect(clipped.system == mixed.system)
+        #expect(!clipped.system.contains("性格悪"))
+        #expect(!mixed.system.contains("printしてくれる"))
+        #expect(clipped.user != mixed.user)
+    }
+    @Test func examplesRespectTheSuggestionLimit() throws {
+        let builder = try PromptBuilder()
+        var settings = SuggestionSettings()
+        settings.maximumSuggestions = 1
+        for language in SuggestionLanguage.allCases {
+            settings.language = language
+            let prompt = try builder.make(draft: language.testDraft, settings: settings)
+            #expect(prompt.system.contains("Only one suggestion fits"))
+            #expect(!prompt.system.contains(#"include both "casual" and "polite""#))
+            let contract = try #require(prompt.system.components(separatedBy: "Output Contract (follow strictly").last)
+            let examples = contract.split(separator: "\n").filter { $0.hasPrefix("Result: ") }
+            #expect(examples.count == 4)
+            for example in examples {
+                let data = Data(example.dropFirst("Result: ".count).utf8)
+                let json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+                let rows = try #require(json["suggestions"] as? [[String: Any]])
+                #expect(rows.count <= prompt.maximumSuggestions)
+            }
+        }
+    }
     @Test func polishPromptRequestsReadingInExplanationLanguageInSameCall() throws {
         var settings = SuggestionSettings()
         settings.language = .japanese

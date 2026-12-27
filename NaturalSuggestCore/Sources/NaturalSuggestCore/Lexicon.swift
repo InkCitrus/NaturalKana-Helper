@@ -76,7 +76,7 @@ public struct PromptBuilder: Sendable {
     public let version: String
     /// One system prompt for every language (evaluation runs); nil uses each language pack's prompt.txt.
     private let override: String?
-    public init(version: String = "v18-speech-act-rudeness-collocation", override: String? = nil) throws {
+    public init(version: String = "v19-example-limits", override: String? = nil) throws {
         guard override != nil || !LanguagePack.bundled.isEmpty else { throw SuggestionError.configuration }
         self.version = version; self.override = override
     }
@@ -89,7 +89,7 @@ public struct PromptBuilder: Sendable {
         case .chinese, .system: "Simplified Chinese"
         }
     }
-    private static func completeExample(language: SuggestionLanguage, explanationLanguage: InterfaceLanguage, allowedRegisters: [Register], includeHighlights: Bool) -> (draft: String, result: String) {
+    private static func completeExample(language: SuggestionLanguage, explanationLanguage: InterfaceLanguage, allowedRegisters: [Register], includeHighlights: Bool, limit: Int) -> (draft: String, result: String) {
         func jsonEscape(_ value: String) -> String {
             value.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
         }
@@ -110,7 +110,7 @@ public struct PromptBuilder: Sendable {
         func render(_ draft: String, _ reading: String, _ items: [(text: String, register: String, segments: [(String, Bool)])]) -> (String, String) {
             let filtered = items.filter { allowed.contains($0.register) }
             let chosen = filtered.isEmpty ? items : filtered
-            let sugs = chosen.map { candidate($0.text, $0.register, $0.segments) }.joined(separator: ",")
+            let sugs = chosen.prefix(limit).map { candidate($0.text, $0.register, $0.segments) }.joined(separator: ",")
             return (draft, #"{"assessment":"rewrite","reading":"\#(jsonEscape(reading))","suggestions":[\#(sugs)]}"#)
         }
         switch language.rawValue {
@@ -251,7 +251,7 @@ public struct PromptBuilder: Sendable {
         }
         return (draft, #"{"assessment":"natural","reading":"\#(jsonEscape(reading))","suggestions":[]}"#)
     }
-    private static func naturalPoliteExample(language: SuggestionLanguage, explanationLanguage: InterfaceLanguage, includeHighlights: Bool) -> (draft: String, result: String) {
+    private static func naturalPoliteExample(language: SuggestionLanguage, explanationLanguage: InterfaceLanguage, includeHighlights: Bool, limit: Int) -> (draft: String, result: String) {
         func jsonEscape(_ value: String) -> String {
             value.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
         }
@@ -323,7 +323,7 @@ public struct PromptBuilder: Sendable {
                   "对方通常会按字面原意理解。"),
              [candidate(fallbackRewrite, SuggestionDiff.spans(original: fallbackDraft, candidate: fallbackRewrite).map { ($0.text, $0.changed) })])
         }
-        return (draft, #"{"assessment":"natural","reading":"\#(jsonEscape(reading))","suggestions":[\#(suggestions.joined(separator: ","))]}"#)
+        return (draft, #"{"assessment":"natural","reading":"\#(jsonEscape(reading))","suggestions":[\#(suggestions.prefix(limit).joined(separator: ","))]}"#)
     }
     /// `lexicon` replaces the language pack's reference lexicon (tests and evaluations).
     public func make(draft: String, settings: SuggestionSettings, lexicon: Lexicon? = nil) throws -> Prompt {
@@ -337,7 +337,7 @@ public struct PromptBuilder: Sendable {
         case .chinese, .system: "对方通常会理解为「…」"
         }
         let allowedRegisterList = Self.registers(settings.registerPreference)
-        let example = Self.completeExample(language: settings.language, explanationLanguage: settings.explanationLanguage, allowedRegisters: allowedRegisterList, includeHighlights: settings.highlightChanges)
+        let example = Self.completeExample(language: settings.language, explanationLanguage: settings.explanationLanguage, allowedRegisters: allowedRegisterList, includeHighlights: settings.highlightChanges, limit: settings.suggestionLimit)
         let naturalExample = Self.naturalEmptyExample(language: settings.language, explanationLanguage: settings.explanationLanguage)
         let allowsPolite = allowedRegisterList.contains(.polite)
         let wantsCasualForCorrect = settings.casualForCorrectDrafts && allowedRegisterList.contains(.casual)
@@ -348,6 +348,9 @@ public struct PromptBuilder: Sendable {
                                       "slang_level": settings.slangLevel.rawValue, "dialect": settings.activeDialect.rawValue, "lexicon": lines,
                                       "maximum_suggestions": settings.suggestionLimit]
         let data = try JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys, .withoutEscapingSlashes])
+        let rewriteRule = settings.suggestionLimit == 1
+            ? "Only one suggestion fits. For a rewrite, choose the most idiomatic faithful correction in the original register when allowed. This limit takes precedence over requests for multiple registers or dialect variants."
+            : #"When assessment="rewrite" and register_pref="both" (and the draft is not a pure curse/insult), include both "casual" and "polite"."#
         let calibration = """
 
         Universal Assessment & Repair Calibration:
@@ -356,7 +359,7 @@ public struct PromptBuilder: Sendable {
         - Pure curses, hostile dismissal commands, & personal name-calling (naturalness only, NO sanitizing): expressions whose ENTIRE speech act is cursing/swearing (e.g. "drop dead / go to hell"), barking a hostile command to shut up or get lost, or pure personal name-calling ("idiot / moron / fool / jerk / mental") have NO polite equivalent without falsifying the speech act. If idiomatic in rough native speech, return assessment="natural" and "suggestions":[] (with an accurate literal "reading" gloss)—never mark them "rewrite" and never invent "polite" or softened "casual" substitutes. If grammatically broken, return assessment="rewrite" fixing ONLY the grammar/particle error in "casual" register (omit "polite").
         - Pragmatic politeness for blunt evaluations & everyday complaints (MUST offer tactful "polite"): do NOT confuse blunt evaluations with pure curses! Whenever a draft expresses an actual evaluation, observation, or complaint about skill/proficiency, sound/noise, quality/design, logic/clarity, effort/trouble, or speed—even if phrased with a blunt colloquial word, contracted colloquial adjective, or rough suffix—you MUST offer 1–2 tactful, understated "polite" alternatives when "polite" is allowed. Replace the ENTIRE blunt or contracted colloquial word with courteous understatement (e.g. "not quite used to it / not very skilled", "a bit loud/noisy", "takes some effort", "needs refinement", "hard to follow") paired with complete polite endings—NEVER keep a blunt or contracted colloquial adjective unchanged with です／ます／ですね／お／ご／您／请 attached, NEVER invert a negative critique into praise, and NEVER lose the referent.
         - Idiomatic restructuring & collocation (NO surface-skeleton clinging): in standalone descriptive/evaluative sentences without explicit contrast, [attribute/dimension noun + topic particle (e.g. は) + evaluative adjective] sounds grudgingly contrastive ("X, at least, is…"), and pairing an attribute noun (flavor, price, smell, headache, speed, etc.) with an adjective whose meaning already encodes that attribute is a semantic tautology in ANY particle or word order: NEVER output [attribute noun + は + …], [attribute noun + が + overlapping sensory adjective], or [overlapping sensory adjective + attribute noun]—output ONLY (1) [attribute noun + neutral subject が + general non-overlapping evaluative predicate (e.g. good/high/low/strong)] (ranked first) and/or (2) a concise predicate omitting the redundant attribute noun altogether. Restructure unanchored bare topics and repeated textbook pronouns rather than keeping an awkward skeleton. Fix genuine wrong-character homophone typos (誤変換), but NEVER output pure 表記揺れ (kanji↔kana swaps keeping the same spoken words, particles, and clause structure).
-        - Candidate quality over quota (up to \(settings.suggestionLimit)): maximum_suggestions is a strict ceiling, NEVER a target. Output ONLY phrasings a native speaker would genuinely say spontaneously (typically 1–2 per allowed register for short sentences); rank the most natural everyday phrasing FIRST in each register and stop rather than padding with stiff, contrastive, or borderline variants. When assessment="rewrite" and register_pref="both" (and the draft is not a pure curse/insult), include both "casual" and "polite".
+        - Candidate quality over quota (up to \(settings.suggestionLimit)): maximum_suggestions is a strict ceiling, NEVER a target. Output ONLY phrasings a native speaker would genuinely say spontaneously (typically 1–2 per allowed register for short sentences); rank the most natural everyday phrasing FIRST in each register and stop rather than padding with stiff, contrastive, or borderline variants. \(rewriteRule)
         - Language safety: resolve unknown foreign words within a \(settings.language.promptName) sentence when needed. Output only \(settings.language.promptName) candidates. Never translate standalone foreign sentences or force slang. The user's slang_level still controls introducing slang.
         - Punctuation: never rewrite solely for optional punctuation or missing sentence-final marks; keep the draft's ending punctuation convention exactly (do NOT add a trailing period/question mark when the draft has none), and never return candidates differing only in punctuation. Broken separators, conjunctive-adverb comma splices joining two independent clauses, or missing conjunctions are clause-linking errors (assessment="rewrite"), not punctuation-only edits.
         """
@@ -391,7 +394,7 @@ public struct PromptBuilder: Sendable {
         }
         let naturalPoliteBlock: String
         if allowsPolite {
-            let naturalPolite = Self.naturalPoliteExample(language: settings.language, explanationLanguage: settings.explanationLanguage, includeHighlights: settings.highlightChanges)
+            let naturalPolite = Self.naturalPoliteExample(language: settings.language, explanationLanguage: settings.explanationLanguage, includeHighlights: settings.highlightChanges, limit: settings.suggestionLimit)
             naturalPoliteBlock = "Natural casual example (already natural, polite alternatives offered):\nDraft: \(naturalPolite.draft)\nResult: \(naturalPolite.result)\n"
         } else {
             naturalPoliteBlock = ""
