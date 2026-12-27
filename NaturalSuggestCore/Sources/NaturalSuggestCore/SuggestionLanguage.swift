@@ -29,8 +29,18 @@ public struct SuggestionLanguage: RawRepresentable, Hashable, Codable, CaseItera
     /// for a Japanese-primary user (`ambiguousWith`).
     public static func detect(_ text: String, primary: SuggestionLanguage, among languages: [SuggestionLanguage]) -> SuggestionLanguage? {
         let normalized = TextNormalization.nfkc(text)
-        let accepted = languages.filter { $0.draftProfile.accepts(normalized, composingLatin: false) }
+        let accepted = languages.filter { language in
+            if language == .japanese {
+                return JapaneseDraftProfile().accepts(normalized, composingLatin: false, preferred: primary == .japanese)
+            }
+            return language.draftProfile.accepts(normalized, composingLatin: false)
+        }
         guard !accepted.isEmpty else { return nil }
+        // The kanji-only gate already checked Chinese signals at word boundaries.
+        // Don't reinterpret a single character inside an accepted Japanese word.
+        if primary == .japanese, accepted.contains(primary), !normalized.unicodeScalars.contains(where: JapaneseProfile.isKana) {
+            return primary
+        }
         if let signaled = accepted.filter({ $0.pack.matchesSignal(normalized) }).min(by: { ($0.pack.detect.priority ?? .max) < ($1.pack.detect.priority ?? .max) }) {
             return signaled
         }

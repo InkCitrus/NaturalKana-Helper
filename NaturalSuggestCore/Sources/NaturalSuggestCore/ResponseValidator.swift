@@ -68,9 +68,12 @@ public struct ResponseValidator: Sendable {
         }
         return compact
     }
-    /// True when a Japanese rewrite candidate introduces no new kanji/alphanumerics and has the exact same spoken
-    /// reading as the draft (or the draft with polite copula `です` removed)—i.e. a pure kanji/katakana↔kana spelling echo.
-    static func isPureJapaneseScriptEcho(_ candidate: String, of original: String) -> Bool {
+    /// A pure kanji/katakana↔kana spelling echo has the same reading and no new kanji or alphanumerics.
+    static func isPureJapaneseScriptEcho(_ suggestion: Suggestion, of original: String) -> Bool {
+        let candidate = suggestion.text
+        // A learner's Latin placeholder may sound just like the Japanese loanword.
+        // Replacing it is a real correction even if a second candidate adds keigo.
+        guard JapaneseProfile.latinWords(candidate) == JapaneseProfile.latinWords(original) else { return false }
         func distinctIdeographsAndAlnum(_ s: String) -> Set<Unicode.Scalar> {
             Set(s.unicodeScalars.filter {
                 $0.properties.isIdeographic || ($0.properties.isAlphabetic && $0.isASCII) || ($0.value >= 0x30 && $0.value <= 0x39)
@@ -84,7 +87,9 @@ public struct ResponseValidator: Sendable {
         if !origFull.isEmpty && candFull == origFull {
             return true
         }
-        let origPlain = japanesePhoneticReading(strippingJapanesePoliteCopula(original))
+        // Adding a copula alone isn't a correction. Allow its removal from
+        // a still-polite rewrite: the draft may have a redundant ending.
+        let origPlain = suggestion.register == .casual ? japanesePhoneticReading(strippingJapanesePoliteCopula(original)) : origFull
         let candPlain = japanesePhoneticReading(strippingJapanesePoliteCopula(candidate))
         return !origPlain.isEmpty && candPlain == origPlain
     }
@@ -207,7 +212,9 @@ public struct ResponseValidator: Sendable {
                     (settings.registerPreference != .politeCasual || register == .polite) else { return nil }
             // Reject newly introduced emoji/symbols. Numeric emoji properties alone are not sufficient.
             let emoji = text.unicodeScalars.filter { $0.properties.isEmojiPresentation || $0.value == 0xFE0F }
-            let dedupKey = Self.strippingSentenceFinalMarks(text)
+            // Apply the same punctuation equivalence as the draft check to
+            // Japanese alternatives, including optional pauses within a clause.
+            let dedupKey = settings.language == .japanese ? Self.ignoringPunctuation(text) : Self.strippingSentenceFinalMarks(text)
             guard emoji.allSatisfy({ contextForCandidate.unicodeScalars.contains($0) }), seen.insert(dedupKey).inserted else { return nil }
             // NFKC turns Chinese full-width punctuation (，：；) into ASCII; checks use it, display keeps the model's punctuation.
             let display = settings.language.pack.keepPunctuation == true ? Self.keepingDraftEnding(raw.precomposedStringWithCanonicalMapping, draft: draft) : text
@@ -217,7 +224,7 @@ public struct ResponseValidator: Sendable {
         }
         let deduplicated: [Suggestion]
         if !isIntentRewrite && assessment == .rewrite && settings.language == .japanese {
-            let nonEchoes = allValid.filter { !Self.isPureJapaneseScriptEcho($0.text, of: original) }
+            let nonEchoes = allValid.filter { !Self.isPureJapaneseScriptEcho($0, of: original) }
             deduplicated = nonEchoes.isEmpty ? allValid : nonEchoes
         } else {
             deduplicated = allValid

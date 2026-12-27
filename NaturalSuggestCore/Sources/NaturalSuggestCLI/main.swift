@@ -7,13 +7,13 @@ import NaturalSuggestCore
         while let line = readLine() {
             do {
                 guard let object = try JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any], let draft = object["draft"] as? String else { throw SuggestionError.configuration }
-                var settings = SuggestionSettings(); settings.enabled = true; settings.consent = true
+                var settings = SuggestionSettings(); settings.normalizeForStandaloneHelper()
                 settings.language = SuggestionLanguage(rawValue: object["language"] as? String ?? "japanese") ?? .japanese
                 settings.slangLevel = SlangLevel(rawValue: object["slang_level"] as? String ?? "light") ?? .light
                 settings.registerPreference = RegisterPreference(rawValue: object["register_pref"] as? String ?? "both") ?? .both
                 settings.casualForCorrectDrafts = object["casual_for_correct"] as? Bool ?? false
                 settings.dialect = Dialect(rawValue: object["dialect"] as? String ?? "off") ?? .off
-                let accepted = settings.language.draftProfile.accepts(draft, composingLatin: object["composingLatin"] as? Bool ?? false) && draft.count >= 4
+                let accepted = draft.count >= settings.minimumLength && settings.language.draftProfile.accepts(draft, composingLatin: object["composingLatin"] as? Bool ?? false)
                 var result: [String: Any] = ["gate": accepted, "suggestions": []]
                 if let candidates = object["response"] {
                     let data = try JSONSerialization.data(withJSONObject: candidates)

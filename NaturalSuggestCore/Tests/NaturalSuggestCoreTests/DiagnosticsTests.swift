@@ -52,4 +52,40 @@ private struct FixedSuggestionProvider: SuggestionProvider {
             #expect(JapaneseProfile().accepts(draft))
         }
     }
+    @Test(arguments: [true, false])
+    func standaloneKanjiDraftReachesJapaneseSuggestions(automatic: Bool) async throws {
+        var settings = SuggestionSettings()
+        settings.normalizeForStandaloneHelper()
+        settings.autoLanguage = automatic
+        let subject = try engine()
+        let provider = FixedSuggestionProvider(json: #"{"assessment":"rewrite","suggestions":[{"text":"性格が悪い","register":"casual"}]}"#)
+        let snapshot = DraftSnapshot(text: "性格悪", fieldID: "selection")
+        subject.update(snapshot, settings: settings, provider: provider, explicit: true)
+        let deadline = ContinuousClock.now + .seconds(5)
+        while subject.status == .waiting || subject.status == .requesting {
+            try #require(ContinuousClock.now < deadline)
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(subject.language == .japanese)
+        #expect(subject.status == .ready)
+        #expect(subject.accept(index: 0, current: snapshot) == "性格が悪い")
+    }
+    @Test(arguments: [SuggestionLanguage.japanese, .chinese])
+    func sharedHanUsesConfiguredFallbackWithoutAnotherAction(_ fallback: SuggestionLanguage) async throws {
+        var settings = SuggestionSettings()
+        settings.normalizeForStandaloneHelper()
+        settings.autoLanguage = true
+        settings.language = fallback
+        let subject = try engine()
+        let provider = FixedSuggestionProvider(json: #"{"assessment":"natural","suggestions":[]}"#)
+        let snapshot = DraftSnapshot(text: "了解", fieldID: "selection")
+        subject.update(snapshot, settings: settings, provider: provider, explicit: true)
+        let deadline = ContinuousClock.now + .seconds(5)
+        while subject.status == .waiting || subject.status == .requesting {
+            try #require(ContinuousClock.now < deadline)
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(subject.language == fallback)
+        #expect(subject.status == .natural)
+    }
 }

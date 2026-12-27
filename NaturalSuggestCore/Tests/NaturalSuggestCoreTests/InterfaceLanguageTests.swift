@@ -86,10 +86,43 @@ struct AutoLanguageTests {
         #expect(SuggestionLanguage.detect("Yesterday I go to school.", primary: .japanese, among: all) == .english)
         #expect(SuggestionLanguage.detect("I need to 预约 a table for two.", primary: .chinese, among: all) == .english)
     }
-    @Test func kanjiOnlyTextIsNotGuessedAsChineseForJapaneseUsers() {
-        #expect(SuggestionLanguage.detect("東京駅到着", primary: .japanese, among: all) == nil)
+    @Test func kanjiOnlyDraftsCanReachTheJapaneseGate() {
+        for draft in ["性格悪", "性格悪！", "最悪", "東京駅到着", "予約完了！", "仕事終了", "何？", "少々遅刻", "散々"] {
+            #expect(SuggestionLanguage.detect(draft, primary: .japanese, among: all) == .japanese, "\(draft)")
+        }
         #expect(SuggestionLanguage.detect("東京駅到着", primary: .chinese, among: all) == .chinese)
         #expect(SuggestionLanguage.detect("🙂🙂", primary: .japanese, among: all) == nil)
+    }
+    @Test func kanjiDraftsDoNotRelaxCandidateOrInstructionChecks() {
+        let profile = JapaneseDraftProfile()
+        for text in ["性格恶", "性格惡", "我今天很累", "明天最悪", "悪口翻訳", "翻譯最悪", "悪悪！", "？", "最悪123", "最悪\n", "最悪🙂", "々", "々日", "人々々"] {
+            #expect(!profile.accepts(text), "\(text)")
+        }
+        #expect(!profile.accepts("性格悪", composingLatin: true))
+        #expect(!SuggestionLanguage.japanese.acceptsCandidate("性格悪", original: "性格が悪い"))
+    }
+    @Test func shortKanjiRepliesRespectFallbackAndChineseContext() {
+        for phrase in ["今大丈夫", "来週、何時集合", "本当", "無理", "資料", "性格", "了解", "意味不明", "今何時", "今休憩中", "大成功", "今日中"] {
+            for ending in ["", "？", "！", "。", "?", "！ "] {
+                let draft = phrase + ending
+                #expect(SuggestionLanguage.detect(draft, primary: .japanese, among: all) == .japanese, "\(draft)")
+                #expect(SuggestionLanguage.detect(draft, primary: .chinese, among: all) == .chinese, "\(draft)")
+            }
+        }
+        #expect(SuggestionLanguage.detect("今大丈夫？", primary: .english, among: [.japanese, .english]) == nil)
+        for draft in ["我了解了", "他明天有空吗", "你真的了解吗", "她的性格很差"] {
+            #expect(SuggestionLanguage.detect(draft, primary: .japanese, among: all) == .chinese, "\(draft)")
+            #expect(!JapaneseDraftProfile().accepts(draft))
+        }
+    }
+    @Test func punctuationAloneDoesNotTurnChineseIntoJapanese() {
+        for phrase in ["早上好", "性格恶", "气死", "一起吃火锅", "不要胡思乱想", "我在東京駅等你", "好可愛", "性格不好"] {
+            for ending in ["", "？", "！", "。", "?"] {
+                let draft = phrase + ending
+                #expect(!JapaneseDraftProfile().accepts(draft), "\(draft)")
+                #expect(SuggestionLanguage.detect(draft, primary: .japanese, among: all) != .japanese, "\(draft)")
+            }
+        }
     }
     @Test func hostsOnlyDetectLanguagesTheyCanCheck() {
         // The Mac input method cannot see Chinese typed with another IME.
@@ -101,7 +134,8 @@ struct AutoLanguageTests {
         settings.autoLanguage = true
         #expect(settings.resolvingLanguage(for: "我明天有工作，所以请等一点我")?.language == .chinese)
         #expect(settings.resolvingLanguage(for: "Yesterday I go to school.")?.language == .english)
-        #expect(settings.resolvingLanguage(for: "東京駅到着") == nil)
+        #expect(settings.resolvingLanguage(for: "性格悪")?.language == .japanese)
+        #expect(settings.resolvingLanguage(for: "性格")?.language == .japanese)
         var kansai = settings; kansai.dialect = .kansai
         #expect(kansai.resolvingLanguage(for: "我明天有工作，所以请等一点我")?.activeDialect == .off)
         #expect(kansai.resolvingLanguage(for: "今何にしていますか")?.activeDialect == .kansai)
