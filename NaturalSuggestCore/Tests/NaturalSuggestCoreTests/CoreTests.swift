@@ -85,6 +85,29 @@ struct ValidatorTests {
         let rejected = try validator.inspect(Data(runaway.utf8), draft: "いい？", settings: .init())
         XCTAssertTrue(rejected.suggestions.isEmpty)
     }
+    @Test func japaneseLoanwordRepairSurvivesAlongsidePoliteAlternative() throws {
+        let draft = "このファイルをuploadしてくれない？"
+        let json = #"{"assessment":"rewrite","suggestions":[{"text":"このファイルをアップロードしてくれない？","register":"casual"},{"text":"このファイルをアップロードしていただけませんか？","register":"polite"}]}"#
+        let rows = try ResponseValidator().validate(Data(json.utf8), draft: draft, settings: .init())
+        #expect(rows.map(\.register) == [.casual, .polite])
+        #expect(rows.first?.text == "このファイルをアップロードしてくれない?")
+    }
+    @Test func politeEndingRepairIsNotADuplicateOfTheCasualCandidate() throws {
+        let draft = "昨日の会議に出ましたです"
+        let data = #"{"assessment":"rewrite","suggestions":[{"text":"昨日の会議に出ました","register":"polite"},{"text":"昨日の会議に出た","register":"casual"}]}"#
+        let rows = try ResponseValidator().validate(Data(data.utf8), draft: draft, settings: .init())
+        #expect(rows.map(\.text) == ["昨日の会議に出た", "昨日の会議に出ました"])
+        let added = #"{"assessment":"rewrite","suggestions":[{"text":"電車のスピードが速いです","register":"polite"},{"text":"電車が速いです","register":"polite"}]}"#
+        let repairs = try ResponseValidator().validate(Data(added.utf8), draft: "電車のスピードが速い", settings: .init())
+        #expect(repairs.map(\.text) == ["電車が速いです"])
+    }
+    @Test func optionalJapanesePausesDoNotSpendTheSuggestionBudget() throws {
+        var settings = SuggestionSettings()
+        settings.maximumSuggestions = 2
+        let data = #"{"assessment":"rewrite","suggestions":[{"text":"昨日映画を見たかったです","register":"polite"},{"text":"昨日、映画を見たかったです","register":"polite"},{"text":"昨日映画を見たかった","register":"casual"}]}"#
+        let rows = try ResponseValidator().validate(Data(data.utf8), draft: "昨日映画を見たいでした", settings: settings)
+        #expect(rows.map(\.text) == ["昨日映画を見たかった", "昨日映画を見たかったです"])
+    }
     @Test func testJapaneseRewriteDropsPureScriptEchoesWhileKeepingKanjiFixesAndAteji() throws {
         let validator = ResponseValidator()
         let settings = SuggestionSettings()
